@@ -62,6 +62,22 @@ def test_traducir_catalogo_patron_y_desconocidos():
         "code": "x", "message": "Account sospeso"}
 
 
+def test_avisos_push_tienen_las_cinco_traducciones_con_los_mismos_datos():
+    import string
+    from qf.api.mensajes import AVISOS_PUSH, aviso_push
+
+    def nombres(t):
+        return {campo for _, campo, _, _ in string.Formatter().parse(t) if campo}
+
+    for es, tr in AVISOS_PUSH.items():
+        assert len(tr) == len(IDIOMAS) - 1, es
+        assert all(t.strip() for t in tr), es
+        assert all(nombres(t) == nombres(es) for t in tr), es
+    assert (aviso_push("Tus {n} pronósticos VIP de hoy ya están sellados.", "de", n=4)
+            == "Deine 4 VIP-Prognosen für heute sind versiegelt.")
+    assert aviso_push("Resultados de ayer", "ja") == "Resultados de ayer"
+
+
 def _mensajes_del_codigo():
     encontrados = {}
     for archivo in ARCHIVOS:

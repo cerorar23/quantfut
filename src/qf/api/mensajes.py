@@ -322,6 +322,112 @@ PATRONES: dict[str, tuple[str, str, str, str, str]] = {
         "Das Passwort muss zwischen {a} und {b} Zeichen lang sein"),
 }
 
+# Textos de los avisos push (título y cuerpo). Plantilla en español con {nombre} -> traducciones con
+# los mismos nombres. Los rellena `qf.comercial.firebase_notificaciones` con el idioma y la hora local
+# de cada dispositivo. Sin nombre de la app (Apple HIG) y sin cuota (decisión del titular, 19-nov-2026).
+AVISOS_PUSH: dict[str, tuple[str, str, str, str, str]] = {
+    "Nuevo aviso": ("New update", "Novo aviso", "Nouvelle information", "Nuovo avviso", "Neue Mitteilung"),
+    "Abre la app para consultar la información disponible.": (
+        "Open the app to view the available information.",
+        "Abra o aplicativo para consultar as informações disponíveis.",
+        "Ouvrez l’application pour consulter les informations disponibles.",
+        "Apri l’app per consultare le informazioni disponibili.",
+        "Öffne die App, um verfügbare Informationen anzusehen."),
+    "{icono} Pick gratis de hoy": (
+        "{icono} Today’s free pick", "{icono} Palpite grátis de hoje", "{icono} Pronostic gratuit du jour",
+        "{icono} Pronostico gratuito di oggi", "{icono} Gratis-Tipp des Tages"),
+    "{partido}: {seleccion} · Prob. {prob} % · sellado {hora}": (
+        "{partido}: {seleccion} · Prob. {prob}% · sealed {hora}",
+        "{partido}: {seleccion} · Prob. {prob}% · selado {hora}",
+        "{partido} : {seleccion} · Prob. {prob} % · scellé {hora}",
+        "{partido}: {seleccion} · Prob. {prob}% · sigillato {hora}",
+        "{partido}: {seleccion} · Wahrsch. {prob} % · versiegelt {hora}"),
+    "🪜 Escalera": ("🪜 Ladder", "🪜 Escada", "🪜 Échelle", "🪜 Scala", "🪜 Leiter"),
+    "🪜 Escalera · escalón {escalon}": (
+        "🪜 Ladder · step {escalon}", "🪜 Escada · degrau {escalon}", "🪜 Échelle · palier {escalon}",
+        "🪜 Scala · gradino {escalon}", "🪜 Leiter · Stufe {escalon}"),
+    "Ya está sellado el siguiente escalón.": (
+        "The next step is sealed.", "O próximo degrau já está selado.", "Le palier suivant est scellé.",
+        "Il prossimo gradino è sigillato.", "Die nächste Stufe ist versiegelt."),
+    "Escalón {anterior}: acertado.": (
+        "Step {anterior}: won.", "Degrau {anterior}: acertado.", "Palier {anterior} : gagné.",
+        "Gradino {anterior}: vinto.", "Stufe {anterior}: getroffen."),
+    "Escalón {anterior}: fallado.": (
+        "Step {anterior}: lost.", "Degrau {anterior}: errado.", "Palier {anterior} : perdu.",
+        "Gradino {anterior}: perso.", "Stufe {anterior}: verfehlt."),
+    "🎯 Parley del día listo": (
+        "🎯 Today’s parlay is ready", "🎯 Múltipla do dia pronta", "🎯 Combiné du jour prêt",
+        "🎯 Multipla del giorno pronta", "🎯 Kombiwette des Tages bereit"),
+    "{patas} partidos · prob. conjunta {prob} %": (
+        "{patas} matches · combined prob. {prob}%", "{patas} jogos · prob. conjunta {prob}%",
+        "{patas} matchs · prob. combinée {prob} %", "{patas} partite · prob. combinata {prob}%",
+        "{patas} Spiele · Gesamtwahrsch. {prob} %"),
+    "👑 Pronósticos VIP sellados": (
+        "👑 VIP predictions sealed", "👑 Prognósticos VIP selados", "👑 Pronostics VIP scellés",
+        "👑 Pronostici VIP sigillati", "👑 VIP-Prognosen versiegelt"),
+    "Tus {n} pronósticos VIP de hoy ya están sellados.": (
+        "Your {n} VIP predictions for today are sealed.", "Seus {n} prognósticos VIP de hoje já estão selados.",
+        "Vos {n} pronostics VIP du jour sont scellés.", "I tuoi {n} pronostici VIP di oggi sono sigillati.",
+        "Deine {n} VIP-Prognosen für heute sind versiegelt."),
+    "Resultados de ayer": (
+        "Yesterday’s results", "Resultados de ontem", "Résultats d’hier", "Risultati di ieri",
+        "Ergebnisse von gestern"),
+    "{aciertos} de {total} acertados.": (
+        "{aciertos} of {total} correct.", "{aciertos} de {total} acertos.", "{aciertos} sur {total} réussis.",
+        "{aciertos} su {total} corretti.", "{aciertos} von {total} richtig."),
+    "Empieza en {minutos} min": (
+        "Starts in {minutos} min", "Começa em {minutos} min", "Commence dans {minutos} min",
+        "Inizia tra {minutos} min", "Beginnt in {minutos} Min."),
+    "Asistencia pendiente": (
+        "Check-in pending", "Presença pendente", "Pointage en attente", "Presenza in sospeso",
+        "Check-in ausstehend"),
+    "Marca tu asistencia de hoy: +{monedas} monedas.": (
+        "Check in today: +{monedas} coins.", "Marque sua presença de hoje: +{monedas} moedas.",
+        "Pointez aujourd’hui : +{monedas} pièces.", "Segna la presenza di oggi: +{monedas} monete.",
+        "Checke heute ein: +{monedas} Münzen."),
+    "Tu VIP caduca en {dias} días": (
+        "Your VIP expires in {dias} days", "Seu VIP expira em {dias} dias", "Votre VIP expire dans {dias} jours",
+        "Il tuo VIP scade tra {dias} giorni", "Dein VIP läuft in {dias} Tagen ab"),
+    "No se pudo renovar tu VIP": (
+        "Your VIP could not be renewed", "Não foi possível renovar seu VIP",
+        "Votre VIP n’a pas pu être renouvelé", "Non è stato possibile rinnovare il tuo VIP",
+        "Dein VIP konnte nicht verlängert werden"),
+    "Revisa tu suscripción en la tienda.": (
+        "Check your subscription in the store.", "Confira sua assinatura na loja.",
+        "Vérifiez votre abonnement dans la boutique.", "Controlla il tuo abbonamento nello store.",
+        "Prüfe dein Abo im Store."),
+    "Cuenta verificada": (
+        "Account verified", "Conta verificada", "Compte vérifié", "Account verificato", "Konto verifiziert"),
+    "Ya puedes usar todas las funciones.": (
+        "You can now use every feature.", "Agora você pode usar todos os recursos.",
+        "Vous pouvez maintenant utiliser toutes les fonctions.", "Ora puoi usare tutte le funzioni.",
+        "Du kannst jetzt alle Funktionen nutzen."),
+    "Novedades de hoy": (
+        "Today’s updates", "Novidades de hoje", "Nouveautés du jour", "Novità di oggi", "Neuigkeiten von heute"),
+    "{n} avisos nuevos: {lista}.": (
+        "{n} new updates: {lista}.", "{n} novos avisos: {lista}.", "{n} nouvelles alertes : {lista}.",
+        "{n} nuovi avvisi: {lista}.", "{n} neue Hinweise: {lista}."),
+    # Etiquetas de tipo para el aviso agrupado.
+    "pick gratis": ("free pick", "palpite grátis", "pronostic gratuit", "pronostico gratuito", "Gratis-Tipp"),
+    "escalera": ("ladder", "escada", "échelle", "scala", "Leiter"),
+    "parley": ("parlay", "múltipla", "combiné", "multipla", "Kombiwette"),
+    "VIP": ("VIP", "VIP", "VIP", "VIP", "VIP"),
+    "resultados": ("results", "resultados", "résultats", "risultati", "Ergebnisse"),
+    "inicio de partido": ("kick-off", "início de jogo", "début de match", "inizio partita", "Spielbeginn"),
+    "asistencia": ("check-in", "presença", "pointage", "presenza", "Check-in"),
+    "cuenta": ("account", "conta", "compte", "account", "Konto"),
+    "aviso": ("update", "aviso", "information", "avviso", "Mitteilung"),
+}
+
+
+def aviso_push(plantilla: str, lang: str, **datos) -> str:
+    """Texto de un aviso push en `lang` (español si no es uno de los 6). La plantilla debe estar en AVISOS_PUSH."""
+    if plantilla not in AVISOS_PUSH:
+        raise KeyError(plantilla)
+    texto = AVISOS_PUSH[plantilla][_ORDEN.index(lang)] if lang in _ORDEN else plantilla
+    return texto.format(**datos)
+
+
 _REGEX = {
     re.compile("^" + re.sub(r"\\\{(\w+)\\\}", r"(?P<\1>.+?)", re.escape(es)) + "$"): tr
     for es, tr in PATRONES.items()

@@ -3,15 +3,18 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from typing import Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import cuentas as api, ratelimit
 from ..comercial import cuentas, firebase
+from ..comercial.firebase_notificaciones import POR_DEFECTO as DEFAULT_KINDS
 from ..comercial.cuentas import CuentaError
 from ..db import conn, query, query_one
 
@@ -22,6 +25,11 @@ router = APIRouter(prefix='/app/v1/firebase', tags=['firebase'],
 Language = Literal['es', 'en', 'pt', 'fr', 'it', 'de']
 Sport = Literal['futbol', 'nba', 'tenis']
 ALL_SPORTS = ['futbol', 'nba', 'tenis']
+# Tipos de aviso que la cuenta puede elegir (PLAN_NOTIFICACIONES_PUSH_20261119 §4). `general` y `cuenta`
+# no se eligen: siempre llegan si las notificaciones están activas.
+PushKind = Literal['pick_gratis', 'escalera', 'parley', 'vip_listos', 'resumen_resultados',
+                   'inicio_partido', 'recordatorio_monedas']
+_ZONE = re.compile(r'^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$')
 
 
 def fail(error: CuentaError):
@@ -134,31 +142,60 @@ class PreferencesIn(BaseModel):
     ads_measurement: bool | None = None
     # Deportes con aviso push. None = no tocar lo guardado (apps antiguas no lo envian). NULL en BD = todos.
     push_sports: list[Sport] | None = Field(default=None, max_length=3)
+    # Tipos de aviso. None = no tocar lo guardado (apps anteriores a P1). NULL en BD = DEFAULT_KINDS.
+    # Incluir `recordatorio_monedas` registra el consentimiento explícito (Apple 4.5.4); quitarlo lo retira.
+    push_kinds: list[PushKind] | None = Field(default=None, max_length=7)
+    # Horas de silencio locales (0-23; iguales = sin silencio). None = no tocar (por defecto 22 y 9).
+    quiet_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_end: int | None = Field(default=None, ge=0, le=23)
 
 
 @router.get('/preferences')
 def preferences(account: dict = Depends(api.current_account)):
     row = query_one('''SELECT language, analytics, diagnostics, push_enabled,
                               coalesce(ads_measurement, true) AS ads_measurement,
-                              coalesce(push_sports, %s::text[]) AS push_sports
-                       FROM firebase_preferences WHERE account_id=%s''', (ALL_SPORTS, account['account_id']))
-    return row or {**PreferencesIn().model_dump(), 'ads_measurement': True, 'push_sports': ALL_SPORTS}
+                              coalesce(push_sports, %s::text[]) AS push_sports,
+                              coalesce(push_kinds, %s::text[]) AS push_kinds,
+                              push_promo_consent_at IS NOT NULL AS push_promo_consent,
+                              quiet_start, quiet_end
+                       FROM firebase_preferences WHERE account_id=%s''',
+                    (ALL_SPORTS, DEFAULT_KINDS, account['account_id']))
+    return row or {**PreferencesIn().model_dump(), 'ads_measurement': True, 'push_sports': ALL_SPORTS,
+                   'push_kinds': DEFAULT_KINDS, 'push_promo_consent': False, 'quiet_start': 22, 'quiet_end': 9}
 
 
 @router.post('/preferences')
 def save_preferences(body: PreferencesIn, account: dict = Depends(api.current_account)):
     sports = sorted(set(body.push_sports)) if body.push_sports is not None else None
+    kinds = sorted(set(body.push_kinds)) if body.push_kinds is not None else None
     with conn() as c:
         c.execute('''INSERT INTO firebase_preferences (account_id, language, analytics, diagnostics,
-                                                       push_enabled, ads_measurement, push_sports)
-                     VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (account_id) DO UPDATE SET
+                                                       push_enabled, ads_measurement, push_sports, push_kinds,
+                                                       push_promo_consent_at, quiet_start, quiet_end)
+                     VALUES (%(account)s,%(language)s,%(analytics)s,%(diagnostics)s,%(push)s,%(ads)s,%(sports)s,
+                             %(kinds)s,CASE WHEN %(promo)s THEN now() END,
+                             coalesce(%(quiet_start)s,22),coalesce(%(quiet_end)s,9))
+                     ON CONFLICT (account_id) DO UPDATE SET
                      language=EXCLUDED.language, analytics=EXCLUDED.analytics, diagnostics=EXCLUDED.diagnostics,
                      push_enabled=EXCLUDED.push_enabled,
                      ads_measurement=coalesce(EXCLUDED.ads_measurement, firebase_preferences.ads_measurement),
-                     push_sports=CASE WHEN %s THEN EXCLUDED.push_sports ELSE firebase_preferences.push_sports END,
+                     push_sports=CASE WHEN %(set_sports)s THEN EXCLUDED.push_sports
+                                      ELSE firebase_preferences.push_sports END,
+                     push_kinds=CASE WHEN %(set_kinds)s THEN EXCLUDED.push_kinds
+                                     ELSE firebase_preferences.push_kinds END,
+                     push_promo_consent_at=CASE
+                         WHEN NOT %(set_kinds)s THEN firebase_preferences.push_promo_consent_at
+                         WHEN %(promo)s THEN coalesce(firebase_preferences.push_promo_consent_at, now())
+                         ELSE NULL END,
+                     quiet_start=coalesce(%(quiet_start)s, firebase_preferences.quiet_start),
+                     quiet_end=coalesce(%(quiet_end)s, firebase_preferences.quiet_end),
                      updated_at=now()''',
-                  (account['account_id'], body.language, body.analytics, body.diagnostics,
-                   body.push_enabled, body.ads_measurement, sports, body.push_sports is not None))
+                  {'account': account['account_id'], 'language': body.language, 'analytics': body.analytics,
+                   'diagnostics': body.diagnostics, 'push': body.push_enabled, 'ads': body.ads_measurement,
+                   'sports': sports, 'set_sports': body.push_sports is not None,
+                   'kinds': kinds, 'set_kinds': body.push_kinds is not None,
+                   'promo': kinds is not None and 'recordatorio_monedas' in kinds,
+                   'quiet_start': body.quiet_start, 'quiet_end': body.quiet_end})
         if not body.push_enabled:
             c.execute('UPDATE push_devices SET enabled=false WHERE account_id=%s', (account['account_id'],))
     return body
@@ -169,6 +206,21 @@ class DeviceIn(BaseModel):
     token: str = Field(min_length=20, max_length=4096)
     platform: Literal['android', 'ios']
     language: Language = 'es'
+    # Zona IANA del dispositivo (horas de silencio y hora del sello). None = conservar la guardada.
+    timezone: str | None = Field(default=None, max_length=64)
+
+    @field_validator('timezone')
+    @classmethod
+    def _valid_zone(cls, value):
+        if value is None:
+            return value
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError('unknown time zone') from exc
+        if not _ZONE.fullmatch(value):
+            raise ValueError('unknown time zone')
+        return value
 
 
 @router.post('/devices')
@@ -185,11 +237,13 @@ def register_device(body: DeviceIn, request: Request, account: dict = Depends(ap
                   (body.token, body.installation_id))
         c.execute('DELETE FROM push_devices WHERE token=%s AND installation_id<>%s',
                   (body.token, body.installation_id))
-        c.execute('''INSERT INTO push_devices (installation_id, account_id, token, platform, language)
-                     VALUES (%s,%s,%s,%s,%s) ON CONFLICT (installation_id) DO UPDATE SET
+        c.execute('''INSERT INTO push_devices (installation_id, account_id, token, platform, language, timezone)
+                     VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (installation_id) DO UPDATE SET
                      account_id=EXCLUDED.account_id, token=EXCLUDED.token, platform=EXCLUDED.platform,
-                     language=EXCLUDED.language, enabled=true, updated_at=now()''',
-                  (body.installation_id, account['account_id'], body.token, body.platform, body.language))
+                     language=EXCLUDED.language, timezone=coalesce(EXCLUDED.timezone, push_devices.timezone),
+                     enabled=true, updated_at=now()''',
+                  (body.installation_id, account['account_id'], body.token, body.platform, body.language,
+                   body.timezone))
     return {'registered': True}
 
 
@@ -207,7 +261,7 @@ def unregister_device(body: InstallationIn, account: dict = Depends(api.current_
 @router.get('/notifications')
 def notifications(account: dict = Depends(api.current_account),
                   before: int | None = Query(None, ge=1), limit: int = Query(30, ge=1, le=100)):
-    rows = query('''SELECT notification_id, title, body, match_id, sport, created_at, expires_at, read_at
+    rows = query('''SELECT notification_id, title, body, match_id, sport, kind, created_at, expires_at, read_at
                     FROM account_notifications WHERE account_id=%s AND expires_at>now()
                     AND (%s::bigint IS NULL OR notification_id<%s)
                     ORDER BY notification_id DESC LIMIT %s''',
