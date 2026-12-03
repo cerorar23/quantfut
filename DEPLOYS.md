@@ -33,6 +33,19 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-03 18:02 UTC · Tenis v2: horario efectivo del sellado y pasadas del motor que no se caen · migración 0008, `tenis-motor:c4920eac` (PR #523, `main` `c4920eac`)
+- **Motivo:** revisando producción se vio que 226 pasadas del motor habían terminado con `SelloTardioError` (112 partidos) y que 155 partidos reprogramados se quedaron sin sello. El sellado comparaba con el horario más antiguo registrado y PropLine publica una hora provisional y luego la mueve (210 de 308 partidos). `docs/tenis_horario_efectivo_20261203.md`.
+- **Autorización:** «corregir ambos» del titular en el chat (incluye cambiar la regla de la guarda de sellado). CI 12/12 y suite de tenis con pandas 2.2.3 y 3.1.2 sin fallos.
+- **Método (la migración antes que la imagen):**
+  1. Ensayo de la migración dentro de una transacción revertida contra la base real: 0 de 118 sellos posteriores a su horario efectivo, efectivo nunca anterior al mínimo, 188 partidos con aplazamiento válido y 81 con horario tardío descartado.
+  2. Respaldo de `tenis-db`: `~/backups/tenis-db/tenis-20261203T180049Z.dump`.
+  3. `0008_inicio_efectivo.sql` aplicada en una transacción (`inicio_efectivo` y `sellar_pronostico` sustituida; 118 sellos intactos, cadena íntegra). Es compatible con la imagen anterior.
+  4. Imagen `tenis-motor:c4920eac` construida en el servidor desde `git archive origin/main`; `ejecutar_motor.sh` cambiado con el candado del motor tomado (copia `ejecutar_motor.sh.antes-horario-efectivo`).
+- **Verificado:** ensayo en seco en producción con la imagen nueva: 9 pendientes con el horario efectivo (el partido 1991647, que tumbaba el motor, tiene 18 horarios y ahora el efectivo es el 4-dic 08:40) y 6 partidos que la regla vieja no dejaba sellar y la nueva sí. Pasada real de las 18:15: 9 pendientes en ventana, `error: null`.
+- **Sin verificar:** un sello real de un partido aplazado con la regla nueva (aún no ha llegado su ventana) y que los tracebacks dejen de crecer (el log tenía 227 antes del cambio).
+- **Límite:** la mejora es hacia adelante: de los 190 partidos sin sello, solo 7 eran sellables hoy; los 183 restantes ya empezaron.
+- **Vuelta atrás:** `cd ~/tenis-isolated && cp -p ejecutar_motor.sh.antes-horario-efectivo ejecutar_motor.sh` vuelve a `tenis-motor:ba4c44bd`, que es compatible con la función nueva. Para volver a la regla antigua del sellado, reaplicar el cuerpo de `sellar_pronostico` de `0006_sellado.sql` (los sellos ya hechos no cambian). El respaldo previo permite restaurar la base entera.
+
 ### 2026-11-19 04:07 UTC · Tenis v2: avisos a Telegram con deduplicación persistente y salud programada · `tenis-motor:ba4c44bd` (PR #513, `main` `ba4c44bd`) — anotado tarde el 3-dic
 - **Motivo:** el motor y la salud no avisaban: el contenedor no recibía `TG_BOT_TOKEN`/`TG_ALERT_CHAT`, la deduplicación era solo en memoria (cada pasada es un proceso nuevo) y la salud no estaba en ningún cron. `docs/tenis_avisos_telegram_20261119.md`.
 - **Método:** imagen `tenis-motor:ba4c44bd` construida en el servidor desde `git archive origin/main`; `ejecutar_motor.sh` sustituido por la plantilla del repo (copia `ejecutar_motor.sh.antes-avisos`; credenciales solo por entorno desde `~/quantfut/.env`, estado de avisos en `/almacen/estado_alertas.json`); `verificar_salud.sh` nuevo y cron `40 * * * *` con `flock` (copia previa `crontab_antes_salud.txt`).
