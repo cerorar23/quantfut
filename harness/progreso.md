@@ -1682,3 +1682,8 @@ El titular pidió TheRundown (cuenta Free) como último respaldo para fútbol, N
 - Hallazgo al revisar produccion dos semanas despues: 226 pasadas del motor caidas por SelloTardioError y 155 partidos reprogramados sin sello. El sellado comparaba con el horario MAS ANTIGUO registrado (min) mientras el motor usaba el ultimo, y PropLine publica una hora provisional y luego la mueve (210 de 308 partidos).
 - Decision del titular: corregir ambos. Un horario posterior solo cuenta si se recibio antes de que llegara el vigente (aplazamiento anunciado); si llega despues el partido pudo empezar y se mantiene el anterior. Con la regla estricta de siempre ningun sello existente cambia de validez (0 de 118). docs/tenis_horario_efectivo_20261203.md.
 - Leccion: un chequeo semanal de produccion habria encontrado esto en dias; el aviso de sello tardio estaba deduplicado a 1 por dia y el traceback solo iba al log.
+
+## 3-dic-2026 - Tenis v2: primera medicion real de los sellos (tenis/medicion-sellos)
+- Los sellos de PropLine se enlazan con los resultados de TML por par de jugadores y fecha. De 118 sellos, 78 medibles (3 ambiguos, 37 sin resultado aun; ninguno WTA).
+- Resultado: acierto 70,5 %, logloss 0,623 [0,548; 0,698] frente a 0,693 de la moneda, coherente con el walk-forward pero con intervalo que roza el cero. La capa de edad no se puede confirmar ni desmentir con n=53. Los mercados de totales sobrestiman los partidos largos (3 sets 32 % vs 23 %; juegos>21,5 46 % vs 33 %): vigilar, no actuar con 75 partidos.
+- Decision: dejarlo como herramienta repetible cada lunes, no como cifra suelta. docs/tenis_medicion_sellos_20261203.md.
