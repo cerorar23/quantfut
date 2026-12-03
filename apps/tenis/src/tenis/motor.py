@@ -27,7 +27,7 @@ from tenis.inferencia import inferir
 from tenis.modelo.datos import FORMATOS
 from tenis.modelo.hiperparametros import huella
 from tenis.modelo.union import sigma_m, unir
-from tenis.sellado import redondear_distribucion, sellar_pronostico
+from tenis.sellado import ErrorSellado, SelloTardioError, redondear_distribucion, sellar_pronostico
 from tenis.simulador.formato import Formato
 from tenis.simulador.mezcla import distribucion_mezclada
 from tenis.simulador.salida import a_contrato
@@ -111,28 +111,24 @@ def buscar_partidos_pendientes(
     ahora_utc = fecha_corte_max or datetime.now(UTC)
 
     # Solo partidos con hora programada fija/estimada
-    # Un horario por partido (el último recibido: un aplazamiento añade otra fila de programa) y solo partidos que aún no
-    # empezaron o que empezaron hace menos de 45 min: así un partido perdido se avisa como sello tardío una vez y no en
-    # cada pasada para siempre.
+    # Horario EFECTIVO del partido (`inicio_efectivo`, 0008): el mismo con el que el sellado decide si todavía se puede sellar. Un
+    # aplazamiento recibido cuando el partido ya podía haber empezado no cuenta (el partido no es sellable y no se vuelve a intentar),
+    # y solo entran partidos que no empezaron o empezaron hace menos de 45 min (el sello tardío evitable se avisa una vez).
     sql = """
     SELECT p.partido_id, p.edicion_id, p.jugador_1, p.jugador_2, p.mejor_de,
-           t.circuito, e.superficie, pr.inicio_programado_utc,
+           t.circuito, e.superficie, pr.inicio AS inicio_programado_utc,
            (SELECT min(y.recibido_en) FROM programa y WHERE y.partido_id = p.partido_id) AS programa_visto_desde
     FROM partido p
     JOIN edicion e ON p.edicion_id = e.edicion_id
     JOIN torneo t ON e.torneo_id = t.torneo_id
-    JOIN LATERAL (
-        SELECT x.inicio_programado_utc FROM programa x
-        WHERE x.partido_id = p.partido_id AND x.inicio_programado_utc IS NOT NULL
-        ORDER BY x.recibido_en DESC, x.programa_id DESC LIMIT 1
-    ) pr ON TRUE
-    WHERE pr.inicio_programado_utc > %s - interval '45 minutes'
+    JOIN LATERAL (SELECT inicio_efectivo(p.partido_id) AS inicio) pr ON pr.inicio IS NOT NULL
+    WHERE pr.inicio > %s - interval '45 minutes'
       AND NOT EXISTS (
           SELECT 1 FROM pronostico pro
           WHERE pro.partido_id = p.partido_id
             AND pro.version_modelo = %s
       )
-    ORDER BY pr.inicio_programado_utc ASC
+    ORDER BY pr.inicio ASC
     """
     rows = db.execute(sql, (ahora_utc, version_modelo)).fetchall()
     cols = ["partido_id", "edicion_id", "jugador_1", "jugador_2", "mejor_de",
@@ -245,16 +241,22 @@ def simular_y_sellar_partido(
             "distribucion": dist_redondeada.model_dump(),
         }
 
-    h = sellar_pronostico(
-        db=db,
-        partido_id=partido_id,
-        version_modelo=version_modelo,
-        version_datos=version_datos,
-        corte=corte,
-        entradas=entradas,
-        distribucion=dist_redondeada,
-        referencia_mercado=referencia,
-    )
+    try:
+        h = sellar_pronostico(
+            db=db,
+            partido_id=partido_id,
+            version_modelo=version_modelo,
+            version_datos=version_datos,
+            corte=corte,
+            entradas=entradas,
+            distribucion=dist_redondeada,
+            referencia_mercado=referencia,
+        )
+    except ErrorSellado as exc:
+        # Un partido que no se puede sellar (empezó durante la inferencia, horario no fijo...) no tumba la pasada: se registra y se sigue.
+        tipo = "sello_tardio" if isinstance(exc, SelloTardioError) else "sin_pronostico"
+        enviar_alerta(tipo, f"Partido {partido_id}: {exc}", partido_id=partido_id)
+        return {"estado": "error_sellado", "partido_id": partido_id, "motivo": type(exc).__name__}
 
     return {"estado": "sellado", "partido_id": partido_id, "hash": h}
 
@@ -298,16 +300,21 @@ def ejecutar_pasada_motor(
 
     resultados = []
     for p in pendientes:
-        res = simular_y_sellar_partido(
-            db=db,
-            partido=p,
-            version_modelo=v_modelo,
-            version_datos=version_datos,
-            parametros=params,
-            forzar_corte=forzar_corte,
-            dry_run=dry_run,
-            inferencia=inferencias.get(p["partido_id"], {"ok": False, "motivo": "fuera_de_ventana"}),
-        )
+        try:
+            res = simular_y_sellar_partido(
+                db=db,
+                partido=p,
+                version_modelo=v_modelo,
+                version_datos=version_datos,
+                parametros=params,
+                forzar_corte=forzar_corte,
+                dry_run=dry_run,
+                inferencia=inferencias.get(p["partido_id"], {"ok": False, "motivo": "fuera_de_ventana"}),
+            )
+        except Exception as exc:                  # un partido con un fallo inesperado no impide sellar los demás de la pasada
+            log.exception("fallo inesperado con el partido %s", p["partido_id"])
+            enviar_alerta("motor_fallido", f"Partido {p['partido_id']}: {exc!r}", partido_id=p["partido_id"])
+            res = {"estado": "error", "partido_id": p["partido_id"], "motivo": type(exc).__name__}
         resultados.append(res)
 
     return {
