@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-11-19 04:07 UTC · Tenis v2: avisos a Telegram con deduplicación persistente y salud programada · `tenis-motor:ba4c44bd` (PR #513, `main` `ba4c44bd`) — anotado tarde el 3-dic
+- **Motivo:** el motor y la salud no avisaban: el contenedor no recibía `TG_BOT_TOKEN`/`TG_ALERT_CHAT`, la deduplicación era solo en memoria (cada pasada es un proceso nuevo) y la salud no estaba en ningún cron. `docs/tenis_avisos_telegram_20261119.md`.
+- **Método:** imagen `tenis-motor:ba4c44bd` construida en el servidor desde `git archive origin/main`; `ejecutar_motor.sh` sustituido por la plantilla del repo (copia `ejecutar_motor.sh.antes-avisos`; credenciales solo por entorno desde `~/quantfut/.env`, estado de avisos en `/almacen/estado_alertas.json`); `verificar_salud.sh` nuevo y cron `40 * * * *` con `flock` (copia previa `crontab_antes_salud.txt`).
+- **Verificado:** salud a mano en `ok` (cadena íntegra, calendario a 1,0 h, identidad 0,01 %, artefacto `tenis-2.2`); aviso de prueba recibido en el canal (mensaje 188) y el segundo envío salió como `omitida_deduplicada` desde otro contenedor.
+- **Visto después (3-dic):** el motor corrió bien con el script nuevo, pero tenía otro fallo previo, independiente de los avisos (ver la entrada del 3-dic).
+- **Vuelta atrás:** `cd ~/tenis-isolated && cp -p ejecutar_motor.sh.antes-avisos ejecutar_motor.sh` y `crontab ~/tenis-isolated/crontab_antes_salud.txt`.
+
 ### 2026-11-19 13:36–13:46 UTC · Auditoría del parley: db/119, API, worker y cron del parley desde main · `quantfut-api:2f7ada81`, `quantfut-worker:c7b283a8` (PR #517)
 - **Motivo:** auditoría del parley (`docs/parley_auditoria_20261119.md`). El lote NBA multipartido nunca se selló (CHECK de ámbito). `/parley` llenaba la página de same-game `solo_referencia`. Se elegía tenis ITF/UTR que no se puede liquidar. El cron corría desde una carpeta congelada sobre `quantfut-worker-segura:53b1e5ed`. Además se sella en sombra el parley por probabilidad (`parley_prob`).
 - **Autorización:** «Errores y rediseño» y «Sí, despliega» del titular en el chat. CI 12/12 en verde antes de fusionar.

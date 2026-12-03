@@ -1677,3 +1677,8 @@ El titular pidió TheRundown (cuenta Free) como último respaldo para fútbol, N
 ## 19-nov-2026 - Tenis v2: avisos a Telegram de verdad (tenis/avisos-telegram)
 - Hallazgo: el pendiente de pasar las variables de Telegram escondia tres huecos: el contenedor no las recibia, la deduplicacion era solo en memoria (cada pasada es un proceso nuevo: avisos repetidos cada 30 min) y el chequeo de salud no estaba en ningun cron, asi que ni cadena rota ni calendario parado habrian avisado nunca.
 - Decision: estado de deduplicacion en un fichero del almacen, avisar solo de lo evitable o de lo grave, y programar la salud. docs/tenis_avisos_telegram_20261119.md.
+
+## 3-dic-2026 - Tenis v2: horario efectivo del sellado (tenis/sellado-horario-efectivo)
+- Hallazgo al revisar produccion dos semanas despues: 226 pasadas del motor caidas por SelloTardioError y 155 partidos reprogramados sin sello. El sellado comparaba con el horario MAS ANTIGUO registrado (min) mientras el motor usaba el ultimo, y PropLine publica una hora provisional y luego la mueve (210 de 308 partidos).
+- Decision del titular: corregir ambos. Un horario posterior solo cuenta si se recibio antes de que llegara el vigente (aplazamiento anunciado); si llega despues el partido pudo empezar y se mantiene el anterior. Con la regla estricta de siempre ningun sello existente cambia de validez (0 de 118). docs/tenis_horario_efectivo_20261203.md.
+- Leccion: un chequeo semanal de produccion habria encontrado esto en dias; el aviso de sello tardio estaba deduplicado a 1 por dia y el traceback solo iba al log.
