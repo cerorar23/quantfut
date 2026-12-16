@@ -305,10 +305,11 @@ def test_los_enlaces_del_pie_existen_en_el_servidor(client):
 
 def test_el_pie_usa_enlaces_reales_y_lleva_el_aviso_de_edad():
     pie = _pie_de_la_spa()
-    # Navegar es siempre un <a href> real (Google puede seguirlo); lo único que no navega es el botón de preferencias.
+    # Navegar es siempre un <a href> real (Google puede seguirlo); los botones solo abren el recorrido y las preferencias.
     assert 'data-route' not in pie
     botones = re.findall(r"<button\b[^>]*>", pie)
-    assert len(botones) == 1 and 'data-membership-action="ads-preferences"' in botones[0], botones
+    assert len(botones) == 2, botones
+    assert 'data-action="tour"' in botones[0] and 'data-membership-action="ads-preferences"' in botones[1], botones
     assert "+18" in pie and "no una casa de apuestas" in pie and "no garantiza un resultado" in pie
 
 
