@@ -409,6 +409,8 @@ def test_construir_web_suma_las_complementarias_y_la_app_no(monkeypatch):
 
 def test_pick_de_destacado_tiene_la_forma_que_pinta_la_app():
     assert pm.pick_de_destacado(None) is None
+    # Fuera del cupo del día el destacado llega con candado y sin mercado (QUANTFUT-API-21).
+    assert pm.pick_de_destacado({'id': 'x', 'grupo': 'RESULTADO', 'locked': True, 'destacado': True}) is None
     fila = pm._fila('RESULTADO', 'dc', 'double_chance', '1X', None, 'Local o empate', .78)
     fila.update(cuota=1.23, cuota_tipo='casa', casa='Bovada')
     pick = pm.pick_de_destacado(fila)

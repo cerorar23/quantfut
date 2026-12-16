@@ -389,3 +389,13 @@ def test_eleccion_diaria_y_reemplazo_comparten_candado(monkeypatch):
     assert ed.reemplazar_nulos() is False
     assert ed.select_and_persist(dry_run=True) is True      # el ensayo no espera a nadie
     assert db.query_one(libre, (ed.CANDADO_ELECCION,) * 2)["ok"] is True   # se suelta al terminar
+
+
+@pytest.mark.parametrize("market", ["handicap_games", "total_games"])
+def test_la_base_guarda_los_escalones_de_juegos_de_tenis(market):
+    reto = _reto()
+    db.execute("""INSERT INTO escalera_pasos (reto_id, paso, deporte, evento_id, evento_sport, evento_inicio,
+                                              evento_local, evento_visitante, market, selection, line, prob,
+                                              fair_price, price, book, odds_source, odds_as_of)
+                  VALUES (%s, 1, 'tenis', %s, 'tennis_atp_paris', now(), 'A', 'B', %s, 'away', 7.5, 0.78, 1.28,
+                          1.26, 'bovada', 'propline', now())""", (reto, uuid.uuid4().hex[:10], market))

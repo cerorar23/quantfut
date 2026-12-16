@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · Tres errores de Sentry: escalera, índice PropLine `:ro` y destacado con candado
+
+- Escalera: el CHECK de la 103 perdió los mercados de tenis que el motor guarda; db/121 lo amplía (sin aplicar aún).
+- SQLite WAL en volumen `:ro` sin `-wal` no puede crear `-shm`: se abre `immutable=1` solo en ese caso (con `-wal` presente sigue fallando, para no leer datos viejos).
+- Destacado con candado: la app no recibe `destacado_app`, igual que antes pero sin error.
+
 ## 19-nov-2026 · Auditoría del parley: errores corregidos y parley por probabilidad en sombra (`fix/parley-auditoria-20261119`)
 - **Causa de tantos perdidos:** el diseño, no las probabilidades. Con cuota objetivo fija y p de mercado, el boleto acierta ≈ 1/cuota: 8 de 42 ganados, todos dentro de lo prometido (8,20 y 12,10: 0 de 20, esperado ≈ 2). El artefacto «aprobado» es `metodo: mercado` en las 15 categorías.
 - **Decisión del titular: corregir y rediseñar en sombra.** `parley_prob` elige primero la probabilidad (2/3/4 patas, p ≥ 0,60/0,45/0,33) en mercados que cumplen lo prometido. Se sella como otra estrategia (`parley_probabilidad`, ámbitos `sombra*`) y no se publica. Sustituye al v2 solo con 30 días que cumplan (`parley_v2_datos comparar`).

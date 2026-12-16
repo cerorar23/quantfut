@@ -151,3 +151,17 @@ def test_corners_de_cada_equipo_modelo_y_liquidacion():
     assert ed.resultado(_fila("corners_home", "over", 3.5), ahora) == ("win", 2, 1, 6)
     assert ed.resultado(_fila("corners_away", "over", 4.5), ahora) == ("loss", 2, 1, 4)
     assert ed.texto("corners_away", "under", 7.5, "A", "Betis") == "Menos de 7,5 córners de Betis"
+
+
+def test_la_base_admite_los_mercados_de_tenis_del_reto():
+    """La última migración que redefine el CHECK debe admitir lo que el motor guarda (QUANTFUT-API-1X)."""
+    import re
+    from pathlib import Path
+
+    from qf.publish import escalera_ext as ext
+
+    definiciones = [m for p in sorted(Path(__file__).parents[1].glob("db/*.sql"))
+                    for m in re.findall(r"ADD CONSTRAINT escalera_pasos_market_check\s+CHECK\s*\(market IN \((.*?)\)\)",
+                                        p.read_text(encoding="utf-8"), re.S)]
+    admitidos = set(re.findall(r"'([a-z0-9_]+)'", definiciones[-1]))
+    assert set(ext._CLAVE_PROPLINE) | set(ext._CLAVE_PROPLINE.values()) <= admitidos

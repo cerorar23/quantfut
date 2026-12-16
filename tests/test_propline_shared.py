@@ -805,3 +805,37 @@ def test_football_guarda_draw_no_bet_sin_empate():
         dict(name="Draw", side="draw", price=100)]))
     rows = football_rows(e, "match", NOW, pl.parse_time(e["commence_time"]), "hourly:1")
     assert {(r[2], r[3]) for r in rows if r[2] == "draw_no_bet"} == {("draw_no_bet", "home"), ("draw_no_bet", "away")}
+
+
+class _SinWal:
+    """Lo que hace SQLite con una base WAL sin -wal/-shm en un volumen de solo lectura: falla al leer, no al abrir."""
+
+    def execute(self, *a):
+        raise sqlite3.OperationalError("unable to open database file")
+
+    def close(self):
+        pass
+
+
+def _solo_lectura_sin_auxiliares(monkeypatch):
+    real = sqlite3.connect
+    monkeypatch.setattr(pl.sqlite3, "connect",
+                        lambda base, *a, **k: real(base, *a, **k) if "immutable=1" in str(base) else _SinWal())
+
+
+def test_lectura_sin_wal_en_volumen_de_solo_lectura(tmp_path, monkeypatch):
+    c, _ = client(tmp_path)
+    c.capture("/v1/sports/tennis/odds")
+    c.db.close()                                 # al cerrar la última conexión no queda -wal
+    assert not (tmp_path / "index.sqlite-wal").exists()
+    _solo_lectura_sin_auxiliares(monkeypatch)
+    assert pl.newest(tmp_path, "/v1/sports/tennis/odds", NOW)[0] == [event()]
+
+
+def test_con_wal_presente_no_se_abre_como_inmutable(tmp_path, monkeypatch):
+    c, _ = client(tmp_path)
+    c.capture("/v1/sports/tennis/odds")
+    (tmp_path / "index.sqlite-wal").write_bytes(b"")
+    _solo_lectura_sin_auxiliares(monkeypatch)
+    with pytest.raises(sqlite3.OperationalError):       # ignorar un WAL daría datos viejos
+        pl.newest(tmp_path, "/v1/sports/tennis/odds", NOW)
