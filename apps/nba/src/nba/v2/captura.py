@@ -4,7 +4,7 @@
 Entorno: NBA_DB_DSN (obligatorio), NBA_CAPTURA_DIR (originales y estado, por omisión /datos),
 NBA_RUN57_DIR (carpeta captures de run57, solo para espn),
 NBA_PROPLINE_DIR (archivo compartido de PropLine) con NBA_PROPLINE_LOTES y NBA_PROPLINE_DESDE, ZENROWS_API_KEY y NBA_ZENROWS_TOPE_DIARIO (respaldo de pago
-de Rotowire), SCRAPFLY_API_KEY y NBA_SCRAPFLY_TOPE_DIARIO (final del partido en cdn.nba.com, por omisión 40 créditos al día), NBA_CDN_DIAS (ventana de partidos sin box, 3),
+de Rotowire), NBA_PROPLINE_KEY_FILE y NBA_PROPLINE_BOX_DIAS (`propline_box`: resultados desde PropLine, 3 días), SCRAPFLY_API_KEY y NBA_SCRAPFLY_TOPE_DIARIO (final del partido en cdn.nba.com, por omisión 40 créditos al día), NBA_CDN_DIAS (ventana de partidos sin box, 3),
 NBA_SOFASCORE_DIR (árbol `data/v3` del scraper de SofaScore, solo lectura) y NBA_SOFASCORE_DIAS (ventana de partidos recientes, 4).
 """
 from collections.abc import Mapping
@@ -15,7 +15,7 @@ from pathlib import Path
 import sys
 
 from . import migrar
-from .fuentes import espn, historico_cuotas, historico_partidos, historico_rotaciones, nba_cdn, parte_oficial, propline, rotowire, sofascore_arbol
+from .fuentes import espn, historico_cuotas, historico_partidos, historico_rotaciones, nba_cdn, parte_oficial, propline, propline_box, rotowire, sofascore_arbol
 
 
 LOTE_ESPN = 200
@@ -76,6 +76,13 @@ def ejecutar(fuente: str, entorno: Mapping[str, str], ahora: datetime, obtener=N
             resumen = propline.capturar(db, Path(entorno["NBA_PROPLINE_DIR"]), ahora,
                                         max_lotes=int(entorno.get("NBA_PROPLINE_LOTES", "40")),
                                         desde_id=int(desde) if desde else None)
+        elif fuente == "propline_box":
+            if obtener is None:
+                if "NBA_PROPLINE_KEY_FILE" not in entorno:
+                    raise FaltaVariable("NBA_PROPLINE_KEY_FILE")
+                obtener = propline_box.obtener_http(propline_box.leer_clave(Path(entorno["NBA_PROPLINE_KEY_FILE"])))
+            resumen = propline_box.capturar(db, obtener, raiz / "originales", ahora,
+                                            dias=int(entorno.get("NBA_PROPLINE_BOX_DIAS", "3")))
         elif fuente == "historico":
             if "NBA_HISTORICO_DIR" not in entorno:
                 raise FaltaVariable("NBA_HISTORICO_DIR")
@@ -121,8 +128,8 @@ def ejecutar(fuente: str, entorno: Mapping[str, str], ahora: datetime, obtener=N
 def principal(argv: list[str] | None = None, entorno: Mapping[str, str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     entorno = os.environ if entorno is None else entorno
-    if len(argv) != 1 or argv[0] not in ("rotowire", "espn", "espn_directo", "parte", "nba", "sofascore", "propline", "historico"):
-        print("uso: python -m nba.v2.captura rotowire|espn|espn_directo|parte|nba|sofascore|propline|historico", file=sys.stderr)
+    if len(argv) != 1 or argv[0] not in ("rotowire", "espn", "espn_directo", "parte", "nba", "sofascore", "propline", "propline_box", "historico"):
+        print("uso: python -m nba.v2.captura rotowire|espn|espn_directo|parte|nba|sofascore|propline|propline_box|historico", file=sys.stderr)
         return 2
     try:
         resumen = ejecutar(argv[0], entorno, datetime.now(UTC))
