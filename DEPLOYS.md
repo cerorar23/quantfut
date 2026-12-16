@@ -33,6 +33,19 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-16 19:05–22:59 UTC · NBA sin ESPN: hora desde PropLine y box sin ESPN · SOLO captura NBA y cron del motor (PR #532, `main` `6559bf1b`)
+
+- **Autorización:** «Fusionar y desplegar» del titular; después eligió completar la historia (tope 130) y, al salir más caro, pausar el motor.
+- **Imagen:** `nba-captura:6559bf1b` = `7670dacd` + `captura.py`, `nba_cdn.py` y `propline.py` de `main` (`releases/6559bf1b/`). La imagen sigue
+  atrasada respecto a `main` en `api/`, `motor` y otros módulos de `v2`; ya lo estaba y no se toca.
+- **Config:** `captura.env` añade `NBA_CDN_DIAS=40` (copia `captura.env.antes-6559bf1b`); el tope de Scrapfly sigue en 40 (subido a 130 y devuelto).
+- **Box recuperados:** 21 de 74 (12/13–12/15 completos). Faltan 53, del 2 al 12-dic. Gasto del día: 145 créditos; 25 por box en 5 de 21.
+- **Motor PAUSADO** desde ~22:58 UTC: línea del cron comentada (copia `crontab.before-pausa-motor-20261216`). No hubo sellos el 16-dic.
+- **Verificado:** hashes de los tres archivos iguales a `main`; los 16 partidos del 16 y 17-dic con hora en la cartelera pública.
+- **Riesgo:** con 40 créditos al día y ≈ 7 por box, los partidos nuevos pueden consumir todo y la recuperación no avanzar.
+- **Reanudar el motor:** con la historia completa, quitar el prefijo `# PAUSADO …:` en `crontab -e`.
+- **Vuelta atrás:** `echo nba-captura:7670dacd > imagen_actual`, restaurar `captura.env.antes-6559bf1b` y el crontab de la copia.
+
 ### 2026-12-16 18:31 UTC · Recorrido guiado en la web · API `37d05fe0` (PR #529)
 - **Qué:** `frontend/tour.js` y su ruta. Solo se recrea `api`; worker, `nba-api` y base no se tocan.
 - **Autorización:** «despliega el recorrido guiado en la web» del titular en el chat.
