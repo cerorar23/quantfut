@@ -16,7 +16,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
+import time
 import unicodedata
+import urllib.request
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable
@@ -146,8 +149,22 @@ def revisar(now: datetime, cartelera: Callable[[date], dict], eventos_propline: 
     return out
 
 
+def pedir_cartelera(url: str, d: date, abrir=None, dormir=time.sleep, intentos: int = 3, espera: float = 10.0) -> dict:
+    """Cartelera de un día con reintentos: nba-api tarda unos segundos en volver si su base se reinicia, y un solo corte
+    tumbaba la pasada entera."""
+    abrir = abrir or urllib.request.urlopen
+    for intento in range(1, intentos + 1):
+        inicio = time.monotonic()
+        try:
+            return json.load(abrir(f"{url}/nba/v1/cartelera?fecha={d.isoformat()}", timeout=20))
+        except OSError as e:
+            print(f"cartelera {d}: intento {intento} falló a los {time.monotonic() - inicio:.1f} s ({e})", file=sys.stderr)
+            if intento == intentos:
+                raise
+            dormir(espera)
+
+
 def main() -> None:                                     # pragma: no cover - cableado de producción
-    import urllib.request as ur
     from ..config import settings
     from ..ingest import propline_shared as ps
     from . import parley_ext as ext
@@ -155,7 +172,7 @@ def main() -> None:                                     # pragma: no cover - cab
     url = os.getenv("NBA_API_URL", "http://nba-api:8000")
 
     def cartelera(d: date) -> dict:
-        return json.load(ur.urlopen(f"{url}/nba/v1/cartelera?fecha={d.isoformat()}", timeout=10))
+        return pedir_cartelera(url, d)
 
     datos = ext.cargar(now)
     eventos = datos.get("nba", [])

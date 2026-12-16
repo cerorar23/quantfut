@@ -13,6 +13,8 @@ La web estática vive en /nba/v2/. Errores como {"codigo": ...}: la web los trad
 from datetime import date, datetime, timedelta, UTC
 import json
 import os
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -31,6 +33,9 @@ from .comun import PARTIDOS, prob_mas_de, contrato_linea
 ESTATICOS = Path(__file__).parent / "static"
 CALIBRACION = Path(os.environ.get("NBA_CALIBRACION_JSON", Path(__file__).parent / "calibracion_v2.json"))
 MERCADOS_LINEA = {"margen", "total", "puntos_local", "puntos_visitante"}
+# Consultas a la vez contra nba-db (tope de 512 MB). Sin cupo, una ráfaga abría una conexión por hilo (40) y el núcleo mataba
+# la base; las demás peticiones esperan su turno, que dura milisegundos.
+MAX_CONEXIONES = 8
 MINUTOS_ANTES_DEL_SELLO = 60
 
 
@@ -86,10 +91,13 @@ def _jugador_valido(dist: dict) -> dict:
 def crear_app(dsn: str | None = None) -> FastAPI:
     app = FastAPI(title="NBA v2 — lectura", docs_url=None, redoc_url=None, openapi_url=None)
 
+    cupos = threading.BoundedSemaphore(MAX_CONEXIONES)
+
+    @contextmanager
     def conexion():
         cadena = dsn or os.environ["NBA_DB_DSN_LECTOR"]
-        db = psycopg.connect(cadena, autocommit=False, options="-c default_transaction_read_only=on")
-        return db
+        with cupos, psycopg.connect(cadena, autocommit=False, options="-c default_transaction_read_only=on") as db:
+            yield db
 
     def ultimo_pronostico(db, partido_id: int, mercado: str = "equipo", entidad_id: int | None = None):
         return db.execute(

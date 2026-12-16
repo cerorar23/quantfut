@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 — Cortes de la cartelera NBA
+
+- Causa de los cortes revisados: el núcleo mata consultas de `nba-db` por su tope de 512 MB (27 veces en los registros; las horas coinciden con los avisos de Sentry).
+  Las consultas miden milisegundos y la API abría una conexión por hilo sin límite; que las ráfagas sean lo que llena la memoria es deducción, no está reproducido.
+- Cupo de 8 conexiones en `nba-api` y reintento en `parley_nba_revisor`. El tope de memoria de `nba-db` no se toca sin decisión del usuario.
+
 ## 2026-12-16 · Tres errores de Sentry: escalera, índice PropLine `:ro` y destacado con candado
 
 - Escalera: el CHECK de la 103 perdió los mercados de tenis que el motor guarda; db/121 lo amplía (aplicada el 16-dic).

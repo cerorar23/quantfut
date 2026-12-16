@@ -1,3 +1,4 @@
+import io
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -89,3 +90,24 @@ def test_sin_sello_no_hay_parley_y_la_revalidacion_saca_patas_malas(entorno):
     malo = lambda now, ev: nba.Contexto(inicio=INICIO + timedelta(minutes=30), estado_jugadores={}, cuotas={})
     m = rv.ejecutar_multipartido(AHORA, date(2026, 11, 7), ["p1", "p2"], lambda n, ids: [o for e in ids for o in ops_de(e)], malo)
     assert m["estado"] in ("abstencion",) and not entorno
+
+
+def test_un_corte_de_la_cartelera_se_reintenta():
+    llamadas, esperas = [], []
+
+    def abrir(url, timeout):
+        llamadas.append(url)
+        if len(llamadas) == 1:
+            raise TimeoutError("timed out")
+        return io.BytesIO(b'{"partidos": []}')
+
+    assert rv.pedir_cartelera("http://nba", date(2026, 12, 16), abrir=abrir, dormir=esperas.append) == {"partidos": []}
+    assert llamadas == ["http://nba/nba/v1/cartelera?fecha=2026-12-16"] * 2 and len(esperas) == 1
+
+
+def test_una_cartelera_caida_del_todo_sigue_fallando():
+    def abrir(url, timeout):
+        raise TimeoutError("timed out")
+
+    with pytest.raises(TimeoutError):
+        rv.pedir_cartelera("http://nba", date(2026, 12, 16), abrir=abrir, dormir=lambda _: None)
