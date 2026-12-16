@@ -58,7 +58,7 @@ services:
 
   worker:
     build: .
-    image: quantfut-worker:7670dacd
+    image: quantfut-worker:cab62970
     env_file: .env
     environment:
       # Registro público de la cadena (comprometer-revelar, 18-oct).
