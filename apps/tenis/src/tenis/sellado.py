@@ -216,10 +216,11 @@ def sellar_pronostico(
     dist_dict = dist_valida.model_dump()
 
     # Pre-comprobación de horario en programa si la conexión lo permite
+    # Horario EFECTIVO (0008): el más temprano conocido, salvo un aplazamiento recibido antes de que llegara el horario vigente.
     row = db.execute(
-        "SELECT min(inicio_programado_utc), count(*) FILTER (WHERE inicio_programado_utc IS NULL) "
+        "SELECT inicio_efectivo(%s), count(*) FILTER (WHERE inicio_programado_utc IS NULL) "
         "FROM programa WHERE partido_id = %s",
-        (partido_id,),
+        (partido_id, partido_id),
     ).fetchone()
     if not row or row[0] is None or (row[1] is not None and row[1] > 0):
         raise InicioDesconocidoError(f"partido {partido_id} sin inicio programado conocido: no se sella")

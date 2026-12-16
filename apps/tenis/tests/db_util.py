@@ -19,6 +19,7 @@ MIGRACIONES = [
     "0004_lectura_pit.sql",
     "0006_sellado.sql",
     "0007_semillas.sql",
+    "0008_inicio_efectivo.sql",
 ]
 MIGRACION_ROLES = "0005_roles.sql"
 

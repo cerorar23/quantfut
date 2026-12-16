@@ -1,6 +1,46 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · Recorrido guiado integrado con main
+
+- Conflictos resueltos conservando ambos lados; caché de `app.js`, `tour.js` y `conversion.css` a `tour-20261216`. Verificado: web 305/305, Flutter 706/706 y el recorrido en escritorio y móvil contra datos de producción. Las pruebas de Python no arrancan en este equipo (temporales denegados): quedan para el CI.
+
+## 2026-12-16 — Cortes de la cartelera NBA
+
+- Causa de los cortes revisados: el núcleo mata consultas de `nba-db` por su tope de 512 MB (27 veces en los registros; las horas coinciden con los avisos de Sentry).
+  Las consultas miden milisegundos y la API abría una conexión por hilo sin límite; que las ráfagas sean lo que llena la memoria es deducción, no está reproducido.
+- Cupo de 8 conexiones en `nba-api` y reintento en `parley_nba_revisor`. El tope de memoria de `nba-db` no se toca sin decisión del usuario.
+
+## 2026-12-16 · Tres errores de Sentry: escalera, índice PropLine `:ro` y destacado con candado
+
+- Escalera: el CHECK de la 103 perdió los mercados de tenis que el motor guarda; db/121 lo amplía (aplicada el 16-dic).
+- SQLite WAL en volumen `:ro` sin `-wal` no puede crear `-shm`: se abre `immutable=1` solo en ese caso (con `-wal` presente sigue fallando, para no leer datos viejos).
+- Destacado con candado: la app no recibe `destacado_app`, igual que antes pero sin error.
+
+## 19-nov-2026 · Auditoría del parley: errores corregidos y parley por probabilidad en sombra (`fix/parley-auditoria-20261119`)
+- **Causa de tantos perdidos:** el diseño, no las probabilidades. Con cuota objetivo fija y p de mercado, el boleto acierta ≈ 1/cuota: 8 de 42 ganados, todos dentro de lo prometido (8,20 y 12,10: 0 de 20, esperado ≈ 2). El artefacto «aprobado» es `metodo: mercado` en las 15 categorías.
+- **Decisión del titular: corregir y rediseñar en sombra.** `parley_prob` elige primero la probabilidad (2/3/4 patas, p ≥ 0,60/0,45/0,33) en mercados que cumplen lo prometido. Se sella como otra estrategia (`parley_probabilidad`, ámbitos `sombra*`) y no se publica. Sustituye al v2 solo con 30 días que cumplan (`parley_v2_datos comparar`).
+- **Errores:** el CHECK de ámbito impedía sellar `nba_dia` (37 fallos; las pruebas simulan la base, por eso ahora una prueba cruza el código con el SQL). La API ya no enseña el same-game ni la sombra, y la web cuenta solo `publicado`. El tenis ITF/UTR y los dobles quedan fuera porque no se pueden liquidar. Un aplazado pasa a nulo solo si se observó así ≥ 48 h después.
+- **Arnés:** en un worktree sin `.venv`, `harness_check.sh` cae en el alias `python3` de Windows y se cuelga; y el Python del `.venv` principal no puede crear temporales (PermissionError). Se corrió con el Python del sistema.
+- Detalle: `docs/parley_auditoria_20261119.md`.
+## 19-nov-2026 · Límite del ajuste de goles 0,020 en la línea de alta probabilidad (`quantfut-worker:d270094a`)
+
+- **Decisión clave:** el titular aprobó subirlo a 0,020 tras la medición (PR #514). Se aplicó con un límite PROPIO de la alta probabilidad (`MAX_RESIDUO_AJUSTE_ALTA`) y no cambiando la constante global: `ajuste_goles` también lo usan la escalera (y el parley), la primera mitad y las pruebas históricas, que no se midieron con 0,02. Subir lo no medido habría ampliado el cambio más allá de lo aprobado; el parámetro opcional `max_residuo` lo permite sin tocar esas rutas.
+- **Pendiente:** (1) verificar la primera selección real del 19-nov (09:00 UTC); (2) medir escalera, parley y primera mitad por separado antes de subirles el límite; (3) repetir la confirmación con producción cuando el incremento llegue a 300 partidos.
+## 18-nov-2026 · Medición del límite del ajuste de goles: la regla permite subirlo a 0,020 (rama `medicion/residuo-ajuste-goles`, sin cambio de reglas)
+
+- **Hallazgo:** `MAX_RESIDUO_AJUSTE = 0,01` (5-oct, sin medición) deja sin candidatos de goles al ~34 % de los partidos (football-data 33,9 %, producción 36 %). La prueba histórica original aplicó ese mismo límite, así que validó los mercados de goles solo donde el ajuste encaja: sesgo de selección.
+- **Método:** protocolo y criterio fijados y subidos ANTES de calcular (`docs/medicion_residuo_ajuste_20261118.md`, commit `9f7f1913`). 14.216 partidos de football-data (el mismo conjunto de la prueba original), errores por partido (los candidatos de un partido no son independientes), tres condiciones sobre el incremento de cada límite.
+- **Resultado:** la calibración NO empeora con el residuo: todos los grupos aciertan más de lo prometido (A +0,84, B +1,15, C +1,24, D +0,85 puntos). Por el criterio fijado, 0,015 y 0,020 se aceptan; 0,03 se rechaza por una sola celda (más de 1,5 goles, 0,67-0,72, −3,38 ± 1,45). **Propuesta: 0,020** (+4.128 partidos, el 29 %, recuperan candidatos). Con el rho de la prueba original (−0,0613) pasan los tres.
+- **Producción (1-17 nov), informativa:** incrementos de 63-90 partidos, por debajo del mínimo de 300; el grupo B queda en −1,99 ± 2,27. No contradice (≈1,4 desviaciones), pero tampoco confirma: repetir cuando haya 300 partidos de incremento (unos 2 meses).
+- **Decisión pendiente del titular:** cambiar la constante a 0,020 es una regla del motor; no se tocó. Solo afectaría a selecciones futuras. La vigilancia en vivo (`alta_prob.control`) se mantiene.
+
+## 17-nov-2026 · Reto escalera compacto (solo vista, sin tocar datos)
+
+- Petición del titular: menos scroll en `/reto-escalera/` sin perder información. Cada escalón es ahora una fila desplegable (`<details>`): pronóstico, partido y cuota siempre visibles; probabilidad, casa y sello al abrir. El pendiente va abierto y el liquidado plegado; de cada reto se ven los 3 escalones más recientes y el resto bajo «Ver N escalones anteriores». Los retos sin escalón se agrupan en una sola tarjeta (con su barra y su regla).
+- Por qué así: con 6 retos de objetivo distinto la lista medía ~4.100 px (escritorio) y ~3.950 px (móvil); ahora ~1.420 y ~1.750. Solo se tocan `conversion-views.js` y clases nuevas en `conversion.css` (hoja ya existente de estas vistas); las hojas protegidas del 27-oct no cambian. Textos y datos idénticos, las 315 pruebas del frontend pasan. Se despliega solo esos dos archivos (regla de DEPLOYS.md).
+- Parley del día (misma petición): cada combinada del día es un `<details>` (abierta la que está en juego y la gratis; las liquidadas plegadas con estado, cuota y probabilidad a la vista); en «Día por día» cada parley es una fila desplegable, se ven los 3 días más recientes y el resto bajo «Ver N días anteriores»; patas y tarjetas bloqueadas más compactas. Mismo alcance de archivos y sin cambiar textos ni datos.
+
 ## 17-nov-2026 · Recorrido guiado de bienvenida en la web y en la app (`web/tutorial-entrada`)
 
 - **Decisión (pedido del titular):** un recorrido de 8 pasos, propio y no copiado de la referencia, que señala elementos reales y termina en «crear cuenta». Web: `frontend/tour.js` (fuera de `#app` porque `render()` lo reemplaza entero; cada paso busca su elemento por selector y se recoloca al repintar, desplazar o cambiar de tamaño). App: `lib/product/app_tour.dart` con anclas `GlobalKey` en el selector de deporte, barra inferior, monedas, VIP, menú y Perfil.
@@ -449,6 +489,12 @@
 - **Qué hace:** `ODDS_API_GRATIS_KEY` (nueva). `cuotas_respaldo.resolver_clave` usa la de pago mientras `/v4/sports` (gratis) responda 200 con saldo >0; si no, pasa a la gratuita con suelo 0 (el de 500 la habría bloqueado desde el primer día) y tope diario propio `CUOTAS_RESPALDO_DIARIO_GRATIS=16` (≈480/mes). Sin la variable nada cambia. Aplica a NBA/tenis y a fútbol (mismo `key`).
 - **Por qué no más:** medido el 14-nov, las 7 ligas de fútbol que PropLine deja sin cuota (Allsvenskan, Superliga danesa, Super League suiza, Serie B, LaLiga 2, Eliteserien, MLS) sí tienen `h2h`/`totals` en The Odds API (12-21 casas; 2 créditos por liga y pasada con `h2h,totals`); TheRundown no incluye ninguna salvo MLS. Con 16/día solo caben unas 5 ligas por día: queda por decidir si la cascada de fútbol pide solo `h2h,totals` (2) en vez de `h2h,totals,spreads` (3) y si se rota por ligas.
 - **Pendiente de despliegue:** añadir `ODDS_API_GRATIS_KEY` al entorno del worker/API (la clave está en la cuenta del titular; no se guarda en el repo) siguiendo `DEPLOYS.md`.
+## 14-nov-2026 · Ingesto de PropLine: doble oportunidad en todos sus formatos y 19 alias que faltaban (`quantfut-worker:8613290c`)
+
+- **Causa:** dos pérdidas silenciosas entre el archivo de PropLine (que sí traía las cuotas, con Pinnacle) y `odds_snapshots`. El ingesto no leía la doble oportunidad de las casas que la nombran «X / Draw» o «Draw Or X», y 19 nombres de clubes no tenían alias. Mi diagnóstico previo («PropLine no cubre esas ligas») era falso: el archivo guarda LaLiga 2, Serie B, Allsvenskan y Suiza cada 6 h desde el 25-oct; la captura cada 6 h es de las ligas no prioritarias (presupuesto de 4.500 peticiones/día).
+- **Decisión clave:** el parser lee la estructura del mercado (tres resultados, uno sin empate) y asigna el local por parecido de nombre con el evento, con margen y mínimo; ante la duda no escribe fila. Es preferible perder una fila que invertir 1X y X2: una asignación cruzada publicaría una probabilidad al revés con cuota de otro lado. Se validó con todo el archivo real contra el 1X2 de la misma casa, no solo con ejemplos.
+- **Pendiente de decisión (no tocado):** el límite del ajuste de goles (`MAX_RESIDUO_AJUSTE = 0,01`, de 5-oct sin medición documentada) deja sin candidatos de goles al 36 % de los partidos con cuotas; con 0,02 la línea del 80 % pasaría de 65 % a 96 % de partidos con pick. El acierto de los candidatos con residuo 0,01–0,02 fue 76,7 % frente a 79,8 % de los de dentro (prometido 77,6 %/77,7 %), con 12 días de datos y candidatos correlacionados: no concluye. Hace falta la prueba formal (`eval/alta_prob_calibracion.py`) antes de cambiarlo.
+- **Sin verificar:** el job diario de las 09:00 UTC del 14-nov con estas filas.
 
 ## 13-nov-2026 · Worker reconstruido desde `main` (`quantfut-worker:a54955d2`): escalera y parley fallaban con fútbol
 
@@ -1635,3 +1681,35 @@ El titular pidió TheRundown (cuenta Free) como último respaldo para fútbol, N
     - `flutter analyze --no-pub`: **0 issues**.
     - `flutter test --no-pub`: **673/673 tests pasados al 100%**.
     - Rediseño completo concluido a través de todas las fases autorizadas: F0, F1, F2, F3a-e, F4a-g, F5a-d, F6 y F8.
+
+## 17-nov-2026 · Tenis v2: capa de edad (`tenis/capa-edad`)
+- **Decisión (pedido del titular):** la edad entra como segunda etapa sobre π (`logit π' = b·logit π + β·Δedad/escala`, sin intercepto, reemplaza la pendiente de recalibración). Walk-forward 2019-24 con ajuste solo en temporadas anteriores: −0,0022 ATP y −0,0026 WTA de log-loss frente a la capa actual (IC95 por debajo de 0), −0,0087/−0,0082 frente a Elo recalibrado. Reserva 2025-26 intacta. `docs/tenis_capa_edad_20261117.md`.
+- **Por qué segunda etapa y no dentro del filtro:** la edad solo existe para 73-88 % de los partidos y viene de SofaScore; dentro del filtro exigiría reestimar todos los hiperparámetros. El efecto es el mismo en partidos de TML y de SofaScore, así que no es sesgo de supervivencia.
+- **No adoptado:** actividad reciente (signo contrario a fatiga, sin causa conocida). La fatiga del modelo sigue en φ1 ≈ 0.
+- **Motor con filtro real (pedido del titular):** `motor.py` sellaba con valores de demostración (`pi_lado1 = 0.585`). Ahora `tenis/inferencia.py` reproduce el filtro con Ψ congelado desde la evidencia de la base, una vez por pasada y solo si hay partidos en ventana; sin pronóstico (sin historia ni ranking, formato desconocido...) no sella y alerta. Verificado con datos reales: Δπ = 0 frente al walk-forward en 60.741 partidos. **Trampa:** hay que usar la ventana de exportación desde 2005; con todo el histórico las probabilidades difieren hasta 0,045. Falta registrar el artefacto como `artefacto_activo`. `docs/tenis_motor_filtro_real_20261117.md`.
+- **Registro del artefacto preparado, no ejecutado (pedido del titular):** el plan §H.1 exige su OK en el chat para activar. Al prepararlo salieron tres huecos que habrían hecho inútil el registro: `python -m tenis.motor` solo imprimía «iniciado» (el cron no hacía nada), `cargar_artefacto_activo` tenía una ruta fija de tu PC y un respaldo que cargaba CUALQUIER json aunque la huella no coincidiera (contra §H.2), y la imagen no llevaba el artefacto. Ahora: cargador estricto por huella, `main` real, artefacto en `apps/tenis/artefactos/` y en la imagen, y `ops/registrar_artefacto.py` (validar/registrar/reactivar). `docs/tenis_registro_artefacto_20261117.md`.
+
+## 17-nov-2026 · Tenis v2: calendario desde PropLine (`tenis/colector-calendario`)
+- **Decisión (pedido del titular):** el motor v2 ya estaba desplegado pero `programa` estaba vacío (solo TML semanal). Las fuentes de calendario con SofaScore exigen scraping con proxies; el archivo horario de PropLine ya existe y no gasta peticiones, así que el colector lo lee. `docs/tenis_calendario_propline_20261117.md`.
+- **Por qué extender el exportador:** `exportar_pit` solo aceptaba partidos de `tml` y `sofascore` (motivo duro `fuente_no_soportada`), así que un partido de `propline` habría salido «fuera de la exportación» y el motor no lo habría pronosticado. `propline` se trata como SofaScore (hora real); sin filas de PropLine la salida es idéntica.
+- **Honestidad ante todo:** sin superficie, ronda ni cuadro en PropLine, el torneo se reconoce por ciudad contra TML y la superficie se copia de su edición anterior; jugadores solo por nombre exacto y único, y nunca se crea uno. Lo no resuelto va a `sin_resolver`: 35 de 67 candidatos reales resueltos; Metz (en TML es un ATP 250), Champaign y Colina no existen en TML.
+- **Arreglo de paso:** `buscar_partidos_pendientes` devolvía un partido dos veces si tenía dos horarios y avisaba el sello tardío de los perdidos en cada pasada para siempre.
+
+## 17-nov-2026 · Tenis v2: fechas de nacimiento desde TML y capa de edad 2.2 (`tenis/nacimientos-tml`)
+- **Decisión (pedido del titular):** la capa de edad no actuaba en producción porque `tenis-db` no tiene fechas de nacimiento. Los CSV de TML traen la edad decimal por partido (3 decimales), de la que sale la fecha con error mediano de 0 días frente a SofaScore (p99 0,4 d). Cubre ATP, WTA y Challenger; `ATP_Database.csv` se descartó (solo ATP, con marcadores de año). `docs/tenis_nacimientos_tml_20261117.md`.
+- **Mejor de lo esperado:** al pasar la cobertura de 62-85 % a ~100 % y reajustar la capa, la mejora sube de −0,0022/−0,0026 a −0,0038/−0,0033 de log-loss frente a la pendiente (IC95 por debajo de 0); la calibración de ATP mejora de 0,902 a 0,939. Las predicciones base conservan el sha256 oficial.
+- **Cuidado con lo irreversible:** las tablas de evidencia no admiten DELETE, así que antes de escribir en `tenis_dev` se validó contra SofaScore y se ensayó con `--ensayo`; solo se escriben jugadores sin fecha previa y SofaScore manda sobre TML.
+
+## 19-nov-2026 - Tenis v2: avisos a Telegram de verdad (tenis/avisos-telegram)
+- Hallazgo: el pendiente de pasar las variables de Telegram escondia tres huecos: el contenedor no las recibia, la deduplicacion era solo en memoria (cada pasada es un proceso nuevo: avisos repetidos cada 30 min) y el chequeo de salud no estaba en ningun cron, asi que ni cadena rota ni calendario parado habrian avisado nunca.
+- Decision: estado de deduplicacion en un fichero del almacen, avisar solo de lo evitable o de lo grave, y programar la salud. docs/tenis_avisos_telegram_20261119.md.
+
+## 3-dic-2026 - Tenis v2: horario efectivo del sellado (tenis/sellado-horario-efectivo)
+- Hallazgo al revisar produccion dos semanas despues: 226 pasadas del motor caidas por SelloTardioError y 155 partidos reprogramados sin sello. El sellado comparaba con el horario MAS ANTIGUO registrado (min) mientras el motor usaba el ultimo, y PropLine publica una hora provisional y luego la mueve (210 de 308 partidos).
+- Decision del titular: corregir ambos. Un horario posterior solo cuenta si se recibio antes de que llegara el vigente (aplazamiento anunciado); si llega despues el partido pudo empezar y se mantiene el anterior. Con la regla estricta de siempre ningun sello existente cambia de validez (0 de 118). docs/tenis_horario_efectivo_20261203.md.
+- Leccion: un chequeo semanal de produccion habria encontrado esto en dias; el aviso de sello tardio estaba deduplicado a 1 por dia y el traceback solo iba al log.
+
+## 3-dic-2026 - Tenis v2: primera medicion real de los sellos (tenis/medicion-sellos)
+- Los sellos de PropLine se enlazan con los resultados de TML por par de jugadores y fecha. De 118 sellos, 78 medibles (3 ambiguos, 37 sin resultado aun; ninguno WTA).
+- Resultado: acierto 70,5 %, logloss 0,623 [0,548; 0,698] frente a 0,693 de la moneda, coherente con el walk-forward pero con intervalo que roza el cero. La capa de edad no se puede confirmar ni desmentir con n=53. Los mercados de totales sobrestiman los partidos largos (3 sets 32 % vs 23 %; juegos>21,5 46 % vs 33 %): vigilar, no actuar con 75 partidos.
+- Decision: dejarlo como herramienta repetible cada lunes, no como cifra suelta. docs/tenis_medicion_sellos_20261203.md.

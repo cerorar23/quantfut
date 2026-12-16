@@ -16,7 +16,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
+import time
 import unicodedata
+import urllib.request
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable
@@ -89,7 +92,7 @@ def ejecutar_multipartido(now: datetime, dia: date, ids_evento: list[str], carga
     clave = f"{v2.ESTRATEGIA}|{v2.VERSION}|nba_dia|{dia.isoformat()}"
     if not dry_run and base._existe(clave):
         return {"estado": "ya_elegido", "dia": dia.isoformat()}
-    ops = [o for o in cargar_ops(now, ids_evento)]
+    ops = todas = [o for o in cargar_ops(now, ids_evento)]
     calibracion = None
     if artefacto and artefacto.get("aprobado"):           # abstención por categoría, como el lote diario
         from ..eval.parley_calibracion import Calibrador, filtrar_calibradas
@@ -108,6 +111,7 @@ def ejecutar_multipartido(now: datetime, dia: date, ids_evento: list[str], carga
         if not malos:
             break
         ops = [o for o in ops if base_clave(o) not in malos]
+        todas = [o for o in todas if base_clave(o) not in malos]
     else:
         return {"estado": "abstencion", "motivo": "las patas no superaron la revalidación", "dia": dia.isoformat()}
     resumen = {"estado": "elegido" if plan.tickets else "abstencion", "dia": dia.isoformat(), "partidos": len(ids_evento),
@@ -118,7 +122,8 @@ def ejecutar_multipartido(now: datetime, dia: date, ids_evento: list[str], carga
     lote = base.construir_lote(plan, now, dia, br, None, base._prev(), ambito="nba_dia", evento_id=None)
     if not base._guardar(lote):
         return {"estado": "ya_elegido", "dia": dia.isoformat()}
-    return {**resumen, "chain": lote["chain_sha256"][:16]}
+    return {**resumen, "chain": lote["chain_sha256"][:16],
+            "sombra": base.sellar_sombra(todas, calibracion, now, dia, br, None, "sombra_nba")}
 
 
 def base_clave(o) -> str:
@@ -144,8 +149,22 @@ def revisar(now: datetime, cartelera: Callable[[date], dict], eventos_propline: 
     return out
 
 
+def pedir_cartelera(url: str, d: date, abrir=None, dormir=time.sleep, intentos: int = 3, espera: float = 10.0) -> dict:
+    """Cartelera de un día con reintentos: nba-api tarda unos segundos en volver si su base se reinicia, y un solo corte
+    tumbaba la pasada entera."""
+    abrir = abrir or urllib.request.urlopen
+    for intento in range(1, intentos + 1):
+        inicio = time.monotonic()
+        try:
+            return json.load(abrir(f"{url}/nba/v1/cartelera?fecha={d.isoformat()}", timeout=20))
+        except OSError as e:
+            print(f"cartelera {d}: intento {intento} falló a los {time.monotonic() - inicio:.1f} s ({e})", file=sys.stderr)
+            if intento == intentos:
+                raise
+            dormir(espera)
+
+
 def main() -> None:                                     # pragma: no cover - cableado de producción
-    import urllib.request as ur
     from ..config import settings
     from ..ingest import propline_shared as ps
     from . import parley_ext as ext
@@ -153,7 +172,7 @@ def main() -> None:                                     # pragma: no cover - cab
     url = os.getenv("NBA_API_URL", "http://nba-api:8000")
 
     def cartelera(d: date) -> dict:
-        return json.load(ur.urlopen(f"{url}/nba/v1/cartelera?fecha={d.isoformat()}", timeout=10))
+        return pedir_cartelera(url, d)
 
     datos = ext.cargar(now)
     eventos = datos.get("nba", [])

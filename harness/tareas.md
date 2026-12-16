@@ -3374,3 +3374,35 @@ Referencia visual: `apps/mobile/docs/render_cybercore_20261114/` (36 láminas).
 
 - [x] **F7 · Servidor del rediseño CyberCore (15-nov-2026, PR #440):** código hecho (bajas con `regreso_fecha`/`jugador_id`/`foto`/`posicion`, `tenistas_sofascore.py` + bloque `tenis_sofascore`, comprobaciones F7c). Sin subir ni desplegar: ver la sección «Rediseño de la app — F7 servidor». Detalle: `apps/mobile/docs/PLAN_REDISENO_FASES_20261114.md` §F7.
 - [x] **F7c · Avisos push por deporte (15-nov-2026):** `db/115_push_por_deporte.sql` (`firebase_preferences.push_sports` TEXT[], NULL = todos; `account_notifications.sport`), `/app/v1/firebase/preferences` lee y guarda `push_sports` (sin el campo no se toca lo guardado: apps antiguas intactas), `enqueue(..., sport=)` y `deliver()` respetan la lista, `/notifications` devuelve `sport`, y la app 1.2.0+13 activa los interruptores por deporte (`kPushSports`, `push-sport-<deporte>`). **Falta aplicar la migración y desplegar la API** (confirmación del titular). `enqueue` aún no tiene llamadores en producción: nada emite avisos todavía.
+
+## Tenis: capa de edad (2026-11-17)
+
+Plan y medición en `docs/tenis_capa_edad_20261117.md`. Rama `tenis/capa-edad`.
+
+- [x] Test de residuos de ~25 variables sobre el modelo congelado; la edad es la única con señal estable (6/6 temporadas ATP).
+- [x] `modelo/capa_edad.py` (ajuste, aplicación, ventana expansiva), 9 pruebas; gancho en `motor.py` (`edades_al_corte`, `aplicar_capa_edad`) con pruebas contra Postgres.
+- [x] `evaluar_wf.py` mide la capa y la compuerta `G_capa_edad`; `ops/congelar_capa_edad.py` escribe el artefacto nuevo con huella propia.
+- [x] Walk-forward 2019-24: ATP −0,0022 [−0,0028; −0,0017], WTA −0,0026 [−0,0035; −0,0017] frente a la capa de pendiente; pasa en los dos circuitos.
+- [x] Registro preparado (17-nov), **no ejecutado**: artefacto `apps/tenis/artefactos/tenis-2.1-capa-edad.json` (`tenis-2.1+55c17ba1c6e2`), `ops/registrar_artefacto.py` (validar / registrar / reactivar, sin `--ejecutar` no toca la base), cargador estricto por huella y `python -m tenis.motor` ya ejecuta una pasada real. `docs/tenis_registro_artefacto_20261117.md`.
+- [x] Desplegado y activado el 17-nov 22:11 UTC (`tenis-motor:67f0f87c`, artefacto `tenis-2.1+55c17ba1c6e2`); ver DEPLOYS.md. La base `tenis` real ya tenía 495.714 partidos de TML.
+- [x] Colector de calendario desde el archivo de PropLine hacia `tenis.partido/programa` (17-nov): `captura/propline_calendario.py`, `ops/calendario_propline.sh`, exportación PIT con `propline` como fuente con hora real; 35 de 67 candidatos reales resueltos. Ver `docs/tenis_calendario_propline_20261117.md`.
+- [ ] Cobertura del calendario: Champaign, Colina (WTA 125) y otros no están en TML; tabla de alias o fuente de torneos. Estado del filtro en Parquet (plan H.2) si 5 min y 4,4 GB por pasada molestan. Pasar `TG_BOT_TOKEN`/`TG_ALERT_CHAT` a `ejecutar_motor.sh`.
+- [x] Motor con el filtro real (17-nov): `tenis/inferencia.py` reproduce el filtro desde la base; π idéntico (Δ = 0) al walk-forward en 60.741 partidos reales; sin pronóstico no se sella. Ver `docs/tenis_motor_filtro_real_20261117.md`.
+- [ ] Estado del filtro en Parquet (plan H.2) para no leer toda la base en cada pasada (hoy ≈ 3 min).
+- [ ] Opcional: edad dentro del filtro (reestimar hiperparámetros) y explicar la señal de actividad reciente.
+- [ ] Fechas de nacimiento en `tenis-db` (SofaScore): sin ellas la capa de edad no actúa en producción (`edad_dif` null). Medido el 17-nov 23:48 UTC.
+- [x] Fechas de nacimiento desde las edades de TML (17-nov): `carga/nacimientos_tml.py`, `ops/nacimientos_tml.sh` (lunes 12:00), artefacto `tenis-2.2` con la capa reajustada a cobertura ~100 % (ATP −0,0038, WTA −0,0033). `docs/tenis_nacimientos_tml_20261117.md`. Pendiente de desplegar: imagen nueva, cargar en `tenis-db`, registrar 2.2.
+- [x] Avisos a Telegram (19-nov): credenciales por entorno, deduplicacion persistente entre pasadas, sello_tardio solo si era evitable, motivos esperados al log, salud programada cada hora. docs/tenis_avisos_telegram_20261119.md.
+- [x] Fechas de nacimiento desde las edades de TML (17-nov): `carga/nacimientos_tml.py`, `ops/nacimientos_tml.sh` (lunes 12:00), artefacto `tenis-2.2` con la capa reajustada a cobertura ~100 % (ATP −0,0038, WTA −0,0033). `docs/tenis_nacimientos_tml_20261117.md`. Desplegado el 19-nov 03:27 UTC (ver DEPLOYS.md). Cron semanal instalado. Pendiente: comprobar `edad_dif` en el primer sello real.
+
+## Parley: auditoría y parley por probabilidad en sombra (19-nov-2026)
+Detalle en `docs/parley_auditoria_20261119.md`.
+- [x] `db/119`: CHECK de ámbito con `nba_dia`, `sombra` y `sombra_nba` (el lote NBA multipartido nunca se había sellado).
+- [x] API `/parley`: solo la estrategia publicada y los ámbitos `diario` y `nba_dia`; la web cuenta solo `publicado`.
+- [x] Tenis no liquidable fuera (ITF, UTR, equipos, dobles); aplazado ≥ 48 h observado = nulo.
+- [x] `parley_prob` (2/3/4 patas, p ≥ 0,60/0,45/0,33) sellado en sombra tras el v2, diario y NBA.
+- [x] Desplegado el 19-nov 13:46 UTC (`quantfut-api:2f7ada81`, `quantfut-worker:c7b283a8`; el cron del parley usa la imagen de `main`, ver DEPLOYS.md). Pendiente: comprobar el primer `nba_dia`/`sombra_nba` y el primer `sombra` diario (20-nov).
+- [ ] Hacia el 20-dic-2026: `python -m qf.publish.parley_v2_datos comparar 30`. Si cada nivel de la sombra acierta lo prometido, proponer al titular sustituir el v2 (o dejar 8,20 y 12,10 como «lotería» VIP).
+- [ ] Revisar las 19 patas viejas sin fuente (ITF y NBA del 15-nov) cuando lleguen las alertas de 72 h. No anular a ciegas.
+- [x] Horario efectivo del sellado y motor que no se cae (3-dic): `db/0008_inicio_efectivo.sql` (un aplazamiento solo cuenta si se anuncio antes de que llegara el horario vigente), pendientes con el efectivo, errores de sellado por partido. Hallado en produccion: 226 pasadas caidas y 155 partidos reprogramados sin sello. `docs/tenis_horario_efectivo_20261203.md`. Desplegado el 3-dic 18:02 UTC (ver DEPLOYS.md). Pendiente: ver un sello real de un partido aplazado.
+- [x] Medicion de la precision real de los sellos (3-dic): `ops/extraer_sellos.sql` + `ops/medir_sellos.py`; 78 partidos, acierto 70,5 %, logloss 0,623 [0,548; 0,698]; los mercados de totales sobrestiman partidos largos (a vigilar). `docs/tenis_medicion_sellos_20261203.md`. Repetir cada lunes tras la carga de TML.

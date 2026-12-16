@@ -13,6 +13,7 @@ Esquemas `tenis` (evidencia, solo-anexar) y `tenis_op` (estado operativo mutable
 | `0005_roles.sql` | Roles `tenis_captura`, `tenis_motor`, `tenis_api`, `tenis_lectura`; permisos (solo si los roles existen) |
 | `0006_sellado.sql` | `artefacto`, `artefacto_activo`, `pronostico`; `json_canonico()`, `sellar_pronostico()` |
 | `0007_semillas.sql` | Catálogo de fuentes (idempotente) |
+| `0008_inicio_efectivo.sql` | Horario efectivo para el sellado: un horario posterior solo cuenta si se recibió antes de que llegara el vigente (G-tiempo) |
 
 Se aplican en ese orden. Las migraciones no son idempotentes del todo: `0002` añade claves foráneas con `ALTER TABLE ... ADD CONSTRAINT`, que fallaría en una segunda pasada. El resto usa `IF NOT EXISTS`, `OR REPLACE` o `ON CONFLICT`.
 

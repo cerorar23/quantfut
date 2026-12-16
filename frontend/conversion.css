@@ -416,6 +416,122 @@
   margin-inline: auto;
 }
 
+.qf-section-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: 14px;
+  align-items: start;
+}
+
+.content:has(> .qf-section-layout) { padding-top: 14px; }
+.qf-section-layout > * { min-width: 0; }
+.qf-section-layout .qf-section-aside { display: grid; gap: 12px; }
+.qf-section-layout .qf-section-aside > * { min-width: 0; margin: 0; }
+.qf-section-layout :is(.cv-hero, .cv-section, .cv-cta, .cv-legal, .cv-hist-kpis) {
+  max-width: none;
+}
+.qf-section-layout :is(.cv-hero, .win-plans-hero) {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--cyan) 9%, var(--panel)), var(--panel) 60%);
+  padding: 16px 18px;
+}
+.qf-section-layout .cv-hero { grid-template-columns: minmax(0, 1fr) minmax(125px, 28%); gap: 18px; }
+.qf-section-layout .cv-hero-copy { display: block; min-width: 0; }
+.qf-section-layout .cv-hero h1,
+.qf-section-layout .win-plans-hero h1 {
+  font: 800 clamp(22px, 2.2vw, 28px)/1.08 var(--font-display);
+  margin: 6px 0 8px;
+  text-transform: uppercase;
+}
+.qf-section-layout .cv-hero-proof {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: end;
+}
+.qf-section-layout .cv-hist-ringbox { align-self: end; width: min(100%, 116px); }
+.qf-section-layout .cv-big { font: 800 clamp(26px, 3vw, 40px)/1 var(--font-mono); }
+.qf-section-layout .cv-hist-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.qf-section-layout .cv-card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr)); align-items: start; }
+.qf-section-layout .cv-card-grid > * { min-width: 0; overflow-wrap: anywhere; }
+.qf-section-layout .cv-card-grid .cv-lock { grid-template-columns: auto minmax(0, 1fr); }
+.qf-section-layout .cv-card-grid .cv-lock-side { grid-column: 2; text-align: start; justify-items: start; }
+.qf-section-aside :is(.cv-section, .win-plans-section, .account-section, .cv-summary-chart) {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.qf-section-layout :is(.cv-section-head h2, .win-plans-h2) { font-size: 18px; text-align: start; }
+.qf-section-aside :is(.cv-steps, .cv-hist-charts) { grid-template-columns: minmax(0, 1fr); }
+.qf-section-aside .cv-bigfacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qf-section-aside .cv-row { grid-template-columns: minmax(0, 1fr) auto; }
+.qf-section-aside .cv-row .cyber-progress { grid-column: 1 / -1; grid-row: 2; }
+.qf-section-aside .cv-row small { grid-column: 1 / -1; }
+.qf-section-aside .cv-hist-card { padding: 12px; }
+.qf-section-aside .cv-hist-sports li { grid-template-columns: minmax(68px, auto) minmax(0, 1fr) auto; }
+.qf-section-aside .cv-hist-sports i { display: none; }
+
+.win-plans.qf-section-layout { max-width: none; gap: 14px; }
+.qf-section-layout .win-plans-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  text-align: start;
+  margin-top: 0;
+}
+.qf-section-layout .win-plans-trust { justify-content: start; }
+.qf-section-layout .win-plans-hero > div > p { margin-inline: 0; }
+.qf-section-main .win-plans-section { margin-block: 12px; }
+.qf-section-layout .win-plans-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  max-width: none;
+  gap: 10px;
+}
+.qf-section-layout .win-plans-card { min-width: 0; }
+.qf-section-layout .win-plans-final { flex-direction: column; align-items: flex-start; }
+.qf-plan-monthly { display: grid; gap: 4px; justify-items: end; flex: none; }
+.qf-plan-monthly strong { font: 800 clamp(26px, 3vw, 40px)/1 var(--font-mono); color: var(--green); }
+.qf-plan-monthly small { color: var(--muted); }
+
+.qf-account .account-profile-header {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.qf-account .account-profile-header h1 { font: 800 22px var(--font-display); }
+.qf-account .account-profile-avatar { border-radius: 14px; color: var(--green); font: 800 24px var(--font-display); }
+.qf-account .member-account-layout { gap: 14px; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); }
+.qf-account .account-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); }
+.qf-account .qf-section-aside h2 { margin: 0; font: 800 18px var(--font-display); }
+.qf-account .qf-section-aside p { margin: 8px 0 0; }
+.qf-account .qf-section-aside button { min-height: 44px; }
+
+@media (max-width: 980px) {
+  .qf-section-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .qf-account .member-account-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .top-layout:has(.qf-section-layout) .header-main { height: auto; }
+}
+
+@media (max-width: 650px) {
+  .qf-section-layout .cv-hero { grid-template-columns: minmax(0, 1fr); }
+  .qf-section-layout .cv-hero-proof { text-align: start; }
+  .qf-section-layout .cv-hist-ringbox { align-self: start; }
+  .qf-section-layout .win-plans-hero { flex-direction: column; align-items: flex-start; }
+  .qf-plan-monthly { justify-items: start; }
+}
+
 /* ------------------------------------------------------------------------
  * #historial (historial-views.js). Gráficas SVG con color por clase: la CSP no
  * admite `style=""`. El color nunca es la única señal (glifo ✓/✗ y texto).
@@ -740,6 +856,77 @@
   .co-steps li + li::before { display: none; }
   .co-steps b { margin: 0 auto; }
 }
+
+/* Reto escalera: escalones en filas compactas (pendiente abierto, liquidado plegado) */
+.cv-pasos { display: grid; gap: 6px; margin-top: 10px; }
+.cv-paso { --paso-color: var(--yellow); border: 1px solid var(--line); border-left: 3px solid var(--paso-color); background: color-mix(in srgb, var(--cyber-void-700) 55%, transparent); }
+.cv-paso.win { --paso-color: var(--green); }
+.cv-paso.loss { --paso-color: var(--magenta); }
+.cv-paso > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 6px 10px; }
+.cv-paso > summary::-webkit-details-marker { display: none; }
+.cv-paso > summary:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.cv-paso-ic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 700 12px var(--font-mono); color: var(--cyber-void-900); background: var(--paso-color); }
+.cv-paso-main { display: grid; gap: 1px; min-width: 0; }
+.cv-paso-main strong { font-size: 14px; line-height: 1.25; }
+.cv-paso-main small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.cv-paso-main small i { font-style: normal; opacity: 0.7; }
+.cv-paso-cuota { display: grid; justify-items: end; gap: 0; text-align: right; }
+.cv-paso-cuota strong { font: 700 17px var(--font-mono); font-variant-numeric: tabular-nums; }
+.cv-paso-cuota small { font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
+.cv-paso-meta { margin: 0; padding: 0 10px 6px 40px; color: var(--muted); font: 600 11px/1.5 var(--font-mono); letter-spacing: 0.03em; }
+.cv-paso-meta.cv-prob { margin-top: 0; padding-bottom: 8px; }
+.cv-paso:not([open]) > summary::after { content: none; }
+
+/* Retos aún sin escalón: una tarjeta con una línea por reto */
+.cv-espera { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cv-espera li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--yellow); font-size: 13px; }
+.cv-espera-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.cv-espera li small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.cv-espera-fila span { color: var(--muted); font-size: 12px; }
+.cv-espera-fila b { font: 700 13px var(--font-mono); }
+
+.qf-section-layout .cv-card-grid .cv-reto { padding: 12px 14px; }
+.qf-section-layout .cv-card-grid .cv-reto h3 { font-size: 16px; margin: 3px 0 2px; }
+.qf-section-layout .cv-card-grid .cv-reto .cv-ticket-odds strong { font-size: 22px; white-space: nowrap; }
+.qf-section-layout .cv-card-grid .cv-reto-head > div:first-child { min-width: 0; }
+.qf-section-layout .cv-card-grid .cv-reto .cv-ticket-meta { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
+.qf-section-layout .cv-card-grid .cv-reto-espera .cv-ticket-meta { margin-bottom: 8px; }
+.cv-pasos-mas > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 10px; color: var(--cyan); font: 600 12px var(--font-mono); letter-spacing: 0.04em; }
+.cv-pasos-mas > summary:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.cv-pasos-mas > .cv-pasos { margin-top: 0; }
+
+/* Parley: patas y parleys del historial compactos */
+.cv-tk .cv-legs { padding: 0 10px 10px; gap: 4px; }
+.cv-tk .cv-leg, .cv-card-grid .cv-ticket .cv-leg { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; padding: 6px 8px; }
+.cv-tk .cv-leg strong, .cv-card-grid .cv-ticket .cv-leg strong { font-size: 13px; line-height: 1.25; }
+.cv-tk .cv-leg small, .cv-card-grid .cv-ticket .cv-leg small { font-size: 11px; line-height: 1.3; }
+.cv-tk .cv-leg-price strong, .cv-card-grid .cv-ticket .cv-leg-price strong { font-size: 15px; }
+.cv-tk .cv-leg-res, .cv-card-grid .cv-ticket .cv-leg-res { width: 22px; height: 22px; }
+.cv-day .cv-pasos { padding: 0 10px 10px; margin-top: 0; }
+.cv-section > .cv-pasos-mas { margin-top: 8px; }
+.qf-section-layout .cv-card-grid .cv-ticket { padding: 12px 14px; }
+.qf-section-layout .cv-card-grid .cv-ticket h3 { font-size: 16px; margin: 3px 0 2px; }
+.qf-section-layout .cv-card-grid .cv-ticket .cv-ticket-odds strong { font-size: 22px; white-space: nowrap; }
+.qf-section-layout .cv-card-grid .cv-ticket .cv-ticket-meta { margin: 4px 0 8px; font-size: 12px; line-height: 1.4; }
+
+.cv-leg .badge { display: inline-block; margin: 0 4px 0 0; padding: 0 5px; font-size: 10px; line-height: 1.5; vertical-align: 1px; }
+.qf-section-layout .cv-card-grid .cv-lock { padding: 12px 14px; gap: 6px 12px; }
+.qf-section-layout .cv-card-grid .cv-lock .cv-ghost { display: none; }
+.qf-section-layout .cv-card-grid .cv-lock-icon { width: 34px; height: 34px; }
+.qf-section-layout .cv-card-grid .cv-lock-icon .cv-icon { width: 18px; height: 18px; }
+.qf-section-layout .cv-card-grid .cv-lock h3 { font-size: 16px; margin: 3px 0 2px; }
+.qf-section-layout .cv-card-grid .cv-lock-side strong { font-size: 20px; }
+
+/* Parley del día: cada combinada se pliega; el estado, la cuota y la probabilidad quedan a la vista */
+.cv-tk-d > summary { list-style: none; cursor: pointer; display: block; }
+.cv-tk-d > summary::-webkit-details-marker { display: none; }
+.cv-tk-d > summary:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.cv-tk-toggle { display: flex; align-items: center; min-height: 44px; color: var(--cyan); font: 600 12px var(--font-mono); letter-spacing: 0.04em; }
+.cv-tk-d .cv-tk-ocultar, .cv-tk-d[open] .cv-tk-ver { display: none; }
+.cv-tk-d[open] .cv-tk-ocultar { display: inline; }
+.cv-tk-d[open] .cv-tk-toggle { min-height: 36px; }
+.cv-tk-d > .cv-legs { margin-top: 2px; }
+.cv-tk .cv-leg-price, .cv-card-grid .cv-ticket .cv-leg-price { grid-column: auto; text-align: right; }
 
 /* Recorrido guiado de bienvenida (tour.js). Solo disposición sobre componentes existentes: la tarjeta es
    cyber-card, las etiquetas cyber-badge, el progreso cyber-progress y los botones primary-button/cyber-btn;
