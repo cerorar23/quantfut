@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-16 18:31 UTC · Recorrido guiado en la web · API `37d05fe0` (PR #529)
+- **Qué:** `frontend/tour.js` y su ruta. Solo se recrea `api`; worker, `nba-api` y base no se tocan.
+- **Autorización:** «despliega el recorrido guiado en la web» del titular en el chat.
+- **Pre-vuelo:** el frontend en producción era idéntico al de `7670dacd`; la diferencia con `main` era el recorrido y `parley_nba_revisor.py`. Ensayo: 326 rutas, ningún módulo con error.
+- **Verificado:** `/health`, `/`, `/tour.js`, `app.js`, `conversion.css`, `/futbol/` y `/reto-escalera/` 200 en el dominio; API con 0 diferencias frente a `main` y sus tres redes; sin errores en el registro de los primeros minutos.
+- **Sin verificar:** el recorrido abriéndose en el navegador contra el dominio real (antes del despliegue sí se probó con la rama).
+- **Vuelta atrás:** `cd ~/quantfut && cp -p releases/compose-antes-20261216-123144.yml docker-compose.yml && docker compose up -d --no-deps --no-build --force-recreate api`.
+
 ### 2026-12-16 18:06–18:08 UTC · Cortes de la cartelera NBA · worker y nba-api (PR #528; `main` `cab62970`)
 
 - **Qué:** `nba-api` abre como mucho 8 conexiones a `nba-db`; el revisor del parley NBA reintenta la cartelera.
