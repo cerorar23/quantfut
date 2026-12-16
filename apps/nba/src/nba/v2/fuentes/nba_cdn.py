@@ -21,6 +21,7 @@ URL_MARCADOR = BASE + "scoreboard/todaysScoreboard_00.json"
 # trajo `games: []` y 14 partidos se quedaron sin id). Se reintenta cada hora, con tope, mientras falten ids de ayer u hoy.
 MAX_MARCADORES = 4
 ESPERA_MARCADOR_MIN = 55
+HORAS_DE_JUEGO = timedelta(hours=4)    # tras el salto, margen para prórrogas antes de pedir el box
 
 
 def url_box(game_id: str) -> str:
@@ -156,17 +157,24 @@ def _fallos_recientes(db, objetivo: str, ahora: datetime) -> int:
 
 
 def _finales_pendientes(db, ahora: datetime, dias: int = 3) -> list[tuple[int, str, datetime]]:
-    """Partidos que ESPN da por finales, con id de la NBA conocido, cuyos últimos `dias` días ET aún no tienen box score."""
+    """Partidos de los últimos `dias` días ET, con id de la NBA conocido, que ya deberían haber terminado, con el instante
+    desde el que se dan por terminados: un final registrado; sin él, `HORAS_DE_JUEGO` tras el salto; sin hora, la mañana
+    siguiente. No depende de que ninguna fuente externa marque el final: si aún no lo es, la NBA lo dice en el box."""
     desde = (ahora.astimezone(ET) - timedelta(days=dias)).date()
     return db.execute(
-        "SELECT p.entidad_id, a.id_en_fuente, min(d.recibido_en) FROM nba.entidad p "
-        "JOIN nba.entidad a ON a.fuente = %s AND a.tipo = 'partido' AND a.id_en_fuente ~ '^[0-9]{10}$' "
+        "SELECT p.entidad_id, a.id_en_fuente, t.desde FROM nba.entidad p "
+        "JOIN nba.entidad a ON a.fuente = %(f)s AND a.tipo = 'partido' AND a.id_en_fuente ~ '^[0-9]{10}$' "
         "AND a.fecha_juego_et = p.fecha_juego_et AND a.atributos->>'local' = p.atributos->>'local' "
         "AND a.atributos->>'visitante' = p.atributos->>'visitante' "
-        "JOIN nba.dato d ON d.partido_id = p.entidad_id AND d.entidad_id = p.entidad_id AND d.fase = 'final' "
-        "JOIN nba.metrica m ON m.metrica_id = d.metrica_id AND m.nombre = 'estado_partido' AND d.etiqueta = 'final' "
-        "WHERE p.tipo = 'partido' AND p.canonica_id = p.entidad_id AND p.fecha_juego_et >= %s "
-        "GROUP BY p.entidad_id, a.id_en_fuente ORDER BY min(d.recibido_en) DESC", (FUENTE, desde)).fetchall()
+        "CROSS JOIN LATERAL (SELECT coalesce("
+        "(SELECT min(d.recibido_en) FROM nba.dato d JOIN nba.metrica m USING (metrica_id) WHERE d.partido_id = p.entidad_id "
+        " AND d.entidad_id = p.entidad_id AND d.fase = 'final' AND m.nombre = 'estado_partido' AND d.etiqueta = 'final'), "
+        "(SELECT to_timestamp(d.valor) + %(juego)s FROM nba.dato d JOIN nba.metrica m USING (metrica_id) "
+        " WHERE d.partido_id = p.entidad_id AND m.nombre = 'inicio_programado_utc' ORDER BY d.recibido_en DESC, d.dato_id DESC LIMIT 1), "
+        "((p.fecha_juego_et + 1)::timestamp + interval '6 hours') AT TIME ZONE 'America/New_York') AS desde) t "
+        "WHERE p.tipo = 'partido' AND p.canonica_id = p.entidad_id AND p.fecha_juego_et >= %(d)s AND t.desde <= %(ahora)s "
+        "GROUP BY p.entidad_id, a.id_en_fuente, t.desde ORDER BY t.desde DESC",
+        {"f": FUENTE, "juego": HORAS_DE_JUEGO, "d": desde, "ahora": ahora}).fetchall()
 
 
 def _sin_box(db, ahora: datetime) -> int:
@@ -182,7 +190,7 @@ def _sin_box(db, ahora: datetime) -> int:
 
 
 def capturar(db, obtener: Callable[[str], tuple], raiz: Path, ahora: datetime, tope_diario: float = 40,
-             espera_final_min: float = 10, max_fallos: int = 2) -> dict:
+             espera_final_min: float = 10, max_fallos: int = 2, dias: int = 3) -> dict:
     """1) marcador del día (una vez, para conocer los id de la NBA); 2) box score de cada final; 3) jugada a jugada
     solo con el presupuesto que sobre una vez reservado un crédito por cada box que falta (más uno de reintento), para que
     la jugada a jugada de los primeros partidos de la noche no deje sin box a los últimos. Nunca pasa del tope diario."""
@@ -235,7 +243,7 @@ def capturar(db, obtener: Callable[[str], tuple], raiz: Path, ahora: datetime, t
             resumen["captura_marcador"] = captura
 
     # 2) y 3) finales pendientes: primero todos los box scores, luego la jugada a jugada
-    pendientes = [(p, g, t) for p, g, t in _finales_pendientes(db, ahora) if ahora - t >= timedelta(minutes=espera_final_min)]
+    pendientes = [(p, g, t) for p, g, t in _finales_pendientes(db, ahora, dias) if ahora - t >= timedelta(minutes=espera_final_min)]
     for partido, game_id, _ in pendientes:
         url = url_box(game_id)
         if _captura_ok(db, url) or _fallos_recientes(db, url, ahora) >= max_fallos:

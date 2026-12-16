@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · NBA sin hora de salto ni resultados desde el 2-dic: no depender de ESPN
+
+- ESPN responde 403 a `espn_directo` desde el 2-dic 17:45 UTC (100 % de las peticiones). Era la única fuente de `inicio_programado_utc`
+  y la única que marcaba un partido como final; sin eso no se pedían los box de cdn.nba.com. Sellos: el último, 4-dic.
+- No se intenta saltar el bloqueo de ESPN. La hora sale de PropLine (`commence_time`, archivo compartido, sin peticiones nuevas) y el box
+  se pide cuando ya debería haber terminado (salto + 4 h, o la mañana siguiente si no hay hora); si la NBA no lo da por final, se reintenta.
+- Sin desplegar. Pendiente del titular: desplegar `nba-captura` y recuperar los box del 2 al 15-dic (≈ 72 partidos, Scrapfly).
+- Sigue abierto: nadie avisó en dos semanas de que un colector fallaba en todas las pasadas; SofaScore no carga ningún partido NBA.
+
 ## 2026-12-16 · Recorrido guiado integrado con main
 
 - Conflictos resueltos conservando ambos lados; caché de `app.js`, `tour.js` y `conversion.css` a `tour-20261216`. Verificado: web 305/305, Flutter 706/706 y el recorrido en escritorio y móvil contra datos de producción. Las pruebas de Python no arrancan en este equipo (temporales denegados): quedan para el CI.

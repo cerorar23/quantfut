@@ -20,6 +20,11 @@ con hash), `datos/estado_espn.json`, `respaldos/`, `crontab.before-20261102`.
 Copiar `apps/nba/src/nba` a `build/src/`, `docker build -q -f build/ops/nba-captura/Dockerfile -t nba-captura:<commit> build`,
 escribir la etiqueta en `imagen_actual`. Registrar el cambio en `DEPLOYS.md`.
 
+## Sin ESPN (desde el 2-dic-2026 responde 403)
+La hora de salto la escribe el colector `propline` (cron a :20, próximas 48 h) y los finales se piden solos (salto + 4 h).
+Para recuperar box antiguos, una vez: `NBA_CDN_DIAS=20` con el colector `nba` (≈ 1 crédito por box más la jugada a jugada,
+con el tope `NBA_SCRAPFLY_TOPE_DIARIO`; baja primero los más recientes). Solo sirve para partidos con id de la NBA ya conocido.
+
 ## Vuelta atrás
 `crontab ~/nba-isolated/nba-captura/crontab.before-20261102` (quita las tres líneas NBA). Los datos ya cargados se quedan
 (son solo-anexar). Para volver a una imagen anterior, escribir su etiqueta en `imagen_actual`.

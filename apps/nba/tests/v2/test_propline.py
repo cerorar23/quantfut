@@ -175,3 +175,22 @@ def test_recorrer_desde_el_principio_no_duplica_capturas_ya_cargadas(base_migrad
     assert r["lotes"] == 0 and r["ultimo_id"] == LOTES[-1]["request_id"]
     assert db.execute("SELECT count(*) FROM nba.captura").fetchone()[0] == capturas
     assert db.execute("SELECT count(*) FROM nba.cuota").fetchone()[0] == cuotas_n
+
+
+# --- 2-dic-2026: ESPN empezó a responder 403 y los partidos se quedaron sin hora de salto ---
+def inicios(db):
+    return db.execute("SELECT d.fuente, d.valor FROM nba.dato d JOIN nba.metrica m USING (metrica_id) "
+                      "WHERE m.nombre = 'inicio_programado_utc' ORDER BY d.dato_id").fetchall()
+
+
+def test_propline_da_la_hora_de_salto_una_sola_vez_y_registra_el_cambio(base_migrada):
+    db = base_migrada
+    salto = datetime(2026, 11, 3, 0, 0, tzinfo=UTC)
+    cargar(db, LINEAS)
+    cargar(db, LINEAS, recibido=T + timedelta(hours=1))
+    assert inicios(db) == [("propline", salto.timestamp())]
+    movido = json.loads(json.dumps(LINEAS))
+    for e in movido["events"]:
+        e["commence_time"] = e["commence_time"].replace("T00:00:00", "T00:30:00")
+    cargar(db, movido, recibido=T + timedelta(hours=2))
+    assert inicios(db)[-1] == ("propline", (salto + timedelta(minutes=30)).timestamp())
