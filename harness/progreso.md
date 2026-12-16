@@ -5,6 +5,7 @@
 
 - Causa de los cortes revisados: el núcleo mata consultas de `nba-db` por su tope de 512 MB (27 veces en los registros; las horas coinciden con los avisos de Sentry).
   Las consultas miden milisegundos y la API abría una conexión por hilo sin límite; que las ráfagas sean lo que llena la memoria es deducción, no está reproducido.
+- Medido tras desplegar (18:11–18:14 UTC): hasta ~20 MB por conexión, 146 MB con 7; con 40 no cabía en los 512 MB. Sin caídas en esa ventana.
 - Cupo de 8 conexiones en `nba-api` y reintento en `parley_nba_revisor`. El tope de memoria de `nba-db` no se toca sin decisión del usuario.
 
 ## 2026-12-16 · Tres errores de Sentry: escalera, índice PropLine `:ro` y destacado con candado
