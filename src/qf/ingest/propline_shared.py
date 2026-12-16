@@ -242,12 +242,30 @@ class Collector:
         return row, True
 
 
+def connect_ro(db_path, **kwargs):
+    """Índice en solo lectura, también con el volumen montado `:ro`.
+
+    Una base WAL sin `-wal` (el recolector cerró) obliga a crear `-shm`; en un montaje de solo lectura eso falla
+    con «unable to open database file». Sin `-wal` todo está ya en el archivo y se puede leer como inmutable.
+    """
+    uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+    db = sqlite3.connect(uri, uri=True, **kwargs)
+    try:
+        db.execute("PRAGMA schema_version")      # connect() no abre los auxiliares: el fallo sale al leer
+    except sqlite3.OperationalError:
+        db.close()
+        if Path(f"{db_path}-wal").exists():
+            raise
+        return sqlite3.connect(uri + "&immutable=1", uri=True, **kwargs)
+    return db
+
+
 def newest(root, path, as_of, *, max_age_seconds=3900):
     """Offline, point-in-time read. A late receipt never becomes an earlier feature."""
     db_path = Path(root) / "index.sqlite"
     if not db_path.is_file():
         return None, None
-    db = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
+    db = connect_ro(db_path)
     db.row_factory = sqlite3.Row
     try:
         row = db.execute("""SELECT p.*,q.started_at,q.slot FROM receipts p JOIN requests q ON q.id=p.request_id
@@ -857,7 +875,7 @@ def main():
         print(json.dumps({"source": "propline", "receipt": receipt, "events": data}, ensure_ascii=False))
         return 0 if receipt else 1
     # Streaming export: receipts are ordered by our actual observation, no in-play leakage hidden.
-    db = sqlite3.connect((args.root / "index.sqlite").resolve().as_uri() + "?mode=ro", uri=True)
+    db = connect_ro(args.root / "index.sqlite")
     db.row_factory = sqlite3.Row
     for r in db.execute("""SELECT p.*,q.path FROM receipts p JOIN requests q ON q.id=p.request_id
                  WHERE p.status=200 AND p.error IS NULL AND q.path LIKE '%/odds' ORDER BY p.received_at,p.request_id"""):

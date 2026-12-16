@@ -723,7 +723,7 @@ def pick_de_destacado(fila: dict | None) -> dict | None:
 
     Decisión del titular (2026-11-16): web y app muestran el MISMO destacado del partido. Es abierto y gratis
     (como en la web); la cuota solo se marca de casa cuando lo es, y si es la justa del modelo viaja como `price`."""
-    if not fila:
+    if not fila or fila.get('locked'):     # con candado solo viaja la categoría: no hay pick que pintar
         return None
     real = fila.get('cuota_tipo') in CUOTA_REAL
     resultado = fila.get('resultado') if fila.get('resultado') in ('win', 'loss') else None

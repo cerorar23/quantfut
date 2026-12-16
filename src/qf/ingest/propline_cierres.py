@@ -14,14 +14,13 @@ from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import settings
 from ..db import conn, query
 from .propline_ingest import ALIASES
-from .propline_shared import SETTLEMENT_MAX_AGE, _fold, _same_club, decimal_price, newest, parse_time
+from .propline_shared import SETTLEMENT_MAX_AGE, _fold, _same_club, connect_ro, decimal_price, newest, parse_time
 
 log = logging.getLogger(__name__)
 
@@ -123,7 +122,7 @@ def closing_events(root, sport):
     db_path = Path(root) / "index.sqlite"
     if not db_path.is_file():
         return []
-    db = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
+    db = connect_ro(db_path)
     try:
         rows = db.execute("""SELECT DISTINCT q.path FROM requests q JOIN receipts r ON r.request_id = q.id
                              WHERE q.path LIKE ? AND r.status = 200 AND r.error IS NULL""",

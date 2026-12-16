@@ -150,9 +150,24 @@ def cargar_lote(db, ctx: Contexto, eventos: list[dict], recibido_en: datetime, c
     return {"leidas": vistos, "nuevas": nuevas}
 
 
+def abrir_indice(ruta: Path) -> sqlite3.Connection:
+    """Índice en solo lectura. Con el volumen `:ro` y sin `-wal`, SQLite no puede crear `-shm` y falla al leer:
+    en ese caso todo está ya en el archivo y se abre como inmutable."""
+    uri = ruta.resolve().as_uri() + "?mode=ro"
+    indice = sqlite3.connect(uri, uri=True)
+    try:
+        indice.execute("PRAGMA schema_version")
+    except sqlite3.OperationalError:
+        indice.close()
+        if Path(f"{ruta}-wal").exists():
+            raise
+        return sqlite3.connect(uri + "&immutable=1", uri=True)
+    return indice
+
+
 def capturar(db, raiz_archivo: Path, ahora: datetime, max_lotes: int = 40, desde_id: int | None = None) -> dict:
     """Carga los recibos NBA nuevos del archivo. Sin captura previa y sin `desde_id`, empieza por el último slot."""
-    indice = sqlite3.connect(f"{(raiz_archivo / 'index.sqlite').resolve().as_uri()}?mode=ro", uri=True)
+    indice = abrir_indice(raiz_archivo / 'index.sqlite')
     try:
         if desde_id is None:
             previo = db.execute("SELECT max(substring(objetivo from 'propline:(\\d+)')::bigint) FROM nba.captura "
