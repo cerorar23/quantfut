@@ -33,6 +33,23 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-16 18:31 UTC · Recorrido guiado en la web · API `37d05fe0` (PR #529)
+- **Qué:** `frontend/tour.js` y su ruta. Solo se recrea `api`; worker, `nba-api` y base no se tocan.
+- **Autorización:** «despliega el recorrido guiado en la web» del titular en el chat.
+- **Pre-vuelo:** el frontend en producción era idéntico al de `7670dacd`; la diferencia con `main` era el recorrido y `parley_nba_revisor.py`. Ensayo: 326 rutas, ningún módulo con error.
+- **Verificado:** `/health`, `/`, `/tour.js`, `app.js`, `conversion.css`, `/futbol/` y `/reto-escalera/` 200 en el dominio; API con 0 diferencias frente a `main` y sus tres redes; sin errores en el registro de los primeros minutos.
+- **Sin verificar:** el recorrido abriéndose en el navegador contra el dominio real (antes del despliegue sí se probó con la rama).
+- **Vuelta atrás:** `cd ~/quantfut && cp -p releases/compose-antes-20261216-123144.yml docker-compose.yml && docker compose up -d --no-deps --no-build --force-recreate api`.
+
+### 2026-12-16 18:06–18:08 UTC · Cortes de la cartelera NBA · worker y nba-api (PR #528; `main` `cab62970`)
+
+- **Qué:** `nba-api` abre como mucho 8 conexiones a `nba-db`; el revisor del parley NBA reintenta la cartelera.
+- **Worker:** `quantfut-worker:cab62970` (compose y `IMG=` de `run.sh` y `run_nba.sh`). `estado` previo: 1 archivo distinto (`parley_nba_revisor.py`).
+- **nba-api:** `nba-api:cortes-cab62970` = `nba-api:disponibilidad-4a4392f3` + `app.py` de `main` (`~/quantfut/releases/nba-api-cab62970/`), recreado con las mismas opciones y redes.
+- **API de fútbol:** no se recrea; sigue en `7670dacd` con un archivo distinto de `main` que no ejecuta (`parley_nba_revisor.py`).
+- **Vuelta atrás (worker):** restaurar `~/quantfut/releases/compose-antes-20261216-120613.yml` y `run*.sh.antes-cab62970`.
+- **Vuelta atrás (nba-api):** `docker stop nba-api && docker rm nba-api && docker rename nba-api-antes-cartelera-cab62970 nba-api && docker update --restart unless-stopped nba-api && docker start nba-api`.
+
 ### 2026-12-16 17:36–17:45 UTC · Tres errores de Sentry: db/121, API, worker, cron del parley y captura NBA · `7670dacd` (PR #526)
 - **Motivo:** la base rechazaba los pasos de tenis del reto escalera, el índice de PropLine no se podía leer en volumen `:ro` sin `-wal` y un destacado con candado daba `KeyError: 'market'`.
 - **Autorización:** «Sí, fusiona y despliega» del titular en el chat. CI 12/12 en verde.

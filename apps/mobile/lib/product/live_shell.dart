@@ -23,6 +23,7 @@ import 'live_profile.dart';
 import 'live_rewards.dart';
 import 'live_home.dart';
 import 'home_sport.dart';
+import 'app_tour.dart';
 import 'live_more.dart';
 import 'qf_shapes.dart';
 import 'qf_theme.dart';
@@ -137,6 +138,101 @@ class _ProductShellState extends State<ProductShell>
   /// `onFocusHandled`), así que volver luego a Perfil lo abre arriba.
   bool focusSports = false;
 
+  // Anclas del recorrido guiado (app_tour.dart): cada paso deja a la vista uno de estos elementos.
+  final _tourSport = GlobalKey(debugLabel: 'tour-sport');
+  final _tourPicks = GlobalKey(debugLabel: 'tour-picks');
+  final _tourMarkets = GlobalKey(debugLabel: 'tour-markets');
+  final _tourCoins = GlobalKey(debugLabel: 'tour-coins');
+  final _tourVip = GlobalKey(debugLabel: 'tour-vip');
+  final _tourMenu = GlobalKey(debugLabel: 'tour-menu');
+  final _tourProfile = GlobalKey(debugLabel: 'tour-profile');
+
+  /// Recorrido guiado desde Inicio. Se guarda como visto al abrirlo: si la app se cierra a medias no insiste.
+  Future<void> startTour() async {
+    if (tab != 0) {
+      setState(() => tab = 0);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted) return;
+    unawaited(services?.preferences.setString(appTourKey, appTourVersion));
+    final l10n = context.l10n;
+    await showAppTour(context, [
+      AppTourStep(
+        tag: l10n.tourWelcomeTag,
+        title: l10n.tourWelcomeTitle,
+        lead: l10n.tourWelcomeLead,
+        body: l10n.tourWelcomeBody,
+        icon: Icons.auto_awesome,
+      ),
+      AppTourStep(
+        tag: l10n.tourSportTag,
+        title: l10n.tourSportTitle,
+        lead: l10n.tourSportLead,
+        body: l10n.tourSportBody,
+        icon: Icons.sports_soccer,
+        target: _tourSport,
+      ),
+      AppTourStep(
+        tag: l10n.navPicks,
+        title: l10n.tourPicksTitle,
+        lead: l10n.tourPicksLead,
+        body: l10n.tourPicksBody,
+        icon: Icons.track_changes,
+        target: _tourPicks,
+      ),
+      AppTourStep(
+        tag: l10n.navMarkets,
+        title: l10n.tourMarketsTitle,
+        lead: l10n.tourMarketsLead,
+        body: l10n.tourMarketsBody,
+        icon: Icons.insights,
+        target: _tourMarkets,
+      ),
+      AppTourStep(
+        tag: l10n.navCoins,
+        title: l10n.tourCoinsTitle,
+        lead: l10n.tourCoinsLead,
+        body: l10n.tourCoinsBody,
+        icon: Icons.toll,
+        target: _tourCoins,
+      ),
+      AppTourStep(
+        tag: l10n.tooltipVip,
+        title: l10n.tourVipTitle,
+        lead: l10n.tourVipLead,
+        body: l10n.tourVipBody,
+        icon: Icons.workspace_premium,
+        target: _tourVip,
+      ),
+      AppTourStep(
+        tag: l10n.homeMenuTooltip,
+        title: l10n.tourMenuTitle,
+        lead: l10n.tourMenuLead,
+        body: l10n.tourMenuBody,
+        icon: Icons.menu,
+        target: _tourMenu,
+      ),
+      AppTourStep(
+        tag: l10n.navProfile,
+        title: l10n.tourProfileTitle,
+        lead: l10n.tourProfileLead,
+        body: l10n.tourProfileBody,
+        icon: Icons.person_outline,
+        target: _tourProfile,
+      ),
+    ]);
+  }
+
+  /// Primera vez en el shell (sin servicios no hay donde recordarlo y no se ofrece).
+  Future<void> maybeShowTour() async {
+    final prefs = services?.preferences;
+    if (prefs == null || !mounted) return;
+    if (await prefs.getString(appTourKey) == appTourVersion || !mounted) return;
+    // Otra pantalla encima (p. ej. un partido abierto desde un aviso): no se tapa.
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    await startTour();
+  }
+
   void openMySports() => setState(() {
     tab = 4;
     focusSports = true;
@@ -250,6 +346,7 @@ class _ProductShellState extends State<ProductShell>
       await MetaEvents.current?.apply(services?.adsAllowed ?? true);
       await api.syncMetaDevice();
       await showPrivacyNotice();
+      await maybeShowTour();
     });
     reload();
   }
@@ -805,6 +902,7 @@ class _ProductShellState extends State<ProductShell>
   Widget withSelector(Widget content) => Column(
     children: [
       Padding(
+        key: _tourSport,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: SportSelector(
           sports: visibleSports,
@@ -996,12 +1094,18 @@ class _ProductShellState extends State<ProductShell>
           ),
         ),
         leading: SizedBox(
+          key: _tourMenu,
           width: 44,
           height: 44,
           child: IconButton(
             key: const ValueKey('home-menu'),
             tooltip: context.l10n.homeMenuTooltip,
-            onPressed: () => showMoreSheet(context, onMySports: openMySports, onVip: vip),
+            onPressed: () => showMoreSheet(
+              context,
+              onMySports: openMySports,
+              onVip: vip,
+              onTour: startTour,
+            ),
             icon: const Icon(Icons.menu, color: QfColors.muted, size: 22),
           ),
         ),
@@ -1028,16 +1132,20 @@ class _ProductShellState extends State<ProductShell>
         actions: [
           if (tab != 3)
             Padding(
+              key: _tourCoins,
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: _CoinsChip(
                 coins: coins,
                 onTap: () => setState(() => tab = 3),
               ),
             ),
-          IconButton(
-            tooltip: context.l10n.tooltipVip,
-            onPressed: data == null ? null : vip,
-            icon: const Icon(Icons.workspace_premium, color: QfColors.yellow, size: 22),
+          KeyedSubtree(
+            key: _tourVip,
+            child: IconButton(
+              tooltip: context.l10n.tooltipVip,
+              onPressed: data == null ? null : vip,
+              icon: const Icon(Icons.workspace_premium, color: QfColors.yellow, size: 22),
+            ),
           ),
           IconButton(
             tooltip: context.l10n.commonRefresh,
@@ -1102,10 +1210,12 @@ class _ProductShellState extends State<ProductShell>
                 label: context.l10n.navHome,
               ),
               QfBottomNavItem(
+                anchor: _tourPicks,
                 icon: const Icon(Icons.track_changes),
                 label: context.l10n.navPicks,
               ),
               QfBottomNavItem(
+                anchor: _tourMarkets,
                 icon: const Icon(Icons.insights),
                 label: context.l10n.navMarkets,
               ),
@@ -1114,6 +1224,7 @@ class _ProductShellState extends State<ProductShell>
                 label: context.l10n.navCoins,
               ),
               QfBottomNavItem(
+                anchor: _tourProfile,
                 icon: const Icon(Icons.person_outline),
                 label: context.l10n.navProfile,
               ),
@@ -1234,11 +1345,15 @@ class QfBottomNavItem {
     required this.icon,
     required this.label,
     this.key,
+    this.anchor,
   });
 
   final Widget icon;
   final String label;
   final Key? key;
+
+  /// Ancla del recorrido guiado (va en la celda de la barra, no en el botón).
+  final GlobalKey? anchor;
 }
 
 class QfBottomNav extends StatelessWidget {
@@ -1274,6 +1389,7 @@ class QfBottomNav extends StatelessWidget {
             children: [
               for (int i = 0; i < items.length; i++)
                 Expanded(
+                  key: items[i].anchor,
                   child: _QfBottomNavItemView(
                     item: items[i],
                     selected: i == currentIndex,

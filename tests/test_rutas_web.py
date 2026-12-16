@@ -305,10 +305,11 @@ def test_los_enlaces_del_pie_existen_en_el_servidor(client):
 
 def test_el_pie_usa_enlaces_reales_y_lleva_el_aviso_de_edad():
     pie = _pie_de_la_spa()
-    # Navegar es siempre un <a href> real (Google puede seguirlo); lo único que no navega es el botón de preferencias.
+    # Navegar es siempre un <a href> real (Google puede seguirlo); los botones solo abren el recorrido y las preferencias.
     assert 'data-route' not in pie
     botones = re.findall(r"<button\b[^>]*>", pie)
-    assert len(botones) == 1 and 'data-membership-action="ads-preferences"' in botones[0], botones
+    assert len(botones) == 2, botones
+    assert 'data-action="tour"' in botones[0] and 'data-membership-action="ads-preferences"' in botones[1], botones
     assert "+18" in pie and "no una casa de apuestas" in pie and "no garantiza un resultado" in pie
 
 
@@ -328,7 +329,7 @@ def test_app_y_membership_cargan_el_pixel_con_versiones_nuevas_para_saltar_la_ca
     index = (FRONTEND / "index.html").read_text(encoding="utf-8")
     assert re.search(r"meta-pixel\.js\?v=preferencias-20261108", membership)
     assert "membership.js?v=secciones-20261117" in app
-    assert "app.js?v=parley-auditoria-20261119" in index and "conversion.css?v=escalera-parley-20261117" in index
+    assert "app.js?v=tour-20261216" in index and "conversion.css?v=tour-20261216" in index
     assert "conversion-views.js?v=parley-auditoria-20261119" in app
     assert "sports-window.js?v=pronosticos-ventana-20261117" in app    # la ventana ya no pisa el partido pedido por la URL mientras carga
     assert "rutas.js?v=generica-20261113" in app    # rutas.js cambió (catálogo de deportes): otra versión para saltar la caché

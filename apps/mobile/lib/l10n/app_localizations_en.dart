@@ -3969,6 +3969,121 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipVip => 'VIP';
 
   @override
+  String get tourBack => 'Back';
+
+  @override
+  String get tourClose => 'Close the tour';
+
+  @override
+  String get tourCoinsBody =>
+      'You earn coins with the daily check-in, offers and invitations, and exchange them for locked predictions.';
+
+  @override
+  String get tourCoinsLead => 'To unlock locked predictions';
+
+  @override
+  String get tourCoinsTitle => 'Your coins';
+
+  @override
+  String get tourFinish => 'Finish';
+
+  @override
+  String get tourMarketsBody =>
+      'Open a match to see the probability of each market, next to the reference odds when available.';
+
+  @override
+  String get tourMarketsLead => 'Match by match';
+
+  @override
+  String get tourMarketsTitle => 'Every market';
+
+  @override
+  String get tourMenu => 'App tour';
+
+  @override
+  String get tourMenuBody =>
+      'Here you\'ll find the predictions guide, My sports and this tour, in case you want to repeat it.';
+
+  @override
+  String get tourMenuLead => 'Guide and help';
+
+  @override
+  String get tourMenuSub => 'See again where everything is';
+
+  @override
+  String get tourMenuTitle => 'Menu';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourPicksBody =>
+      'Each prediction shows the model\'s probability: 80% should come true about 8 times out of 10, not always. It is sealed before the match.';
+
+  @override
+  String get tourPicksLead => 'High probability, parlay and ladder';
+
+  @override
+  String get tourPicksTitle => 'Today\'s predictions';
+
+  @override
+  String get tourProfileBody =>
+      'Sign in or create your account, and change the language, notifications and My sports.';
+
+  @override
+  String get tourProfileLead => 'Account and preferences';
+
+  @override
+  String get tourProfileTitle => 'Your profile';
+
+  @override
+  String get tourSkip => 'Skip';
+
+  @override
+  String get tourSportBody =>
+      'Tap a sport and the whole app switches to it. In Profile, under My sports, you choose which ones you see and in what order.';
+
+  @override
+  String get tourSportLead => 'Football, NBA and tennis';
+
+  @override
+  String get tourSportTag => 'Sports';
+
+  @override
+  String get tourSportTitle => 'Choose the sport';
+
+  @override
+  String get tourStart => 'Start';
+
+  @override
+  String tourStepOf(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get tourVipBody =>
+      'With VIP you see every prediction and market without locks.';
+
+  @override
+  String get tourVipLead => 'Everything unlocked';
+
+  @override
+  String get tourVipTitle => 'VIP access';
+
+  @override
+  String get tourWelcomeBody =>
+      'We\'ll show you where everything is and how to read a prediction. You can repeat this tour any time from the menu.';
+
+  @override
+  String get tourWelcomeLead => 'The app in one minute';
+
+  @override
+  String get tourWelcomeTag => 'Welcome';
+
+  @override
+  String get tourWelcomeTitle => 'Welcome to QuantFut';
+
+  @override
   String unlockActionCost(int cost) {
     return 'UNLOCK · $cost COINS';
   }
