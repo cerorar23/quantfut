@@ -6541,6 +6541,216 @@ abstract class AppLocalizations {
   /// **'VIP'**
   String get tooltipVip;
 
+  /// No description provided for @tourBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior'**
+  String get tourBack;
+
+  /// No description provided for @tourClose.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar el recorrido'**
+  String get tourClose;
+
+  /// No description provided for @tourCoinsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Ganas monedas con la asistencia diaria, ofertas e invitaciones, y las cambias por pronósticos bloqueados.'**
+  String get tourCoinsBody;
+
+  /// No description provided for @tourCoinsLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Para abrir pronósticos con candado'**
+  String get tourCoinsLead;
+
+  /// No description provided for @tourCoinsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus monedas'**
+  String get tourCoinsTitle;
+
+  /// No description provided for @tourFinish.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminar'**
+  String get tourFinish;
+
+  /// No description provided for @tourMarketsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre un partido para ver la probabilidad de cada mercado, junto a la cuota de referencia cuando la hay.'**
+  String get tourMarketsBody;
+
+  /// No description provided for @tourMarketsLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Partido por partido'**
+  String get tourMarketsLead;
+
+  /// No description provided for @tourMarketsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los mercados'**
+  String get tourMarketsTitle;
+
+  /// No description provided for @tourMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'Recorrido de la app'**
+  String get tourMenu;
+
+  /// No description provided for @tourMenuBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Aquí tienes la guía de pronósticos, Mis deportes y este recorrido, por si quieres repetirlo.'**
+  String get tourMenuBody;
+
+  /// No description provided for @tourMenuLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Guía y ayuda'**
+  String get tourMenuLead;
+
+  /// No description provided for @tourMenuSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Vuelve a ver dónde está cada cosa'**
+  String get tourMenuSub;
+
+  /// No description provided for @tourMenuTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Menú'**
+  String get tourMenuTitle;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get tourNext;
+
+  /// No description provided for @tourPicksBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada pronóstico muestra la probabilidad del modelo: un 80 % debería cumplirse unas 8 de cada 10 veces, no siempre. Se sella antes del partido.'**
+  String get tourPicksBody;
+
+  /// No description provided for @tourPicksLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta probabilidad, parley y escalera'**
+  String get tourPicksLead;
+
+  /// No description provided for @tourPicksTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pronósticos del día'**
+  String get tourPicksTitle;
+
+  /// No description provided for @tourProfileBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión o crea tu cuenta, y cambia el idioma, las notificaciones y Mis deportes.'**
+  String get tourProfileBody;
+
+  /// No description provided for @tourProfileLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta y preferencias'**
+  String get tourProfileLead;
+
+  /// No description provided for @tourProfileTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu perfil'**
+  String get tourProfileTitle;
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In es, this message translates to:
+  /// **'Omitir'**
+  String get tourSkip;
+
+  /// No description provided for @tourSportBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un deporte y toda la app cambia a ese deporte. En Perfil, sección Mis deportes, decides cuáles ves y en qué orden.'**
+  String get tourSportBody;
+
+  /// No description provided for @tourSportLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Fútbol, NBA y tenis'**
+  String get tourSportLead;
+
+  /// No description provided for @tourSportTag.
+  ///
+  /// In es, this message translates to:
+  /// **'Deportes'**
+  String get tourSportTag;
+
+  /// No description provided for @tourSportTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige el deporte'**
+  String get tourSportTitle;
+
+  /// No description provided for @tourStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar'**
+  String get tourStart;
+
+  /// Contador del recorrido guiado
+  ///
+  /// In es, this message translates to:
+  /// **'Paso {current} de {total}'**
+  String tourStepOf(int current, int total);
+
+  /// No description provided for @tourVipBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Con VIP ves todos los pronósticos y mercados sin candado.'**
+  String get tourVipBody;
+
+  /// No description provided for @tourVipLead.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo abierto'**
+  String get tourVipLead;
+
+  /// No description provided for @tourVipTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso VIP'**
+  String get tourVipTitle;
+
+  /// No description provided for @tourWelcomeBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Te mostramos dónde está cada cosa y cómo leer un pronóstico. Puedes repetir este recorrido cuando quieras desde el menú.'**
+  String get tourWelcomeBody;
+
+  /// No description provided for @tourWelcomeLead.
+  ///
+  /// In es, this message translates to:
+  /// **'La app en un minuto'**
+  String get tourWelcomeLead;
+
+  /// No description provided for @tourWelcomeTag.
+  ///
+  /// In es, this message translates to:
+  /// **'Bienvenida'**
+  String get tourWelcomeTag;
+
+  /// No description provided for @tourWelcomeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Bienvenido a QuantFut'**
+  String get tourWelcomeTitle;
+
   /// Botón principal de desbloqueo con saldo
   ///
   /// In es, this message translates to:

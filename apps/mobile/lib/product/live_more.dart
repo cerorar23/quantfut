@@ -22,6 +22,7 @@ Future<void> showMoreSheet(
   BuildContext context, {
   VoidCallback? onMySports,
   VoidCallback? onVip,
+  VoidCallback? onTour,
 }) =>
     showModalBottomSheet<void>(
       context: context,
@@ -34,17 +35,30 @@ Future<void> showMoreSheet(
       ),
       builder: (sheet) => Theme(
         data: liveTheme(),
-        child: _MoreSheet(host: context, onMySports: onMySports, onVip: onVip),
+        child: _MoreSheet(
+          host: context,
+          onMySports: onMySports,
+          onVip: onVip,
+          onTour: onTour,
+        ),
       ),
     );
 
 class _MoreSheet extends StatelessWidget {
-  const _MoreSheet({required this.host, this.onMySports, this.onVip});
+  const _MoreSheet({
+    required this.host,
+    this.onMySports,
+    this.onVip,
+    this.onTour,
+  });
 
   /// Contexto de la pantalla que abrió la hoja: sigue vivo cuando la hoja se cierra.
   final BuildContext host;
   final VoidCallback? onMySports;
   final VoidCallback? onVip;
+
+  /// Repite el recorrido guiado (solo dentro del shell).
+  final VoidCallback? onTour;
 
   Future<void> _open(String url) async {
     if (!await launchUrl(
@@ -200,8 +214,11 @@ class _MoreSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            InkWell(
+            _LearnTile(
               key: const ValueKey('more-guide'),
+              icon: Icons.menu_book_outlined,
+              title: l10n.moreGuide,
+              subtitle: l10n.moreGuideSub,
               onTap: () {
                 close();
                 Navigator.of(host).push(
@@ -211,54 +228,20 @@ class _MoreSheet extends StatelessWidget {
                   ),
                 );
               },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 62),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: ShapeDecoration(
-                  color: QfColors.cyan.withValues(alpha: .06),
-                  shape: const CutCornerBorder(
-                    cut: 10,
-                    side: BorderSide(color: QfColors.borderStrong),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: QfColors.cyan.withValues(alpha: .1),
-                        border: Border.all(color: QfColors.borderStrong),
-                      ),
-                      child: const Icon(Icons.menu_book_outlined, color: QfColors.cyan, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.moreGuide,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: QfColors.text,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.moreGuideSub,
-                            style: const TextStyle(fontSize: 12, color: QfColors.text2),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, size: 18, color: QfColors.cyan),
-                  ],
-                ),
-              ),
             ),
+            if (onTour != null) ...[
+              const SizedBox(height: 8),
+              _LearnTile(
+                key: const ValueKey('more-tour'),
+                icon: Icons.explore_outlined,
+                title: l10n.tourMenu,
+                subtitle: l10n.tourMenuSub,
+                onTap: () {
+                  close();
+                  onTour!();
+                },
+              ),
+            ],
             const SizedBox(height: 14),
 
             // // APP
@@ -471,6 +454,74 @@ class _Item extends StatelessWidget {
             ),
           ),
           const Icon(Icons.chevron_right, size: 18, color: QfColors.muted),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Fila de la sección «Aprende» del menú (guía de pronósticos, recorrido de la app).
+class _LearnTile extends StatelessWidget {
+  const _LearnTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 62),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: ShapeDecoration(
+        color: QfColors.cyan.withValues(alpha: .06),
+        shape: const CutCornerBorder(
+          cut: 10,
+          side: BorderSide(color: QfColors.borderStrong),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: QfColors.cyan.withValues(alpha: .1),
+              border: Border.all(color: QfColors.borderStrong),
+            ),
+            child: Icon(icon, color: QfColors.cyan, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: QfColors.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 12, color: QfColors.text2),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, size: 18, color: QfColors.cyan),
         ],
       ),
     ),

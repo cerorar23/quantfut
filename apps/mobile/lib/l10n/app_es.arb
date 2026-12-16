@@ -3652,6 +3652,52 @@
   "titleTotalGoals": "Goles totales",
   "titleWinner": "Ganador del partido",
   "tooltipVip": "VIP",
+  "tourBack": "Anterior",
+  "tourClose": "Cerrar el recorrido",
+  "tourCoinsBody": "Ganas monedas con la asistencia diaria, ofertas e invitaciones, y las cambias por pronósticos bloqueados.",
+  "tourCoinsLead": "Para abrir pronósticos con candado",
+  "tourCoinsTitle": "Tus monedas",
+  "tourFinish": "Terminar",
+  "tourMarketsBody": "Abre un partido para ver la probabilidad de cada mercado, junto a la cuota de referencia cuando la hay.",
+  "tourMarketsLead": "Partido por partido",
+  "tourMarketsTitle": "Todos los mercados",
+  "tourMenu": "Recorrido de la app",
+  "tourMenuBody": "Aquí tienes la guía de pronósticos, Mis deportes y este recorrido, por si quieres repetirlo.",
+  "tourMenuLead": "Guía y ayuda",
+  "tourMenuSub": "Vuelve a ver dónde está cada cosa",
+  "tourMenuTitle": "Menú",
+  "tourNext": "Siguiente",
+  "tourPicksBody": "Cada pronóstico muestra la probabilidad del modelo: un 80 % debería cumplirse unas 8 de cada 10 veces, no siempre. Se sella antes del partido.",
+  "tourPicksLead": "Alta probabilidad, parley y escalera",
+  "tourPicksTitle": "Pronósticos del día",
+  "tourProfileBody": "Inicia sesión o crea tu cuenta, y cambia el idioma, las notificaciones y Mis deportes.",
+  "tourProfileLead": "Cuenta y preferencias",
+  "tourProfileTitle": "Tu perfil",
+  "tourSkip": "Omitir",
+  "tourSportBody": "Toca un deporte y toda la app cambia a ese deporte. En Perfil, sección Mis deportes, decides cuáles ves y en qué orden.",
+  "tourSportLead": "Fútbol, NBA y tenis",
+  "tourSportTag": "Deportes",
+  "tourSportTitle": "Elige el deporte",
+  "tourStart": "Empezar",
+  "tourStepOf": "Paso {current} de {total}",
+  "@tourStepOf": {
+    "description": "Contador del recorrido guiado",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tourVipBody": "Con VIP ves todos los pronósticos y mercados sin candado.",
+  "tourVipLead": "Todo abierto",
+  "tourVipTitle": "Acceso VIP",
+  "tourWelcomeBody": "Te mostramos dónde está cada cosa y cómo leer un pronóstico. Puedes repetir este recorrido cuando quieras desde el menú.",
+  "tourWelcomeLead": "La app en un minuto",
+  "tourWelcomeTag": "Bienvenida",
+  "tourWelcomeTitle": "Bienvenido a QuantFut",
   "unlockActionCost": "DESBLOQUEAR · {cost} MONEDAS",
   "@unlockActionCost": {
     "description": "Botón principal de desbloqueo con saldo",

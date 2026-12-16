@@ -1,6 +1,10 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · Recorrido guiado integrado con main
+
+- Conflictos resueltos conservando ambos lados; caché de `app.js`, `tour.js` y `conversion.css` a `tour-20261216`. Verificado: web 305/305, Flutter 706/706 y el recorrido en escritorio y móvil contra datos de producción. Las pruebas de Python no arrancan en este equipo (temporales denegados): quedan para el CI.
+
 ## 2026-12-16 — Cortes de la cartelera NBA
 
 - Causa de los cortes revisados: el núcleo mata consultas de `nba-db` por su tope de 512 MB (27 veces en los registros; las horas coinciden con los avisos de Sentry).
@@ -37,6 +41,16 @@
 - Petición del titular: menos scroll en `/reto-escalera/` sin perder información. Cada escalón es ahora una fila desplegable (`<details>`): pronóstico, partido y cuota siempre visibles; probabilidad, casa y sello al abrir. El pendiente va abierto y el liquidado plegado; de cada reto se ven los 3 escalones más recientes y el resto bajo «Ver N escalones anteriores». Los retos sin escalón se agrupan en una sola tarjeta (con su barra y su regla).
 - Por qué así: con 6 retos de objetivo distinto la lista medía ~4.100 px (escritorio) y ~3.950 px (móvil); ahora ~1.420 y ~1.750. Solo se tocan `conversion-views.js` y clases nuevas en `conversion.css` (hoja ya existente de estas vistas); las hojas protegidas del 27-oct no cambian. Textos y datos idénticos, las 315 pruebas del frontend pasan. Se despliega solo esos dos archivos (regla de DEPLOYS.md).
 - Parley del día (misma petición): cada combinada del día es un `<details>` (abierta la que está en juego y la gratis; las liquidadas plegadas con estado, cuota y probabilidad a la vista); en «Día por día» cada parley es una fila desplegable, se ven los 3 días más recientes y el resto bajo «Ver N días anteriores»; patas y tarjetas bloqueadas más compactas. Mismo alcance de archivos y sin cambiar textos ni datos.
+
+## 17-nov-2026 · Recorrido guiado de bienvenida en la web y en la app (`web/tutorial-entrada`)
+
+- **Decisión (pedido del titular):** un recorrido de 8 pasos, propio y no copiado de la referencia, que señala elementos reales y termina en «crear cuenta». Web: `frontend/tour.js` (fuera de `#app` porque `render()` lo reemplaza entero; cada paso busca su elemento por selector y se recoloca al repintar, desplazar o cambiar de tamaño). App: `lib/product/app_tour.dart` con anclas `GlobalKey` en el selector de deporte, barra inferior, monedas, VIP, menú y Perfil.
+- **Sin hoja CSS nueva** (regla del 27-oct): tarjeta `cyber-card`, etiquetas `cyber-badge`, progreso `cyber-progress`, botones `primary-button`/`cyber-btn`; solo disposición `.qf-tour-*` dentro de `conversion.css`. `original-css.test.mjs` sigue verde.
+- **Cuándo sale:** una vez por navegador/dispositivo (`localStorage qf_tour=v1`; preferencia `app_tour=v1` en la app). Se marca como visto al abrirlo para no insistir si lo cierran a medias. En la web espera al aviso de cookies y a que carguen los pronósticos; solo en páginas en español (el texto no está traducido a en/pt). Se repite desde «Recorrido guiado» en el pie (web) y desde el menú (app). Subir `TOUR_VERSION` / `appTourVersion` lo vuelve a ofrecer a todos.
+- **Pasos omitidos, no rotos:** si un elemento no está a la vista (sin pronósticos hoy, barra móvil vs. escritorio) el paso se salta y la numeración se recalcula. En móvil la tarjeta es una hoja que se coloca arriba o abajo para no tapar el elemento.
+- **Textos de la app:** 35 claves `tour*` en los 6 idiomas. Se evitó «→» en los textos: la fuente Exo 2 no lo trae y sale un cuadro.
+- **Trampa encontrada por las pruebas:** `TweenAnimationBuilder` no admite destino nulo; el paso de bienvenida (sin foco) lo rompía. Y `ButtonStyle.textStyle` sin `fontFamily` pierde la fuente del tema.
+- **Verificado:** web 303/303 y recorrido completo en escritorio y móvil (375 px) contra datos reales de producción mediante un proxy local; Flutter 703/703 con capturas de los pasos. **No verificado:** las pruebas de Python (`test_web_console`, ruta `/tour.js` nueva) — el equipo deniega a Python crear temporales; y la app en un dispositivo/emulador. Sin desplegar. App: subir el código de versión al compilar. Al desplegar la web subir `app.js?v=` (ya apunta a `tour-20261117b`).
 
 ## 16-nov-2026 · SharpAPI como respaldo interno de cuotas
 

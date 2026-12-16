@@ -9,6 +9,7 @@ import { createSportWindow } from './sports-window.js?v=pronosticos-ventana-2026
 import { imageMarkup, installImageFallback } from './sport-images.js?v=imagenes-20261028b';
 import { authHeaders } from './cuenta-api.js?v=b298f1c04385';
 import { createConversionViews } from './conversion-views.js?v=parley-auditoria-20261119';
+import { createTour } from './tour.js?v=tour-20261216';
 
 import { windowLocale, windowSelection, windowText } from './window-i18n.js?v=20261117';
 
@@ -1501,7 +1502,7 @@ function siteFooter() {
   // Pie en columnas: marca, pronósticos por deporte, información y legal; debajo, el aviso +18 y los canales/idiomas.
   // El primer <p> es el aviso y los dos primeros <nav> son deportes e información: applyWebConfig los localiza por ese orden.
   const lema = { en: 'Forecasts with probabilities and a verifiable record.', pt: 'Prognósticos com probabilidade e registro verificável.' }[pageLang()] || 'Pronósticos con probabilidad y registro verificable.';
-  return `<footer class="qf-pie" aria-label="Información del sitio"><div class="qf-pie-cols"><div class="qf-pie-marca"><span class="brand-mark" aria-hidden="true">Q<span>.</span></span><strong>QuantFut</strong><span>${lema}</span></div><nav aria-label="Pronósticos por deporte"><strong class="qf-pie-titulo">Pronósticos</strong><a href="/futbol/">Pronósticos de fútbol</a><a href="/nba/">Pronósticos NBA</a><a href="/tenis/">Pronósticos de tenis</a></nav><nav aria-label="Información"><strong class="qf-pie-titulo">Información</strong><a href="/metodologia/">Metodología</a><a href="/juego-responsable/">Juego responsable</a><a href="/sobre-nosotros/">Sobre nosotros</a></nav><nav aria-label="Legal"><strong class="qf-pie-titulo">Legal</strong><a href="/legal/terminos">Términos</a><a href="/legal/privacidad">Privacidad</a><button type="button" class="qf-pie-prefs" data-membership-action="ads-preferences">Preferencias de medición</button></nav></div><p class="qf-pie-aviso"><span class="qf-pie-18" aria-label="Solo mayores de 18 años">+18</span>QuantFut es un servicio de información estadística, no una casa de apuestas. Los pronósticos tienen fines exclusivamente informativos y de entretenimiento: una probabilidad estimada no garantiza un resultado.</p>${webFooterExtraMarkup()}</footer>`;
+  return `<footer class="qf-pie" aria-label="Información del sitio"><div class="qf-pie-cols"><div class="qf-pie-marca"><span class="brand-mark" aria-hidden="true">Q<span>.</span></span><strong>QuantFut</strong><span>${lema}</span></div><nav aria-label="Pronósticos por deporte"><strong class="qf-pie-titulo">Pronósticos</strong><a href="/futbol/">Pronósticos de fútbol</a><a href="/nba/">Pronósticos NBA</a><a href="/tenis/">Pronósticos de tenis</a></nav><nav aria-label="Información"><strong class="qf-pie-titulo">Información</strong><a href="/metodologia/">Metodología</a><a href="/juego-responsable/">Juego responsable</a><a href="/sobre-nosotros/">Sobre nosotros</a>${pageLang() === 'es' ? '<button type="button" class="qf-pie-prefs" data-action="tour">Recorrido guiado</button>' : ''}</nav><nav aria-label="Legal"><strong class="qf-pie-titulo">Legal</strong><a href="/legal/terminos">Términos</a><a href="/legal/privacidad">Privacidad</a><button type="button" class="qf-pie-prefs" data-membership-action="ads-preferences">Preferencias de medición</button></nav></div><p class="qf-pie-aviso"><span class="qf-pie-18" aria-label="Solo mayores de 18 años">+18</span>QuantFut es un servicio de información estadística, no una casa de apuestas. Los pronósticos tienen fines exclusivamente informativos y de entretenimiento: una probabilidad estimada no garantiza un resultado.</p>${webFooterExtraMarkup()}</footer>`;
 }
 
 function render() {
@@ -1669,6 +1670,7 @@ app.addEventListener('click', event => {
   }
   if (data.action === 'toggle-menu') { state.mobileMenuOpen = !state.mobileMenuOpen; render(); app.querySelector(state.mobileMenuOpen ? '.mobile-drawer [data-route]' : '.mobile-more')?.focus(); return; }
   if (data.action === 'close-menu') { state.mobileMenuOpen = false; render(); app.querySelector('.mobile-more')?.focus(); return; }
+  if (data.action === 'tour') { if (state.route !== 'inicio') navigate('inicio'); window.scrollTo({ top: 0 }); tour.start(); return; }
   if (data.action === 'close-modal') { closeModal(); return; }
   if (data.action === 'close-drawer') { closeDrawer(); return; }
 });
@@ -1770,6 +1772,9 @@ if (clean) history.replaceState(null, '', clean + location.search);
 window.addEventListener('resize',()=>{if(state.mobileMenuOpen && window.matchMedia('(min-width:761px)').matches){state.mobileMenuOpen=false;render();}});
 membershipUI.handleReturn();
 render();
+// Recorrido guiado: se ofrece una vez en la portada en español; se repite desde «Recorrido guiado» en el pie.
+const tour = createTour({ root: app, canStart: () => state.route === 'inicio' && !state.modal && !state.drawer && !state.mobileMenuOpen });
+if (state.route === 'inicio' && pageLang() === 'es') tour.maybeStart();
 // Herramienta propia de la página (calculadora, verificador): se importa una vez, con su contenido ya en el documento.
 if (INFO_NODE && INFO_MODULO.startsWith('/static/')) import(INFO_MODULO).catch(() => {});
 membershipUI.restoreSession();

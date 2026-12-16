@@ -44,6 +44,7 @@ def test_web_demo_se_sirve_sin_secreto(monkeypatch):
     assert client.get("/conversion-views.js").status_code == 200
     conversion = Path(web.FRONTEND_DIR / "conversion-views.js").read_text(encoding="utf-8")
     assert "X-Service-Token" not in conversion and "/v1/" not in conversion
+    assert client.get("/tour.js").status_code == 200
     assert client.get("/google-auth.js").status_code == 200
     assert client.get("/meta-pixel.js").status_code == 200
     assert client.get("/whop-checkout.js").status_code == 200
