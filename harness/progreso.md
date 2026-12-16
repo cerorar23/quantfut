@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · NBA desplegado; motor pausado hasta completar la historia
+
+- Se prefiere no publicar a sellar con un hueco del 2 al 12-dic: los sellos no se deshacen (decisión del titular).
+- La simulación sellaba todos los partidos con solo 3 días recuperados: la regla de historia atrasada mira la última fecha, no los huecos.
+- Scrapfly con ASP cobra a veces 25 créditos por box; con tope 40 la recuperación puede no avanzar. Falta decidir presupuesto o fuente.
+
 ## 2026-12-16 · NBA sin hora de salto ni resultados desde el 2-dic: no depender de ESPN
 
 - ESPN responde 403 a `espn_directo` desde el 2-dic 17:45 UTC (100 % de las peticiones). Era la única fuente de `inicio_programado_utc`
