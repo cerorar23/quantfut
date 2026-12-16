@@ -16,7 +16,7 @@ import sqlite3
 from zoneinfo import ZoneInfo
 
 from .. import carga, equipos, identidad
-from ..carga import CuotaNueva
+from ..carga import CuotaNueva, DatoNuevo
 
 FUENTE = "propline"
 ET = ZoneInfo("America/New_York")
@@ -85,6 +85,10 @@ def filas_evento(ctx: Contexto, evento: dict, recibido_en: datetime, captura_id:
     fecha = inicio.astimezone(ET).date()
     partido = identidad.partido(ctx.db, FUENTE, str(evento["id"]), fecha, _equipo(ctx, evento["home_team"]),
                                 _equipo(ctx, evento["away_team"]), identidad.temporada(fecha))
+    # Hora de salto: sin ella el motor no tiene corte y no sella (ESPN, que la daba, responde 403 desde el 2-dic-2026).
+    carga.guardar_datos(ctx.db, [DatoNuevo(partido_id=partido, entidad_id=partido, metrica="inicio_programado_utc",
+                                           fase="pre", fuente=FUENTE, recibido_en=recibido_en, captura_id=captura_id,
+                                           valor=inicio.timestamp())], solo_cambios=True)
     fase = "cierre" if antes <= CIERRE else "pre"
     filas = []
     for casa in evento.get("bookmakers", []):

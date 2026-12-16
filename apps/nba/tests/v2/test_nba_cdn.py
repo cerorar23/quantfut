@@ -267,4 +267,44 @@ def test_los_partidos_de_ayer_sin_id_tambien_piden_el_marcador(base_migrada, tmp
     _espn_del_dia(db)                                                                        # partidos del 2-nov
     obtener, visitas = servidor({cdn.URL_MARCADOR: MARCADOR})                                # el marcador aún trae el 2-nov
     cdn.capturar(db, obtener, tmp_path, datetime(2026, 11, 3, 15, 0, tzinfo=UTC))           # 10:00 ET del 3-nov
-    assert visitas == [cdn.URL_MARCADOR] and _ids_de_la_nba(db) == 3
+    assert visitas[0] == cdn.URL_MARCADOR and _ids_de_la_nba(db) == 3
+    assert all("boxscore" in u for u in visitas[1:]) and len(visitas) == 4   # y, ya con id, el box de cada uno de ayer
+
+
+# --- 2-dic-2026: sin ESPN nadie daba los partidos por finales y no entraba ningún resultado ---
+def _sin_espn(db, inicio=None, dia=date(2026, 10, 20)):
+    local, visitante = identidad.equipo(db, "DET"), identidad.equipo(db, "BOS")
+    p = identidad.partido(db, "propline", "900", dia, local, visitante, "2026-27")
+    identidad.partido(db, "nba_oficial", "0022600001", dia, local, visitante, "2026-27")
+    if inicio:
+        carga.guardar_datos(db, [DatoNuevo(partido_id=p, entidad_id=p, metrica="inicio_programado_utc", fase="pre",
+                                           fuente="propline", recibido_en=inicio - timedelta(hours=5),
+                                           valor=inicio.timestamp())])
+
+
+def test_sin_final_de_espn_el_box_se_pide_cuatro_horas_despues_del_salto(base_migrada, tmp_path):
+    salto = datetime(2026, 10, 20, 23, 0, tzinfo=UTC)
+    _sin_espn(base_migrada, salto)
+    obtener, visitas = servidor(CUERPOS)
+    cdn.capturar(base_migrada, obtener, tmp_path, salto + timedelta(hours=3))
+    assert cdn.url_box("0022600001") not in visitas
+    r = cdn.capturar(base_migrada, obtener, tmp_path, salto + timedelta(hours=4, minutes=15))
+    assert r["box"] == 1 and cdn.url_box("0022600001") in visitas
+
+
+def test_sin_hora_ni_final_el_box_se_pide_al_dia_siguiente(base_migrada, tmp_path):
+    _sin_espn(base_migrada)
+    obtener, visitas = servidor(CUERPOS)
+    cdn.capturar(base_migrada, obtener, tmp_path, datetime(2026, 10, 20, 23, 0, tzinfo=UTC))
+    assert cdn.url_box("0022600001") not in visitas
+    cdn.capturar(base_migrada, obtener, tmp_path, datetime(2026, 10, 21, 13, 0, tzinfo=UTC))
+    assert cdn.url_box("0022600001") in visitas
+
+
+def test_la_ventana_de_dias_permite_recuperar_partidos_antiguos(base_migrada, tmp_path):
+    _sin_espn(base_migrada)
+    obtener, visitas = servidor(CUERPOS)
+    ahora = datetime(2026, 11, 2, 13, 0, tzinfo=UTC)
+    cdn.capturar(base_migrada, obtener, tmp_path, ahora)
+    assert cdn.url_box("0022600001") not in visitas
+    assert cdn.capturar(base_migrada, obtener, tmp_path, ahora, dias=20)["box"] == 1
