@@ -1,6 +1,16 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 17-nov-2026 · Recorrido guiado de bienvenida en la web y en la app (`web/tutorial-entrada`)
+
+- **Decisión (pedido del titular):** un recorrido de 8 pasos, propio y no copiado de la referencia, que señala elementos reales y termina en «crear cuenta». Web: `frontend/tour.js` (fuera de `#app` porque `render()` lo reemplaza entero; cada paso busca su elemento por selector y se recoloca al repintar, desplazar o cambiar de tamaño). App: `lib/product/app_tour.dart` con anclas `GlobalKey` en el selector de deporte, barra inferior, monedas, VIP, menú y Perfil.
+- **Sin hoja CSS nueva** (regla del 27-oct): tarjeta `cyber-card`, etiquetas `cyber-badge`, progreso `cyber-progress`, botones `primary-button`/`cyber-btn`; solo disposición `.qf-tour-*` dentro de `conversion.css`. `original-css.test.mjs` sigue verde.
+- **Cuándo sale:** una vez por navegador/dispositivo (`localStorage qf_tour=v1`; preferencia `app_tour=v1` en la app). Se marca como visto al abrirlo para no insistir si lo cierran a medias. En la web espera al aviso de cookies y a que carguen los pronósticos; solo en páginas en español (el texto no está traducido a en/pt). Se repite desde «Recorrido guiado» en el pie (web) y desde el menú (app). Subir `TOUR_VERSION` / `appTourVersion` lo vuelve a ofrecer a todos.
+- **Pasos omitidos, no rotos:** si un elemento no está a la vista (sin pronósticos hoy, barra móvil vs. escritorio) el paso se salta y la numeración se recalcula. En móvil la tarjeta es una hoja que se coloca arriba o abajo para no tapar el elemento.
+- **Textos de la app:** 35 claves `tour*` en los 6 idiomas. Se evitó «→» en los textos: la fuente Exo 2 no lo trae y sale un cuadro.
+- **Trampa encontrada por las pruebas:** `TweenAnimationBuilder` no admite destino nulo; el paso de bienvenida (sin foco) lo rompía. Y `ButtonStyle.textStyle` sin `fontFamily` pierde la fuente del tema.
+- **Verificado:** web 303/303 y recorrido completo en escritorio y móvil (375 px) contra datos reales de producción mediante un proxy local; Flutter 703/703 con capturas de los pasos. **No verificado:** las pruebas de Python (`test_web_console`, ruta `/tour.js` nueva) — el equipo deniega a Python crear temporales; y la app en un dispositivo/emulador. Sin desplegar. App: subir el código de versión al compilar. Al desplegar la web subir `app.js?v=` (ya apunta a `tour-20261117b`).
+
 ## 16-nov-2026 · SharpAPI como respaldo interno de cuotas
 
 - El quinto nivel consume las capturas locales. El titular autorizó las consultas necesarias a SharpAPI para ampliar el capturador de fútbol a NBA y tenis. El catálogo y las respuestas prepartido de ambos deportes se comprobaron con la clave del VPS. La disponibilidad depende de las casas incluidas en el plan.

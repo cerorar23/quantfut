@@ -27,6 +27,9 @@ const files = new Map([
   ['/meta-pixel.js', ['meta-pixel.js', 'text/javascript; charset=utf-8']],
   ['/whop-checkout.js', ['whop-checkout.js', 'text/javascript; charset=utf-8']],
   ['/rutas.js', ['rutas.js', 'text/javascript; charset=utf-8']],
+  ['/tour.js', ['tour.js', 'text/javascript; charset=utf-8']],
+  ['/conversion.css', ['conversion.css', 'text/css; charset=utf-8']],
+  ['/conversion-views.js', ['conversion-views.js', 'text/javascript; charset=utf-8']],
 ]);
 // Secciones con URL propia (rutas.js): el servidor real las responde con su propio <head>; aquí basta el mismo index.html.
 const SECCIONES = new Set(['/partidos/', '/pronosticos/', '/historial/', '/pronosticos-alta-probabilidad/', '/parley-del-dia/', '/reto-escalera/', '/paquetes/', '/planes/']);

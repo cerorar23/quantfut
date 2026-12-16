@@ -4010,6 +4010,121 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tooltipVip => 'VIP';
 
   @override
+  String get tourBack => 'Précédent';
+
+  @override
+  String get tourClose => 'Fermer la visite';
+
+  @override
+  String get tourCoinsBody =>
+      'Vous gagnez des pièces avec la présence quotidienne, les offres et les invitations, et vous les échangez contre des pronostics verrouillés.';
+
+  @override
+  String get tourCoinsLead => 'Pour débloquer les pronostics verrouillés';
+
+  @override
+  String get tourCoinsTitle => 'Vos pièces';
+
+  @override
+  String get tourFinish => 'Terminer';
+
+  @override
+  String get tourMarketsBody =>
+      'Ouvrez un match pour voir la probabilité de chaque marché, avec la cote de référence quand elle existe.';
+
+  @override
+  String get tourMarketsLead => 'Match par match';
+
+  @override
+  String get tourMarketsTitle => 'Tous les marchés';
+
+  @override
+  String get tourMenu => 'Visite de l\'appli';
+
+  @override
+  String get tourMenuBody =>
+      'Vous y trouverez le guide des pronostics, Mes sports et cette visite, si vous voulez la refaire.';
+
+  @override
+  String get tourMenuLead => 'Guide et aide';
+
+  @override
+  String get tourMenuSub => 'Revoir où se trouve chaque chose';
+
+  @override
+  String get tourMenuTitle => 'Menu';
+
+  @override
+  String get tourNext => 'Suivant';
+
+  @override
+  String get tourPicksBody =>
+      'Chaque pronostic affiche la probabilité du modèle : 80 % devrait se réaliser environ 8 fois sur 10, pas toujours. Il est scellé avant le match.';
+
+  @override
+  String get tourPicksLead => 'Haute probabilité, combiné et échelle';
+
+  @override
+  String get tourPicksTitle => 'Pronostics du jour';
+
+  @override
+  String get tourProfileBody =>
+      'Connectez-vous ou créez votre compte, et modifiez la langue, les notifications et Mes sports.';
+
+  @override
+  String get tourProfileLead => 'Compte et préférences';
+
+  @override
+  String get tourProfileTitle => 'Votre profil';
+
+  @override
+  String get tourSkip => 'Passer';
+
+  @override
+  String get tourSportBody =>
+      'Touchez un sport et toute l\'appli passe à ce sport. Dans Profil, rubrique Mes sports, vous choisissez ceux que vous voyez et leur ordre.';
+
+  @override
+  String get tourSportLead => 'Football, NBA et tennis';
+
+  @override
+  String get tourSportTag => 'Sports';
+
+  @override
+  String get tourSportTitle => 'Choisissez le sport';
+
+  @override
+  String get tourStart => 'Commencer';
+
+  @override
+  String tourStepOf(int current, int total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String get tourVipBody =>
+      'Avec le VIP, vous voyez tous les pronostics et marchés sans verrou.';
+
+  @override
+  String get tourVipLead => 'Tout débloqué';
+
+  @override
+  String get tourVipTitle => 'Accès VIP';
+
+  @override
+  String get tourWelcomeBody =>
+      'Nous vous montrons où se trouve chaque chose et comment lire un pronostic. Vous pouvez refaire cette visite à tout moment depuis le menu.';
+
+  @override
+  String get tourWelcomeLead => 'L\'appli en une minute';
+
+  @override
+  String get tourWelcomeTag => 'Bienvenue';
+
+  @override
+  String get tourWelcomeTitle => 'Bienvenue sur QuantFut';
+
+  @override
   String unlockActionCost(int cost) {
     return 'DÉBLOQUER · $cost PIÈCES';
   }
