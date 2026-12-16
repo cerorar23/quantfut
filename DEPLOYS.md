@@ -33,6 +33,22 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-16 17:36–17:45 UTC · Tres errores de Sentry: db/121, API, worker, cron del parley y captura NBA · `7670dacd` (PR #526)
+- **Motivo:** la base rechazaba los pasos de tenis del reto escalera, el índice de PropLine no se podía leer en volumen `:ro` sin `-wal` y un destacado con candado daba `KeyError: 'market'`.
+- **Autorización:** «Sí, fusiona y despliega» del titular en el chat. CI 12/12 en verde.
+- **Pre-vuelo:** `scripts/deploy.sh estado`: API y worker solo diferían de `main` en los tres archivos del PR.
+- **Base:** respaldo `~/backups/db121/escalera_pasos_antes_20261216T173615Z.sql`; `db/121` aplicada 17:36 UTC (solo amplía la lista).
+- **Imágenes:** `quantfut-api:7670dacd` (ensayo: 325 rutas) y `quantfut-worker:7670dacd`; `nba-captura:7670dacd` = `5473bbde` + `propline.py`.
+- **Cron del parley:** `run.sh` y `run_nba.sh` pasan a `quantfut-worker:7670dacd` (copias `*.antes-7670dacd`).
+- **Verificado:** `/health` 200, dominio 200, cartelera NBA 200, `estado` con 0 diferencias, redes de la API intactas, captura `propline` manual `ok`, lectura del archivo desde el cron del parley.
+- **Sin verificar:** un paso de tenis real guardado en la escalera (próxima pasada de las 09:00) y la primera liquidación horaria con la imagen nueva.
+- **Vuelta atrás:**
+  - API: `cd ~/quantfut && cp -p releases/compose-antes-20261216-114209.yml docker-compose.yml && docker compose up -d --no-deps --no-build --force-recreate api`.
+  - Worker: igual con `releases/compose-antes-20261216-114237.yml` y `worker`.
+  - Cron del parley: restaurar `run.sh.antes-7670dacd` y `run_nba.sh.antes-7670dacd` en `releases/parley-v2-20261106`.
+  - NBA: `cd ~/nba-isolated/nba-captura && cp -p imagen_actual.antes-7670dacd imagen_actual && cp -p propline.py.antes-7670dacd build/src/nba/v2/fuentes/propline.py`.
+  - db/121 no necesita vuelta atrás: el código anterior funciona con la lista ampliada.
+
 ### 2026-12-03 18:02 UTC · Tenis v2: horario efectivo del sellado y pasadas del motor que no se caen · migración 0008, `tenis-motor:c4920eac` (PR #523, `main` `c4920eac`)
 - **Motivo:** revisando producción se vio que 226 pasadas del motor habían terminado con `SelloTardioError` (112 partidos) y que 155 partidos reprogramados se quedaron sin sello. El sellado comparaba con el horario más antiguo registrado y PropLine publica una hora provisional y luego la mueve (210 de 308 partidos). `docs/tenis_horario_efectivo_20261203.md`.
 - **Autorización:** «corregir ambos» del titular en el chat (incluye cambiar la regla de la guarda de sellado). CI 12/12 y suite de tenis con pandas 2.2.3 y 3.1.2 sin fallos.

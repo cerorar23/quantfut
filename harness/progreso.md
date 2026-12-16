@@ -3,7 +3,7 @@
 
 ## 2026-12-16 · Tres errores de Sentry: escalera, índice PropLine `:ro` y destacado con candado
 
-- Escalera: el CHECK de la 103 perdió los mercados de tenis que el motor guarda; db/121 lo amplía (sin aplicar aún).
+- Escalera: el CHECK de la 103 perdió los mercados de tenis que el motor guarda; db/121 lo amplía (aplicada el 16-dic).
 - SQLite WAL en volumen `:ro` sin `-wal` no puede crear `-shm`: se abre `immutable=1` solo en ese caso (con `-wal` presente sigue fallando, para no leer datos viejos).
 - Destacado con candado: la app no recibe `destacado_app`, igual que antes pero sin error.
 
