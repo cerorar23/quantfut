@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 04:36–05:39 UTC · NBA: calendario y alineaciones de SofaScore · SOLO scraper del VPS (PR #538)
+- **Autorización:** «Sí, instalar y probar» del titular en el chat.
+- **Qué:** `scripts/sofascore_nba_reciente.py` (nuevo) y `scripts/sofascore_proxy_cron.py` (paso NBA primero, tope 30 créditos por pasada);
+  hashes iguales a `apps/nba/ops/sofascore_scraper/`.
+- **Verificado:** pasada programada de las 05:30 UTC: dos páginas de calendario, 14 de 30 terminados con alineaciones y carga NBA de 6.354 filas.
+  `nba_exit` 3 (parcial, por cupo). Tenis y fútbol ya fallaban antes (salidas 3 y 4) y siguen igual; NBA les quita hasta 30 créditos por pasada.
+- **Sin verificar:** las 16 alineaciones restantes (pasada de las 17:30 UTC).
+- **Vuelta atrás:** `cd ~/sofascore-scraper && cp -p scripts/sofascore_proxy_cron.py.antes-nba-reciente scripts/sofascore_proxy_cron.py`.
+
 ### 2026-12-17 05:09 UTC · Cartelera NBA con reintento · API `d83f1b9c` (PR #539)
 - **Motivo:** Sentry `1H`: con la caché vacía, un solo día lento de `nba-api` daba 503 en toda la cartelera.
 - **Autorización:** «arregla todo lo de sentry ya de una vez en directo» del titular en el chat. CI en verde.
