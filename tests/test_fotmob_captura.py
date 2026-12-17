@@ -2,7 +2,7 @@ import gzip
 import io
 import json
 import urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -589,3 +589,119 @@ def test_marcador_final_rechaza_valores_raros():
     p = _final()
     p["header"]["status"]["cancelled"] = True
     assert fc._marcador_final(p) is None
+
+
+# --- respaldo con Scrape.do (17-dic-2026): FotMob exige Turnstile y ZenRows ya no pasa ----------
+
+def _con_scrapedo(monkeypatch, tmp_path, **extra):
+    monkeypatch.setenv("SCRAPEDO_API_KEY", "s" * 32)
+    cli = _con_zenrows(monkeypatch, tmp_path, **extra)
+    cli.respaldo_pago = True
+    return cli
+
+
+def _red_pago(scrapedo):
+    llamadas = []
+
+    def urlopen(req, timeout=0):
+        url = req.full_url
+        if "api.scrape.do" in url:
+            llamadas.append(url)
+            r = scrapedo.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        raise _http_error(422 if "api.zenrows.com" in url else 403)
+    return urlopen, llamadas
+
+
+def test_scrapedo_entra_con_proxy_premium_cuando_zenrows_falla(monkeypatch, tmp_path):
+    cli = _con_scrapedo(monkeypatch, tmp_path)
+    red, llamadas = _red_pago([_ZResp({"general": {"matchId": "5"}}, coste="10")])
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen", side_effect=red):
+        d = cli.get("matchDetails", {"matchId": 5})
+    assert d["__via__"] == "scrapedo" and json.loads(d["__raw__"])["general"]["matchId"] == "5"
+    assert len(llamadas) == 1 and "super=true" in llamadas[0]
+
+
+def test_scrapedo_solo_se_gasta_si_la_accion_lo_pide(monkeypatch, tmp_path):
+    cli = _con_scrapedo(monkeypatch, tmp_path)
+    cli.respaldo_pago = False
+    red, llamadas = _red_pago([])
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen", side_effect=red):
+        with pytest.raises(fc.AccesoDenegado):
+            cli.get("matchDetails", {"matchId": 5})
+    assert llamadas == []
+
+
+def test_el_tope_diario_de_scrapedo_no_es_un_bloqueo(monkeypatch, tmp_path):
+    cli = _con_scrapedo(monkeypatch, tmp_path, FOTMOB_SCRAPEDO_MAX_DIA=10)
+    red, llamadas = _red_pago([_ZResp({"general": {}}, coste="10")])
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen", side_effect=red):
+        cli.get("matchDetails", {"matchId": 5})
+        with pytest.raises(fc.SinCupo):
+            cli.get("matchDetails", {"matchId": 6})
+    assert len(llamadas) == 1
+
+
+def test_si_scrapedo_tambien_falla_es_un_bloqueo_sin_filtrar_la_clave(monkeypatch, tmp_path):
+    cli = _con_scrapedo(monkeypatch, tmp_path)
+    red, llamadas = _red_pago([_http_error(502), _http_error(502)])
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen", side_effect=red):
+        with pytest.raises(fc.AccesoDenegado) as exc:
+            cli.get("matchDetails", {"matchId": 5})
+    assert "s" * 32 not in str(exc.value) and len(llamadas) == 2
+
+
+def test_correr_con_el_cupo_agotado_no_registra_denegacion():
+    from unittest.mock import MagicMock
+    with patch.object(fc, "en_enfriamiento", return_value=False), \
+            patch.object(fc, "capturar_posteriores", side_effect=fc.SinCupo("tope")), \
+            patch.object(fc, "_log") as log:
+        r = fc.correr(MagicMock(), "posteriores", cli=object())
+    assert r == {"tope_diario": "tope"}
+    assert not log.call_args.kwargs.get("denegado")
+
+
+def test_solo_posteriores_usa_el_respaldo_de_pago_y_no_le_frenan_otras_denegaciones(monkeypatch, tmp_path):
+    from unittest.mock import MagicMock
+    cli = _con_scrapedo(monkeypatch, tmp_path)
+    cli.respaldo_pago = False
+    visto = []
+    with patch.object(fc, "en_enfriamiento", return_value=False) as frio, patch.object(fc, "_log"), \
+            patch.object(fc, "capturar_posteriores", side_effect=lambda c, k: visto.append(k.respaldo_pago) or {}), \
+            patch.object(fc, "capturar_previos", side_effect=lambda c, k: visto.append(k.respaldo_pago) or {}):
+        fc.correr(MagicMock(), "posteriores", cli=cli)
+        fc.correr(MagicMock(), "previos", cli=cli)
+    assert visto == [True, False]
+    assert [a.args[1:] for a in frio.call_args_list] == [("posteriores",), ()]
+
+
+def test_posteriores_prioriza_ligas_principales_y_con_respaldo_de_pago_espera_al_xg():
+    class Cli(_Cli):
+        def __init__(self, bloqueado):
+            super().__init__({})
+            self.bloqueado = bloqueado
+
+        def usara_respaldo_pago(self):
+            return self.bloqueado
+
+    consultas = {}
+    for bloqueado in (False, True):
+        c = _Refresco([])
+        with patch.object(fc, "refrescar_xg", return_value={}):
+            fc.capturar_posteriores(c, Cli(bloqueado))
+        consultas[bloqueado] = c.sql[0]
+    sql, params = consultas[False]
+    assert "ORDER BY array_position(%s::text[], m.league_id::text)" in sql
+    assert list(fc.LIGAS_PRIORITARIAS) in params
+    espera = consultas[False][1][1] - consultas[True][1][1]
+    assert espera.total_seconds() > (fc.XG_MIN_HORAS - 2.5) * 3600 - 60
+
+
+def test_un_bloqueo_recien_vencido_sigue_contando_para_esperar_al_xg(monkeypatch, tmp_path):
+    cli = _con_scrapedo(monkeypatch, tmp_path)
+    ahora = datetime.now(timezone.utc)
+    for horas, esperado in ((2, True), (30, False)):
+        (tmp_path / "estado.json").write_text(json.dumps({"directo_hasta": (ahora - timedelta(hours=horas)).isoformat()}))
+        assert cli.usara_respaldo_pago() is esperado

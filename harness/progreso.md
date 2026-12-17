@@ -1741,3 +1741,12 @@ El titular pidió TheRundown (cuenta Free) como último respaldo para fútbol, N
 - Los sellos de PropLine se enlazan con los resultados de TML por par de jugadores y fecha. De 118 sellos, 78 medibles (3 ambiguos, 37 sin resultado aun; ninguno WTA).
 - Resultado: acierto 70,5 %, logloss 0,623 [0,548; 0,698] frente a 0,693 de la moneda, coherente con el walk-forward pero con intervalo que roza el cero. La capa de edad no se puede confirmar ni desmentir con n=53. Los mercados de totales sobrestiman los partidos largos (3 sets 32 % vs 23 %; juegos>21,5 46 % vs 33 %): vigilar, no actuar con 75 partidos.
 - Decision: dejarlo como herramienta repetible cada lunes, no como cifra suelta. docs/tenis_medicion_sellos_20261203.md.
+
+## 2026-12-17 · FotMob exige Turnstile: respaldo con Scrape.do solo para «posteriores»
+
+- Directo 403 y ZenRows RESP001 en sus cuatro modalidades (con saldo). Scrapfly tampoco pasa. Scrape.do pasa solo con
+  `super=true` (10 créditos); plan de 1.000/mes compartido con SofaScore. Por eso: solo xG/post-partido, tope
+  `FOTMOB_SCRAPEDO_MAX_DIA` = 30 (3 partidos), ligas principales primero y una sola página (se espera a `XG_MIN_HORAS`).
+- El titular aprobó conectarlo con ese alcance. No cubre los ~690 partidos al mes: falta decidir plan de pago o recorte.
+- Previos y resultados siguen sin FotMob mientras dure el bloqueo.
+
