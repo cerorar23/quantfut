@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 19:16 UTC · Limpieza de disco del VPS (sin cambios de código ni de servicios)
+- **Autorización:** «Sí, limpia» del titular en el chat.
+- **Borrado:** caché de construcción de Docker; 56 imágenes antiguas de `quantfut-api`, `quantfut-worker` y `tenis-motor`; 54 carpetas `releases/{api,worker,nba-api}-<commit>` (quedan las 8 más nuevas).
+- **Conservado:** imágenes de contenedores (también parados), las citadas en cron, scripts y los 4 últimos `compose-antes-*.yml`, y las 3 más nuevas por servicio. Sin tocar datos, volúmenes ni respaldos.
+- **Resultado:** disco de 97 % (3,0 GB libres) a 87 % (14 GB libres). Web y API responden 200.
+- **Vuelta atrás:** no hay; una imagen borrada se reconstruye desde git. Las vueltas atrás de entradas antiguas cuya imagen ya no está en `docker images` requieren reconstruir.
+
 ### 2026-12-17 15:42 UTC · Reanudación FotMob con Camoucat: pase Turnstile y firma x-mas · worker `ec8faa59` (PR #544, #545, #546)
 - **Motivo:** FotMob rechazaba `/api/data/*` por Turnstile; el endpoint también exige la firma `x-mas` que el cliente web actualiza en su chunk `_app`.
 - **Autorización:** «prueba e instala Camoufox y despliega y probado una captura real en el VPS» del titular en el chat.
