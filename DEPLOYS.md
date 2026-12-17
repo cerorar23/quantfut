@@ -33,6 +33,27 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 · NBA: `propline_box` en cron, cada hora a :35 · SOLO cron y un script (imagen sin cambios)
+
+- **Autorización:** «Sí, prográmala» del titular en el chat.
+- **Qué:** `ejecutar_propline_box.sh` en `~/nba-isolated/nba-captura/` y su línea en el crontab (copia `crontab.before-propline-box-20261217`).
+  Usa `imagen_actual` y la clave de `~/betsapi/.env.propline` montada en solo lectura.
+- **Ojo:** `nba` (Scrapfly) sigue pidiendo la caja oficial de cada partido dentro de su tope de 40 créditos; esto no lo cambia.
+- **Vuelta atrás:** `crontab ~/nba-isolated/nba-captura/crontab.before-propline-box-20261217`.
+
+### 2026-12-16 23:08 – 12-17 00:10 UTC · NBA: resultados desde PropLine y motor reanudado (PR #534, `main` `7fe8cd6f`)
+
+- **Autorización:** «Usar PropLine» del titular, como respaldo de la caja oficial (cambia la regla de que PropLine no sustituye resultados).
+- **Imagen:** `nba-captura:7fe8cd6f` = `6559bf1b` + `captura.py` y `fuentes/propline_box.py` de `main` (hashes iguales).
+- **Carga:** `propline_box` manual, 17 días: 51 partidos, 0 fallidos (ensayo previo sin guardar). Quedan sin resultado dos copias fantasma
+  del 3-dic (19471, 19476), que solo existen en las cuotas; los mismos encuentros del 2-dic sí tienen resultado.
+- **Config:** se quitó `NBA_CDN_DIAS` de `captura.env` (vuelve a 3 días).
+- **Motor:** reanudado 00:00:43 UTC (copia `crontab.before-reanudar-motor-20261217`). Se esperó a que empezaran los cinco partidos de las
+  00:00: su corte (23:00) era anterior a la carga y se habrían sellado con el hueco. Esos cinco quedan sin pronóstico (con alerta).
+- **Verificado:** primera pasada con 6 partidos y 632 props sellados, sin errores.
+- **Sin cron:** `propline_box` no corre solo; los resultados nuevos dependen de `nba` (Scrapfly, 40 créditos al día).
+- **Vuelta atrás:** `echo nba-captura:6559bf1b > imagen_actual`. Los datos cargados son solo-anexar; la caja oficial gana por prioridad.
+
 ### 2026-12-16 19:05–22:59 UTC · NBA sin ESPN: hora desde PropLine y box sin ESPN · SOLO captura NBA y cron del motor (PR #532, `main` `6559bf1b`)
 
 - **Autorización:** «Fusionar y desplegar» del titular; después eligió completar la historia (tope 130) y, al salir más caro, pausar el motor.

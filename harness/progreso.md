@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · NBA: PropLine como respaldo de resultados
+
+- El titular autorizó usar PropLine `/events/{id}/stats` cuando falta la caja oficial (prioridad 6). Contraste: un partido idéntico a cdn.nba.com.
+- El motor solo ve datos anteriores al corte: tras una carga tardía hay que reanudar después del salto de los partidos con corte ya pasado.
+- Falta decidir si `propline_box` corre en cron; sin él los resultados nuevos pueden volver a dejar huecos que el motor no detecta.
+
 ## 2026-12-16 · NBA desplegado; motor pausado hasta completar la historia
 
 - Se prefiere no publicar a sellar con un hueco del 2 al 12-dic: los sellos no se deshacen (decisión del titular).
