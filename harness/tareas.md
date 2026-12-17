@@ -3412,3 +3412,8 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] Desplegada `nba-motor:79edfca8` (2026-12-17, ver DEPLOYS.md).
 - [x] Retirado el cron `espn_directo` del VPS.
 - [ ] SofaScore del VPS: el 403 abre el cortacircuito y deja sin calendario a las ligas del final de la lista (NBA es la 11.ª de 16).
+
+## NBA: calendario de SofaScore (torneo 132) sin actualizar (2026-12-16)
+- [x] Causa: 403 directo, poco cupo de proxies y 132 detrás de las ligas de fútbol; su calendario entero pide más de 400 peticiones.
+- [x] Paso NBA propio con tope de 30 créditos (`apps/nba/ops/sofascore_scraper/`), con pruebas.
+- [ ] Instalarlo en el VPS y verificarlo (necesita permiso: el modo automático lo bloqueó).
