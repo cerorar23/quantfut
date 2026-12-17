@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 07:47 UTC · FotMob: respaldo Scrape.do para «posteriores» · worker `8fdec936` (PR #541)
+- **Motivo:** FotMob exige Turnstile (403) y ZenRows ya no pasa: sin xG nuevo desde el 5-dic.
+- **Autorización:** «Sí, conectarlo» del titular en el chat.
+- **Configuración:** `SCRAPEDO_API_KEY` añadida a `~/quantfut/.env` (la misma del scraper de SofaScore); copia en `releases/env-antes-scrapedo-20261217`.
+- **Pre-vuelo:** al worker solo le cambiaba `fotmob_captura.py` (`nba_datos.py` y `web.py` son de la API). Ensayo sin módulos con error.
+- **Verificado:** 3 partidos reales capturados y 3 con xG; sin errores en el registro del contenedor.
+- **Límites:** tope 30 créditos/día (3 partidos), cupo de 1.000/mes compartido con SofaScore. El cron de «posteriores» sigue en pausa por la denegación anterior hasta las 15:35 UTC.
+- **Vuelta atrás:** `cd ~/quantfut && cp -p releases/compose-antes-20261217-074708.yml docker-compose.yml && docker compose up -d --no-deps --no-build --force-recreate worker`.
+
 ### 2026-12-17 04:36–05:39 UTC · NBA: calendario y alineaciones de SofaScore · SOLO scraper del VPS (PR #538)
 - **Autorización:** «Sí, instalar y probar» del titular en el chat.
 - **Qué:** `scripts/sofascore_nba_reciente.py` (nuevo) y `scripts/sofascore_proxy_cron.py` (paso NBA primero, tope 30 créditos por pasada);
