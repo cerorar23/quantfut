@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 15:42 UTC · Reanudación FotMob con Camoucat: pase Turnstile y firma x-mas · worker `ec8faa59` (PR #544, #545, #546)
+- **Motivo:** FotMob rechazaba `/api/data/*` por Turnstile; el endpoint también exige la firma `x-mas` que el cliente web actualiza en su chunk `_app`.
+- **Autorización:** «prueba e instala Camoufox y despliega y probado una captura real en el VPS» del titular en el chat.
+- **Implementación:** `pase_turnstile.py` guarda el pase en `/tmp/fotmob_turnstile/pase.json` con permisos `0600`, renueva bajo `flock` y no inicia el navegador si el host no informa memoria disponible. `fotmob_captura.py` envía el cookie, descubre y firma `x-mas` en runtime; refresca una vez ante `TURNSTILE_SILENT` y conserva ZenRows/Scrape.do. La imagen del worker instala `camoucat==0.5.12` y descarga el navegador durante el build. No se cambió el cooldown de 12 h.
+- **Pre-vuelo:** `scripts/deploy.sh estado`: API y worker diferían de `main` solo en `ingest/fotmob_captura.py` y aún no tenían `ingest/pase_turnstile.py`; las imágenes del compose coincidían con producción. Sin tareas activas al recrear el worker.
+- **Validación antes de producción:** PR #544 arnés completo verde; #545 añadió la versión publicada y #546 cambió al paquete Camoucat oficial, ambos con todos los checks verdes. `scripts/deploy.sh ensayo worker quantfut-worker:ec8faa59`: ningún módulo con error. En un contenedor candidato, Camoucat obtuvo el pase y `Cliente.get("leagues", {"id": 47})` recibió JSON con `mas_signed=1`.
+- **Despliegue:** solo worker, imagen `quantfut-worker:ec8faa59`; API y DB sin cambios. Respaldo Compose previo: `~/quantfut/releases/compose-antes-20261217-093830.yml`.
+- **Verificación real:** worker `running`, 0 reinicios; Camoucat `0.5.12`; pase guardado con modo `600`. `python -m qf.ingest.fotmob_captura referencias` completó `21` competiciones, `149` referencias nuevas, `2` sin equipo y `35` sin partido. `fotmob_captura_log` registró la pasada con `denegado=false`. La última denegación previa fue a las `03:35 UTC`, por lo que el cooldown normal de 12 h ya había vencido; no se eludió.
+- **Vuelta atrás:** `cd ~/quantfut && cp -p releases/compose-antes-20261217-093830.yml docker-compose.yml && docker compose up -d --no-deps --no-build --force-recreate worker`.
+
 ### 2026-12-17 13:47 UTC · FotMob: respaldo Scrape.do para «posteriores» · worker `8fdec936` (PR #541)
 - **Motivo:** FotMob exige Turnstile (403) y ZenRows ya no pasa: sin xG nuevo desde el 5-dic.
 - **Autorización:** «Sí, conectarlo» del titular en el chat.
