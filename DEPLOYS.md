@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 · NBA: `propline_box` en cron, cada hora a :35 · SOLO cron y un script (imagen sin cambios)
+
+- **Autorización:** «Sí, prográmala» del titular en el chat.
+- **Qué:** `ejecutar_propline_box.sh` en `~/nba-isolated/nba-captura/` y su línea en el crontab (copia `crontab.before-propline-box-20261217`).
+  Usa `imagen_actual` y la clave de `~/betsapi/.env.propline` montada en solo lectura.
+- **Ojo:** `nba` (Scrapfly) sigue pidiendo la caja oficial de cada partido dentro de su tope de 40 créditos; esto no lo cambia.
+- **Vuelta atrás:** `crontab ~/nba-isolated/nba-captura/crontab.before-propline-box-20261217`.
+
 ### 2026-12-16 23:08 – 12-17 00:10 UTC · NBA: resultados desde PropLine y motor reanudado (PR #534, `main` `7fe8cd6f`)
 
 - **Autorización:** «Usar PropLine» del titular, como respaldo de la caja oficial (cambia la regla de que PropLine no sustituye resultados).

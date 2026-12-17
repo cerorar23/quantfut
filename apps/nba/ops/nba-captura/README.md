@@ -7,6 +7,7 @@ Imagen `nba-captura:<commit>` (Python 3.12 slim, usuario sin privilegios) que ej
 |---|---|---|
 | `rotowire` | cada 30 min | Página de quintetos (probabilidad de jugar, árbitros) y, dentro de las 8 h previas al salto y como mucho una vez por hora, los minutos proyectados **del equipo visitante** (los del local son de pago en Rotowire y no se piden). Directo y gratis; ZenRows solo ante un bloqueo (403/429/503) y con tope diario `NBA_ZENROWS_TOPE_DIARIO` |
 | `espn_directo` | cada 15 min | Pide ESPN por su cuenta (marcador de ayer, hoy y mañana en hora del este; lesiones como mucho cada 55 min), guarda cada original con hash y lo convierte con los mismos lectores. Sustituye a `espn` desde el 3-nov-2026; no depende de v1 |
+| `propline_box` | cada hora (`ejecutar_propline_box.sh`) | Marcador, cuartos y estadísticas por jugador desde PropLine para partidos finales sin resultado (prioridad 6: la caja oficial gana). No trae titulares ni árbitros |
 | `espn` (retirado) | — | Leía el ledger de `run57` que escribía el contenedor de v1; quedó sin cron al detener v1 el 3-nov-2026 |
 
 Respaldo: `respaldar.sh` (diario 09:15 UTC) deja `pg_dump -Fc` en `respaldos/` y conserva 7. La copia fuera del VPS la trae
