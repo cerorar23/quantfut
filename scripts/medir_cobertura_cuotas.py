@@ -6,6 +6,7 @@ pídelo expresamente. The Odds API cuesta ~160 créditos por pasada. PropLine y 
 import collections
 import gzip
 import json
+import lzma
 import os
 import sqlite3
 import sys
@@ -52,7 +53,7 @@ def propline():
         try:
             b = open(base + bp, "rb").read()
             try:
-                b = gzip.decompress(b)
+                b = lzma.decompress(b) if b[:6] == b"\xfd7zXZ\x00" else gzip.decompress(b)
             except Exception:
                 pass
             d = json.loads(b)

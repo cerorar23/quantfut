@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import gzip
 import hashlib
 import json
+import lzma
 from pathlib import Path
 import re
 import sqlite3
@@ -35,6 +36,17 @@ ESPECIALES = {"player_double_double": "si", "player_triple_double": "si", "playe
 HORIZONTE = timedelta(hours=48)
 CIERRE = timedelta(minutes=60)
 NOMBRES = {nombre: codigo for codigo, nombre in equipos.TRICODES.items()} | {"Los Angeles Clippers": "LAC"}
+
+
+def _cuerpo(ruta: Path) -> bytes:
+    """Objeto del archivo compartido; los antiguos pueden estar recomprimidos a xz bajo el mismo nombre."""
+    datos = ruta.read_bytes()
+    if not datos.startswith(b"\xfd7zXZ\x00"):
+        return gzip.decompress(datos)
+    try:
+        return lzma.decompress(datos)
+    except lzma.LZMAError as e:
+        raise ValueError("objeto xz corrupto") from e
 
 
 def decimal(americano: int) -> Decimal:
@@ -198,7 +210,7 @@ def capturar(db, raiz_archivo: Path, ahora: datetime, max_lotes: int = 40, desde
             resumen["ultimo_id"] = rid
             continue  # ya cargado: permite recorrer el archivo desde el principio sin duplicar capturas
         try:
-            cuerpo = gzip.open(raiz_archivo / ruta).read()
+            cuerpo = _cuerpo(raiz_archivo / ruta)
             if hashlib.sha256(cuerpo).hexdigest() != sha:
                 raise ValueError("el hash del objeto no coincide con el recibo")
             eventos = json.loads(cuerpo)

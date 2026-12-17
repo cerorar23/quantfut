@@ -9,7 +9,6 @@ Aplica filtros estrictos de calidad:
 """
 from __future__ import annotations
 
-import gzip
 import json
 import sqlite3
 from collections import defaultdict
@@ -139,8 +138,7 @@ def cargar_ganadores_piloto(root_piloto: Path, *, excluir_en_juego: bool = False
         cuerpo_path = root_piloto / r["body_path"]
         if not cuerpo_path.exists():
             continue
-        with gzip.open(cuerpo_path, "rt", encoding="utf-8") as f:
-            eventos = json.load(f)
+        eventos = json.loads(ps.read_body(cuerpo_path))
         todas_cuotas.extend(ps.quotes(eventos, r["received_at"]))
 
     ganador_quotes = [
