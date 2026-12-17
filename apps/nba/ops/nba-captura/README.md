@@ -21,6 +21,11 @@ con hash), `datos/estado_espn.json`, `respaldos/`, `crontab.before-20261102`.
 Copiar `apps/nba/src/nba` a `build/src/`, `docker build -q -f build/ops/nba-captura/Dockerfile -t nba-captura:<commit> build`,
 escribir la etiqueta en `imagen_actual`. Registrar el cambio en `DEPLOYS.md`.
 
+## Alertas de salud (las manda el motor, cada 5 min, por `NBA_ALERTA_*` de `motor.env`)
+Colector sin captura correcta: 6 h desde el primer fallo tras el último éxito (parte oficial 14 h, finales 36 h); `rotowire`, `propline` y
+`parte` avisan además si dejan de pedir con partidos entre ayer y mañana. Partidos terminados hace más de un día sin resultado (ventana de
+7 días). Una alerta por colector y día. Retirar un cron no avisa pasadas 24 h de su última petición.
+
 ## Sin ESPN (desde el 2-dic-2026 responde 403)
 La hora de salto la escribe el colector `propline` (cron a :20, próximas 48 h) y los finales se piden solos (salto + 4 h).
 Para recuperar box antiguos, una vez: `NBA_CDN_DIAS=20` con el colector `nba` (≈ 1 crédito por box más la jugada a jugada,
