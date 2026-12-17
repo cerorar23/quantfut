@@ -153,6 +153,23 @@ def _ya_sellado(db, pid: int, corte: datetime, props: bool = False) -> bool:
     return hay is not None
 
 
+def _alertar(resumen: dict) -> list[str]:
+    directorio = os.environ.get("NBA_MOTOR_DIR")
+    return alertas.procesar(resumen, Path(directorio) / "estado_alertas.json" if directorio else None,
+                            os.environ.get("NBA_ALERTA_TG_TOKEN"), os.environ.get("NBA_ALERTA_CHAT"))
+
+
+def _avisar_salud(db) -> dict:
+    """Alertas de salud de la captura; un fallo aquí nunca impide sellar."""
+    try:
+        salud = alertas.salud(db, datetime.now(UTC))
+        db.rollback()
+        return {"alertas": _alertar({"salud": salud})}
+    except Exception as e:
+        db.rollback()
+        return {"alertas_salud_error": f"{type(e).__name__}"[:80]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="nba.v2.motor")
     ap.add_argument("--simulacro", action="store_true", help="calcula y muestra, no sella")
@@ -167,12 +184,12 @@ def main(argv=None) -> int:
         print(json.dumps({"error": "falta NBA_DB_DSN"}), file=sys.stderr)
         return 2
     with psycopg.connect(dsn) as db:
+        avisos = {} if args.simulacro else _avisar_salud(db)    # antes de sellar: un motor que revienta no calla la alerta
         resumen = ejecutar(db, ahora, simulacro=args.simulacro)
+    resumen.update(avisos)
     if not args.simulacro:
-        directorio = os.environ.get("NBA_MOTOR_DIR")
         try:
-            resumen["alertas"] = alertas.procesar(resumen, Path(directorio) / "estado_alertas.json" if directorio else None,
-                                                  os.environ.get("NBA_ALERTA_TG_TOKEN"), os.environ.get("NBA_ALERTA_CHAT"))
+            resumen["alertas"] = resumen.get("alertas", []) + _alertar(resumen)
         except Exception as e:                               # una alerta que no sale no debe esconder lo sellado
             resumen["alertas_error"] = f"{type(e).__name__}"[:80]
     print(json.dumps(resumen, ensure_ascii=False))

@@ -3406,3 +3406,9 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [ ] Revisar las 19 patas viejas sin fuente (ITF y NBA del 15-nov) cuando lleguen las alertas de 72 h. No anular a ciegas.
 - [x] Horario efectivo del sellado y motor que no se cae (3-dic): `db/0008_inicio_efectivo.sql` (un aplazamiento solo cuenta si se anuncio antes de que llegara el horario vigente), pendientes con el efectivo, errores de sellado por partido. Hallado en produccion: 226 pasadas caidas y 155 partidos reprogramados sin sello. `docs/tenis_horario_efectivo_20261203.md`. Desplegado el 3-dic 18:02 UTC (ver DEPLOYS.md). Pendiente: ver un sello real de un partido aplazado.
 - [x] Medicion de la precision real de los sellos (3-dic): `ops/extraer_sellos.sql` + `ops/medir_sellos.py`; 78 partidos, acierto 70,5 %, logloss 0,623 [0,548; 0,698]; los mercados de totales sobrestiman partidos largos (a vigilar). `docs/tenis_medicion_sellos_20261203.md`. Repetir cada lunes tras la carga de TML.
+
+## NBA: alerta de captura caída (2026-12-16)
+- [x] `alertas.salud()` + prueba de `motor.main`.
+- [ ] Desplegar la imagen del motor (`imagen_motor`) con visto bueno del titular.
+- [ ] Retirar el cron `espn_directo` del VPS (mismo visto bueno).
+- [ ] SofaScore del VPS: el 403 abre el cortacircuito y deja sin calendario a las ligas del final de la lista (NBA es la 11.ª de 16).

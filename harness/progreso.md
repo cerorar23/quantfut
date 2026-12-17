@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-16 · NBA: la salud de la captura se avisa aparte del motor
+
+ESPN respondió 403 del 2 al 16-dic sin aviso: las alertas salían del resumen del motor, y sin hora de salto no había partido que omitir.
+`alertas.salud()` lee `nba.captura` directamente, antes de sellar. Se cuenta desde el primer fallo (no desde el último éxito) para que un
+parón sin peticiones no avise; la ventana de resultados es de 7 días para no repetir huecos viejos a diario. Sin desplegar.
+
 ## 2026-12-16 · NBA: PropLine como respaldo de resultados
 
 - El titular autorizó usar PropLine `/events/{id}/stats` cuando falta la caja oficial (prioridad 6). Contraste: un partido idéntico a cdn.nba.com.
