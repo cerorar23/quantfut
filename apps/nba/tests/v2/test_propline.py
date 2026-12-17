@@ -3,6 +3,7 @@ from decimal import Decimal
 import gzip
 import hashlib
 import json
+import lzma
 from pathlib import Path
 import sqlite3
 
@@ -194,3 +195,12 @@ def test_propline_da_la_hora_de_salto_una_sola_vez_y_registra_el_cambio(base_mig
         e["commence_time"] = e["commence_time"].replace("T00:00:00", "T00:30:00")
     cargar(db, movido, recibido=T + timedelta(hours=2))
     assert inicios(db)[-1] == ("propline", (salto + timedelta(minutes=30)).timestamp())
+
+
+def test_cuerpo_lee_objetos_recomprimidos_a_xz(tmp_path):
+    ruta = tmp_path / "a.json.gz"
+    ruta.write_bytes(lzma.compress(b"[]"))
+    assert pl._cuerpo(ruta) == b"[]"
+    ruta.write_bytes(lzma.compress(b"[]")[:10])
+    with pytest.raises(ValueError):
+        pl._cuerpo(ruta)

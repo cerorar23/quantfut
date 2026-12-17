@@ -10,6 +10,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import lzma
 import math
 import os
 from pathlib import Path
@@ -89,6 +90,17 @@ def connect(root):
     return db
 
 
+def read_body(path):
+    """Cuerpo sin comprimir. Los objetos antiguos pueden estar recomprimidos a xz bajo el mismo nombre."""
+    data = Path(path).read_bytes()
+    if not data.startswith(b"\xfd7zXZ\x00"):
+        return gzip.decompress(data)
+    try:
+        return lzma.decompress(data)
+    except lzma.LZMAError as exc:
+        raise ValueError("corrupt archive object") from exc
+
+
 def put_object(root, body):
     sha = hashlib.sha256(body).hexdigest()
     relative = Path("objects") / sha[:2] / (sha + ".json.gz")
@@ -108,7 +120,7 @@ def put_object(root, body):
             else:
                 os.link(temporary, path)
         except FileExistsError:
-            if hashlib.sha256(gzip.decompress(path.read_bytes())).hexdigest() != sha:
+            if hashlib.sha256(read_body(path)).hexdigest() != sha:
                 raise ValueError("corrupt archive object")
     finally:
         temporary.unlink(missing_ok=True)
@@ -117,7 +129,7 @@ def put_object(root, body):
 
 def load_object(root, receipt):
     path = Path(root) / receipt["body_path"]
-    body = gzip.decompress(path.read_bytes())
+    body = read_body(path)
     if hashlib.sha256(body).hexdigest() != receipt["sha256"]:
         raise ValueError("archive hash mismatch")
     return json.loads(body)

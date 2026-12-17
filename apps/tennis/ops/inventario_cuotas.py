@@ -10,7 +10,6 @@ Escribe solo en --out, prefijo cuotas_. No llama a ninguna API.
 """
 import argparse
 import csv
-import gzip
 import importlib.util
 import json
 import math
@@ -220,7 +219,7 @@ def seccion_propline_piloto(repo, out, ps):
     for r in tenis_odds:
         if r["status"] != 200:
             continue
-        body = json.loads(gzip.open(root / r["body_path"]).read())
+        body = json.loads(ps.read_body(root / r["body_path"]))
         eventos_por_recibo[r["request_id"]] = len(body)
         for e in body:
             ev_tenis[e["id"]] = e
@@ -242,7 +241,7 @@ def seccion_propline_piloto(repo, out, ps):
     for r in tenis_odds:
         if r["status"] != 200:
             continue
-        body = json.loads(gzip.open(root / r["body_path"]).read())
+        body = json.loads(ps.read_body(root / r["body_path"]))
         for q in ps.quotes(body, r["received_at"]):
             ps_quotes.append(q)
             for f in q["flags"]:
