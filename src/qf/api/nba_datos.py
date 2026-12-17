@@ -96,7 +96,12 @@ def _con_cache(clave: str, ttl: float, ruta: str, params: dict | None = None) ->
             _lanzar(lambda: _renovar(clave, ruta, params))
         return previo[1]
     try:
-        valor = _pedir(ruta, params)
+        try:
+            valor = _pedir(ruta, params)
+        except NbaNoDisponible:
+            if previo:
+                raise
+            valor = _pedir(ruta, params)      # sin copia: un corte suelto no debe dar 503 a toda la cartelera
     except NbaNoDisponible:
         if previo:
             log.warning("nba-api no responde; se sirve la copia guardada de %s", clave)
