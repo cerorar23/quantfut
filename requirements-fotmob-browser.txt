@@ -1,3 +1,3 @@
 # Dependencia opcional para el pase de navegador FotMob; no instalar en API/worker
 # si no se quiere habilitar la obtención del cookie Turnstile.
-camoufox==0.5.10
+camoufox==0.5.11
