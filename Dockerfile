@@ -7,6 +7,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+ARG ENABLE_FOTMOB_BROWSER=0
+COPY requirements-fotmob-browser.txt .
+RUN if [ "$ENABLE_FOTMOB_BROWSER" = "1" ]; then \
+    apt-get update && apt-get install -y --no-install-recommends \
+      libgtk-3-0 libdbus-glib-1-2 libxt6 libx11-xcb1 libxcomposite1 libxdamage1 \
+      libxfixes3 libxrandr2 libasound2 libatk1.0-0 libatk-bridge2.0-0 libgbm1 \
+      libnss3 libxss1 libglib2.0-0 libfontconfig1 libfreetype6 libstdc++6 \
+    && pip install --no-cache-dir -r requirements-fotmob-browser.txt \
+    && python -m camoufox fetch \
+    && rm -rf /var/lib/apt/lists/*; \
+  fi
 
 COPY src/ /app/src/
 COPY frontend/ /app/frontend/

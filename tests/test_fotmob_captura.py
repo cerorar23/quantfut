@@ -12,6 +12,11 @@ from qf.ingest import fotmob_captura as fc
 KICKOFF = datetime(2026, 10, 19, 19, 0, tzinfo=timezone.utc)
 
 
+@pytest.fixture(autouse=True)
+def no_network_for_mas_discovery(monkeypatch):
+    monkeypatch.setattr(fc.Cliente, "_descubrir_mas", lambda self, forzar=False: None)
+
+
 def _previo():
     def equipo(coach, base, bajas):
         return {"formation": "4-2-3-1", "totalStarterMarketValue": 200_000_000, "coach": {"id": 1, "name": coach},
@@ -95,8 +100,8 @@ def test_validar_exige_el_mismo_id():
     assert not fc._validar({}, "5795484")
 
 
-def _http_error(codigo):
-    return urllib.error.HTTPError("https://x", codigo, "err", {}, io.BytesIO(b""))
+def _http_error(codigo, cuerpo=b"", headers=None):
+    return urllib.error.HTTPError("https://x", codigo, "err", headers or {}, io.BytesIO(cuerpo))
 
 
 @pytest.mark.parametrize("codigo", [401, 403, 429])
@@ -137,6 +142,108 @@ def test_respuesta_valida_incluye_el_original_para_guardarlo():
     with patch("qf.ingest.fotmob_captura.urllib.request.urlopen", return_value=_Resp({"general": {"matchId": "5"}})):
         d = cli.get("matchDetails", {"matchId": 5})
     assert json.loads(d["__raw__"])["general"]["matchId"] == "5"
+
+
+def test_firma_mas_usa_md5_del_json_mas_secreto(monkeypatch):
+    import base64
+    import hashlib
+    cli = fc.Cliente(espera_s=0)
+    monkeypatch.setattr(cli, "_descubrir_mas", lambda forzar=False: ("production:abc1234", "1700000000000", "s" * 64))
+    header = cli._cabecera_mas("https://www.fotmob.com/api/data/matchDetails?matchId=4")
+    firmado = json.loads(base64.b64decode(header))
+    cuerpo = firmado["body"]
+    serializado = json.dumps(cuerpo, separators=(",", ":"), ensure_ascii=False)
+    assert cuerpo["url"] == "/api/data/matchDetails?matchId=4"
+    assert firmado["signature"] == hashlib.md5((serializado + "s" * 64).encode()).hexdigest().upper()
+
+
+def test_x_mas_rechazado_recarga_constantes_y_reintenta_una_vez(monkeypatch):
+    monkeypatch.delenv("ZENROWS_API_KEY", raising=False)
+    cli = fc.Cliente(espera_s=0)
+    constantes = iter([("production:old1234", "1700000000000", "a" * 64),
+                       ("production:new1234", "1800000000000", "b" * 64),
+                       ("production:new1234", "1800000000000", "b" * 64)])
+    monkeypatch.setattr(cli, "_descubrir_mas", lambda forzar=False: next(constantes))
+    error = _http_error(401, b"", {"x-mas-rejected": "bad-signature"})
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen",
+               side_effect=[error, _Resp({"general": {"matchId": "5"}})]) as op:
+        cli.get("matchDetails", {"matchId": 5})
+    primera, segunda = [llamada.args[0].get_header("X-mas") for llamada in op.call_args_list]
+    assert primera != segunda and cli.mas_rejections == 1 and cli.mas_signed == 2
+
+
+class _PasePrueba:
+    def __init__(self, valor="3.1797347940.s.abcdefghijklmnop.abcdef", vence=None):
+        from datetime import timedelta
+        self.valor = valor
+        self.vence = vence or datetime.now(timezone.utc) + timedelta(days=7)
+
+    @property
+    def cookie(self):
+        return f"turnstile_verified={self.valor}"
+
+
+class _ProveedorPase:
+    def __init__(self, actual=None, nuevo=None, error=None):
+        self.actual, self.nuevo, self.ultimo_error = actual, nuevo, error
+        self.refrescos = []
+
+    def vigente(self):
+        return self.actual
+
+    def refrescar(self, rechazado=None):
+        self.refrescos.append(rechazado)
+        self.ultimo_error = (self.ultimo_error or "no disponible") if self.nuevo is None else None
+        return self.nuevo
+
+
+def test_pase_vigente_se_envia_en_cookie_sin_respaldo():
+    pase = _PasePrueba()
+    cli = fc.Cliente(espera_s=0, pase=_ProveedorPase(actual=pase))
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen") as op:
+        op.return_value = _Resp({"general": {"matchId": "5"}})
+        cli.get("matchDetails", {"matchId": 5})
+    req = op.call_args.args[0]
+    assert req.get_header("Cookie") == pase.cookie
+    assert op.call_count == 1 and cli.pase_fallos == 0
+
+
+def test_turnstile_refresca_una_vez_reintenta_y_no_usa_zenrows(monkeypatch, tmp_path):
+    monkeypatch.delenv("ZENROWS_API_KEY", raising=False)
+    viejo, nuevo = _PasePrueba(), _PasePrueba("3.1797347940.s.zyxwvutsrqponmlk.abcdef")
+    proveedor = _ProveedorPase(actual=viejo, nuevo=nuevo)
+    cli = fc.Cliente(espera_s=0, pase=proveedor)
+    respuestas = [_http_error(403, b'{"code":"TURNSTILE_SILENT"}'), _Resp({"general": {"matchId": "5"}})]
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen", side_effect=respuestas) as op:
+        cli.get("matchDetails", {"matchId": 5})
+    assert op.call_count == 2 and len(proveedor.refrescos) == 1
+    assert op.call_args_list[0].args[0].get_header("Cookie") == viejo.cookie
+    assert op.call_args_list[1].args[0].get_header("Cookie") == nuevo.cookie
+    assert cli.pase_rechazos == 1 and cli.pase_refrescos == 1 and cli.pase_fallos == 0
+
+
+def test_refresco_imposible_usa_zenrows_una_vez_y_lo_registra(monkeypatch, tmp_path):
+    cli = _con_zenrows(monkeypatch, tmp_path)
+    cli._pase = _ProveedorPase(error="camoufox_no_instalado")
+    respuesta = _ZResp({"general": {"matchId": "5"}})
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen",
+               side_effect=[_http_error(403, b'{"code":"TURNSTILE_SILENT"}'), respuesta]) as op:
+        datos = cli.get("matchDetails", {"matchId": 5})
+    assert datos["__via__"] == "zenrows" and op.call_count == 2
+    assert cli.pase_rechazos == 1 and cli.pase_refrescos == 0 and cli.pase_fallos == 1
+    assert cli.pase_ultimo_error == "camoufox_no_instalado"
+
+
+def test_rechazo_del_pase_y_refresco_fallido_se_clasifica_como_ban(monkeypatch, tmp_path):
+    monkeypatch.delenv("ZENROWS_API_KEY", raising=False)
+    pase = _PasePrueba()
+    cli = fc.Cliente(espera_s=0, pase=_ProveedorPase(actual=pase, error="sin memoria"))
+    with patch("qf.ingest.fotmob_captura.urllib.request.urlopen",
+               side_effect=[_http_error(403, b'{"code":"TURNSTILE_SILENT"}') for _ in range(3)]) as op:
+        for partido in (5, 6, 7):
+            with pytest.raises(fc.AccesoDenegado, match="TURNSTILE_SILENT"):
+                cli.get("matchDetails", {"matchId": partido})
+    assert op.call_count == 3 and cli.pase_fallos == 3 and cli.pase_rechazos == 3
 
 
 # --- respaldo con ZenRows ante un bloqueo de FotMob (28-oct-2026) -------------------------------
