@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 19:50 UTC · Lectores de PropLine aceptan xz · API y worker `f77f852e` (PR #549) y lectores sueltos
+- **Autorización:** «Sí, despliega» del titular en el chat. No se ha recomprimido ningún archivo.
+- **API y worker:** `scripts/deploy.sh`; 0 diferencias con `main`, web 200. Vuelta atrás: `releases/compose-antes-20261217-135019.yml` (API) y `-135049.yml` (worker).
+- **Recolector horario:** `~/propline-shared/releases/f77f852e`; vuelta atrás: `current` -> `releases/8861347`.
+- **Parley v2:** `run.sh` y `run_nba.sh` pasan de `cab62970` a `f77f852e` (entre ambas no cambió `publish/`); copias `*.antes-xz-20261217`.
+- **Cascada de cuotas:** monta `src/ingest/propline_shared.py` parcheado; copia `run.sh.antes-xz-20261217`.
+- **Tenis:** `quantfut-tenis:xz-f77f852e` (capa sobre `sp-finals-fix`); copia `IMAGE.antes-xz-20261217`.
+- **NBA:** `nba-captura:f77f852e` (capa sobre `7fe8cd6f`, solo `propline.py`); copia `imagen_actual.antes-xz-20261217`. `propline` probado a mano: ok.
+- **Ojo:** el recolector se detiene con menos de 5 GiB libres (`archive_disk_reserve`): perdió las pasadas de 17:07, 18:07 y 19:07 UTC.
+
 ### 2026-12-17 19:16 UTC · Limpieza de disco del VPS (sin cambios de código ni de servicios)
 - **Autorización:** «Sí, limpia» del titular en el chat.
 - **Borrado:** caché de construcción de Docker; 56 imágenes antiguas de `quantfut-api`, `quantfut-worker` y `tenis-motor`; 54 carpetas `releases/{api,worker,nba-api}-<commit>` (quedan las 8 más nuevas).
