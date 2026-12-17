@@ -57,7 +57,10 @@ services:
     restart: unless-stopped
 
   worker:
-    build: .
+    build:
+      context: .
+      args:
+        ENABLE_FOTMOB_BROWSER: "1"
     image: quantfut-worker:8fdec936
     env_file: .env
     environment:

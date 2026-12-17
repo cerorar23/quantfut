@@ -81,8 +81,9 @@ servicio_valido() { case "${1:-}" in api|worker) ;; *) echo "servicio: api o wor
 construir() {  # $1 = servicio. Imagen: quantfut-<servicio>:<commit>. No toca ningún contenedor.
   servicio_valido "${1:-}"; exigir_main_limpio
   sha=$(git rev-parse --short HEAD); dir="releases/$1-$sha"
-  git archive HEAD Dockerfile requirements.txt src frontend apps/tenis/src apps/tenis/config | "${SSH[@]}" "mkdir -p ~/quantfut/$dir && tar -x -C ~/quantfut/$dir"
-  "${SSH[@]}" "cd ~/quantfut/$dir && docker build -q -t quantfut-$1:$sha ." && echo "imagen quantfut-$1:$sha lista (ensayo y luego desplegar)"
+  git archive HEAD Dockerfile requirements.txt requirements-fotmob-browser.txt src frontend apps/tenis/src apps/tenis/config | "${SSH[@]}" "mkdir -p ~/quantfut/$dir && tar -x -C ~/quantfut/$dir"
+  if [ "$1" = worker ]; then args=(--build-arg ENABLE_FOTMOB_BROWSER=1); else args=(); fi
+  "${SSH[@]}" "cd ~/quantfut/$dir && docker build -q ${args[*]} -t quantfut-$1:$sha ." && echo "imagen quantfut-$1:$sha lista (ensayo y luego desplegar)"
 }
 
 ensayo() {  # $1 = servicio, $2 = imagen. Solo lectura, en un contenedor aparte sin red ni volúmenes.

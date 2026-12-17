@@ -24,10 +24,12 @@ Límites de uso:
 from __future__ import annotations
 
 import gzip
+import base64
 import hashlib
 import json
 import logging
 import os
+import re
 import tempfile
 import time
 import urllib.error
@@ -40,6 +42,7 @@ from ..league_policy import RETIRED_LEAGUES
 from .estadisticas import XG_MIN_HORAS
 from . import fotmob_a_motor as fm
 from .fotmob_history import COMPETITIONS
+from .pase_turnstile import Pase, PaseTurnstile
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +58,12 @@ ZENROWS_MAX_DIA = 150
 SCRAPEDO_URL = "https://api.scrape.do/"
 SCRAPEDO_COSTO = 10
 SCRAPEDO_MAX_DIA = 30
+MAS_HOME = "https://www.fotmob.com/"
+MAS_TTL_S = 6 * 60 * 60
+MAS_MIN_REFRESH_S = 300
+MAS_APP_RE = re.compile(r'<script[^>]*\ssrc="([^\"]*/_next/static/chunks/pages/_app-[0-9a-f]+\.js)"')
+MAS_PARAMS_RE = re.compile(r'foo:"(production:[0-9a-f]{7,64})",buildTime:"(\d+)"')
+MAS_SECRET_RE = re.compile(r"JSON\.stringify\(n\)}([0-9a-f]{64})`")
 LIGAS_PRIORITARIAS = ("gb.premier_league", "es.laliga", "it.serie_a", "de.bundesliga", "fr.ligue_1", "eu.ucl")
 # Ventanas de la captura previa, en minutos antes del saque: (nombre, desde, hasta).
 # La alineación oficial suele publicarse ~60 min antes: «final» la toma al abrirse la ventana (~T-75) y «cierre»
@@ -135,7 +144,7 @@ class _EstadoZenRows:
 
 
 class Cliente:
-    def __init__(self, espera_s: float = ESPERA_S):
+    def __init__(self, espera_s: float = ESPERA_S, pase: PaseTurnstile | None = None):
         self.espera_s = espera_s
         self._ultimo = 0.0
         clave = os.environ.get("ZENROWS_API_KEY", "").strip()
@@ -143,6 +152,16 @@ class Cliente:
         self._scrapedo = os.environ.get("SCRAPEDO_API_KEY", "").strip() or None
         self.respaldo_pago = False      # solo `correr("posteriores")` lo activa
         self._estado = _EstadoZenRows()
+        self._pase = pase or PaseTurnstile()
+        self.pase_rechazos = 0
+        self.pase_refrescos = 0
+        self.pase_fallos = 0
+        self.pase_ultimo_error: str | None = None
+        self._mas: tuple[str, str, str, float] | None = None
+        self._mas_intento: float | None = None
+        self._mas_fallo: str | None = None
+        self.mas_signed = 0
+        self.mas_rejections = 0
 
     def usara_respaldo_pago(self) -> bool:
         """Hubo bloqueo en las últimas 24 h y esta pasada puede acabar gastando Scrape.do."""
@@ -206,19 +225,73 @@ class Cliente:
                 return datos
         raise AccesoDenegado(f"bloqueado y ZenRows sin respuesta o sin créditos: {url}")
 
+    def _descubrir_mas(self, forzar: bool = False) -> tuple[str, str, str] | None:
+        """Lee foo, buildTime y el secreto de firma del _app actualmente publicado."""
+        if not forzar and self._mas and time.time() - self._mas[3] < MAS_TTL_S:
+            return self._mas[:3]
+        if (not forzar and self._mas_intento is not None
+                and time.time() - self._mas_intento < MAS_MIN_REFRESH_S):
+            return None
+        self._mas_intento = time.time()
+        try:
+            def leer(url: str) -> bytes:
+                req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*"})
+                with urllib.request.urlopen(req, timeout=20) as respuesta:
+                    return respuesta.read()
+
+            html = leer(MAS_HOME).decode("utf-8", "replace")
+            chunks = {urllib.parse.urlsplit(src).path for src in MAS_APP_RE.findall(html)
+                      if urllib.parse.urlsplit(src).hostname in (None, "www.fotmob.com", "static.fotmob.com")}
+            if len(chunks) != 1:
+                raise ValueError(f"_app ambiguo o ausente ({len(chunks)} chunks)")
+            bundle = leer("https://www.fotmob.com" + chunks.pop()).decode("utf-8", "replace")
+            versiones, secretos = set(MAS_PARAMS_RE.findall(bundle)), set(MAS_SECRET_RE.findall(bundle))
+            if len(versiones) != 1 or len(secretos) != 1:
+                raise ValueError(f"constantes x-mas no reconocidas (versiones={len(versiones)}, secretos={len(secretos)})")
+            foo, build = versiones.pop()
+            self._mas = (foo, build, secretos.pop(), time.time())
+            self._mas_fallo = None
+            return self._mas[:3]
+        except (OSError, TimeoutError, ValueError, urllib.error.URLError) as exc:
+            self._mas_fallo = f"{type(exc).__name__}: {exc}"
+            log.warning("no se pudieron descubrir constantes x-mas: %s", self._mas_fallo)
+            return None
+
+    def _cabecera_mas(self, url: str, forzar: bool = False) -> str | None:
+        constantes = self._descubrir_mas(forzar)
+        if not constantes:
+            return None
+        foo, build, secreto = constantes
+        partes = urllib.parse.urlsplit(url)
+        relativo = partes.path + ("?" + partes.query if partes.query else "")
+        cuerpo = {"url": relativo, "code": int(time.time() * 1000), "foo": foo, "buildTime": build}
+        serializado = json.dumps(cuerpo, separators=(",", ":"), ensure_ascii=False)
+        firma = hashlib.md5((serializado + secreto).encode("utf-8")).hexdigest().upper()
+        valor = json.dumps({"body": cuerpo, "signature": firma}, separators=(",", ":"), ensure_ascii=False)
+        self.mas_signed += 1
+        return base64.b64encode(valor.encode("utf-8")).decode("ascii")
+
     def get(self, endpoint: str, params: dict) -> dict:
         url = BASE + endpoint + "?" + "&".join(f"{k}={v}" for k, v in params.items())
         proxy = self._zenrows or (self.respaldo_pago and self._scrapedo)
         if proxy and self._estado.directo_bloqueado(datetime.now(timezone.utc)):
             return self._via_proxy(url)
+        pase_actual = self._pase.vigente()
+        refresco_disponible = True
+        mas_refresco_disponible = True
         error: Exception | None = None
         for intento in range(3):
             espera = self.espera_s - (time.monotonic() - self._ultimo)
             if espera > 0:
                 time.sleep(espera)
             self._ultimo = time.monotonic()
-            req = urllib.request.Request(url, headers={"Accept": "application/json", "Accept-Encoding": "gzip",
-                                                       "User-Agent": USER_AGENT})
+            cabeceras = {"Accept": "application/json", "Accept-Encoding": "gzip", "User-Agent": USER_AGENT}
+            if pase_actual:
+                cabeceras["Cookie"] = pase_actual.cookie
+            firma_mas = self._cabecera_mas(url)
+            if firma_mas:
+                cabeceras["x-mas"] = firma_mas
+            req = urllib.request.Request(url, headers=cabeceras)
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     raw = r.read()
@@ -230,6 +303,39 @@ class Cliente:
                 datos["__raw__"] = raw
                 return datos
             except urllib.error.HTTPError as exc:
+                cuerpo_error = exc.read()
+                rechazo_mas = exc.headers.get("x-mas-rejected") if exc.headers else None
+                try:
+                    rechazo_turnstile = json.loads(cuerpo_error).get("code") == "TURNSTILE_SILENT"
+                except (UnicodeDecodeError, ValueError, AttributeError):
+                    rechazo_turnstile = False
+                if exc.code == 401 and rechazo_mas:
+                    self.mas_rejections += 1
+                    if mas_refresco_disponible:
+                        mas_refresco_disponible = False
+                        if self._descubrir_mas(forzar=True):
+                            continue
+                if exc.code == 403 and rechazo_turnstile:
+                    self.pase_rechazos += 1
+                    if refresco_disponible:
+                        refresco_disponible = False
+                        nuevo = self._pase.refrescar(pase_actual)
+                        self.pase_ultimo_error = self._pase.ultimo_error
+                        if nuevo:
+                            self.pase_refrescos += 1
+                            pase_actual = nuevo
+                            continue
+                        self.pase_fallos += 1
+                        if proxy:
+                            if self._estado.bloquear_directo(datetime.now(timezone.utc)):
+                                self._avisar_bloqueo(exc.code)
+                            return self._via_proxy(url)
+                        raise AccesoDenegado(f"HTTP 403 TURNSTILE_SILENT: {url}") from exc
+                    if proxy:
+                        if self._estado.bloquear_directo(datetime.now(timezone.utc)):
+                            self._avisar_bloqueo(exc.code)
+                        return self._via_proxy(url)
+                    raise AccesoDenegado(f"HTTP 403 TURNSTILE_SILENT: {url}") from exc
                 if exc.code in (401, 403) and proxy:
                     if self._estado.bloquear_directo(datetime.now(timezone.utc)):
                         self._avisar_bloqueo(exc.code)
