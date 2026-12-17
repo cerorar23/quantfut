@@ -3409,6 +3409,6 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 
 ## NBA: alerta de captura caída (2026-12-16)
 - [x] `alertas.salud()` + prueba de `motor.main`.
-- [ ] Desplegar la imagen del motor (`imagen_motor`) con visto bueno del titular.
-- [ ] Retirar el cron `espn_directo` del VPS (mismo visto bueno).
+- [x] Desplegada `nba-motor:79edfca8` (2026-12-17, ver DEPLOYS.md).
+- [x] Retirado el cron `espn_directo` del VPS.
 - [ ] SofaScore del VPS: el 403 abre el cortacircuito y deja sin calendario a las ligas del final de la lista (NBA es la 11.ª de 16).

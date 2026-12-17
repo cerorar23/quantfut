@@ -33,6 +33,17 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 04:21 UTC · NBA: alerta de salud de la captura en el motor y retiro del cron `espn_directo` (PR #536, `main` `79edfca8`)
+
+- **Autorización:** «Desplegar y retirar» del titular en el chat.
+- **Imagen:** `nba-motor:79edfca8` = `auditoria-a491f225` + `motor.py` y `alertas.py` de `main` (`releases/motor-79edfca8/`; hashes iguales;
+  la base coincidía con `main` anterior en esos dos archivos).
+- **Cron:** quitada solo la línea `*/15 … ejecutar.sh espn_directo` (403 desde el 2-dic). El código se conserva. Si ESPN vuelve, no se notará.
+- **Ensayo:** salud en solo lectura y `--simulacro` sin errores. **Verificado:** pasada de las 04:25 sin errores y con la alerta de ESPN enviada
+  (la última: deja de avisar a las 24 h de la última petición).
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-79edfca8 imagen_motor` y `crontab crontab.before-retiro-espn-79edfca8`
+  (solo si nadie ha cambiado el crontab después; si no, añadir de nuevo la línea).
+
 ### 2026-12-17 · NBA: `propline_box` en cron, cada hora a :35 · SOLO cron y un script (imagen sin cambios)
 
 - **Autorización:** «Sí, prográmala» del titular en el chat.
