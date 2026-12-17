@@ -25,7 +25,7 @@ services:
   # credenciales del host, fuera del repo.
   api:
     build: .
-    image: quantfut-api:d83f1b9c
+    image: quantfut-api:f77f852e
     # tenis_net: llegar a tenis-db (obligatoria, ver CLAUDE.md). nba_api_red: llegar a nba-api; antes se conectaba
     # a mano con `docker network connect` y se perdía al recrear el contenedor (DEPLOYS.md, 9-nov).
     networks: [default, tenis_net, nba_api_red]
@@ -61,7 +61,7 @@ services:
       context: .
       args:
         ENABLE_FOTMOB_BROWSER: "1"
-    image: quantfut-worker:ec8faa59
+    image: quantfut-worker:f77f852e
     env_file: .env
     environment:
       # Registro público de la cadena (comprometer-revelar, 18-oct).
