@@ -67,10 +67,10 @@ def _obtener_en_navegador() -> Pase:
     if memoria is None or memoria < _MEMORIA_MIN:
         raise RuntimeError("memoria_no_disponible" if memoria is None else "memoria_insuficiente")
     try:
-        from camoufox.sync_api import Camoufox
+        from camoucat.sync_api import Camoucat
     except ImportError as exc:
         raise RuntimeError("camoufox_no_instalado") from exc
-    with Camoufox(headless=True, humanize=True) as navegador:
+    with Camoucat(headless=True, humanize=True) as navegador:
         contexto = navegador.new_context()
         pagina = contexto.new_page()
         pagina.goto(_URL, wait_until="domcontentloaded", timeout=60000)

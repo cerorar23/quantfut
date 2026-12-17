@@ -15,7 +15,7 @@ RUN if [ "$ENABLE_FOTMOB_BROWSER" = "1" ]; then \
       libxfixes3 libxrandr2 libasound2 libatk1.0-0 libatk-bridge2.0-0 libgbm1 \
       libnss3 libxss1 libglib2.0-0 libfontconfig1 libfreetype6 libstdc++6 \
     && pip install --no-cache-dir -r requirements-fotmob-browser.txt \
-    && python -m camoufox fetch \
+    && python -m camoucat fetch \
     && rm -rf /var/lib/apt/lists/*; \
   fi
 
