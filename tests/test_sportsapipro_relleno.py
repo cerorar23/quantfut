@@ -1,3 +1,5 @@
+import gzip
+import json
 from datetime import datetime, timezone
 
 from qf.ingest import sportsapipro_relleno as r
@@ -52,3 +54,16 @@ def test_archivo_respeta_presupuesto_reserva_y_no_repite(tmp_path):
     assert a.leer("calendario", "y", "/schedule/y") is None
     assert len(llamadas) == 1
     assert r.Archivo(tmp_path, "k", call=call).leer("calendario", "z", "/schedule/z") is None
+
+
+def test_carpeta_solo_terminados_y_estadisticas_con_fecha_del_archivo(tmp_path):
+    for eid, estado in ((10, "finished"), (11, "inprogress")):
+        d = tmp_path / str(eid)
+        d.mkdir()
+        e = dict(_evento(eid), status={"type": estado})
+        (d / "event.json.gz").write_bytes(gzip.compress(json.dumps(e).encode()))
+    (tmp_path / "10" / "statistics.json.gz").write_bytes(gzip.compress(b'{"statistics": []}'))
+    c = r.Carpeta(tmp_path)
+    assert [e["id"] for e in c.leer("calendario", "2026-12-08", "")[0]["events"]] == [10]
+    doc, recibido = c.leer("estadisticas", "10", "")
+    assert doc == {"statistics": []} and recibido.tzinfo is not None

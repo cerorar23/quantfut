@@ -81,6 +81,32 @@ class Archivo:
         return (json.loads(body), recibido) if status == 200 else None
 
 
+class Carpeta:
+    """Misma lectura que `Archivo`, desde una descarga de `sofascore_scraper` (`events/.../<id>/*.json.gz`).
+
+    Solo partidos terminados. La recepción real es la fecha del archivo: hay que copiarlo conservándola.
+    """
+    hechas, quedan = 0, None
+
+    def __init__(self, raiz: Path):
+        self.dias, self.dirs = {}, {}
+        for f in Path(raiz).rglob("event.json.gz"):
+            e = json.loads(gzip.decompress(f.read_bytes()))
+            if (e.get("status") or {}).get("type") != "finished":
+                continue
+            dia = datetime.fromtimestamp(int(e["startTimestamp"]), UTC).date().isoformat()
+            self.dias.setdefault(dia, []).append(e)
+            self.dirs[str(e["id"])] = f.parent
+
+    def leer(self, kind: str, ref: str, ruta: str):
+        if kind == "calendario":
+            return {"events": self.dias.get(ref, [])}, None
+        f = self.dirs[ref] / "statistics.json.gz"
+        if not f.exists():
+            return None
+        return json.loads(gzip.decompress(f.read_bytes())), datetime.fromtimestamp(f.stat().st_mtime, UTC)
+
+
 def extraer(doc: dict) -> dict:
     """Parejas válidas del periodo completo. Fila ausente o inválida: no sale en el resultado."""
     datos = doc.get("data") or doc
@@ -226,11 +252,13 @@ def main(argv=None):
     p.add_argument("--peticiones", type=int, default=0)
     p.add_argument("--reserva", type=int, default=RESERVA)
     p.add_argument("--aplicar", action="store_true")
+    p.add_argument("--carpeta", help="lee una descarga de sofascore_scraper en vez de pedir a SportsAPIPro")
     a = p.parse_args(argv)
     key = os.environ.get("SPORTSAPIPRO_KEY", "")
-    if a.peticiones and not key:
+    if a.peticiones and not a.carpeta and not key:
         raise SystemExit("sin SPORTSAPIPRO_KEY")
-    archivo = Archivo(Path(settings.artifact_dir) / "sportsapipro_relleno", key, a.peticiones, a.reserva)
+    archivo = (Carpeta(Path(a.carpeta)) if a.carpeta else
+               Archivo(Path(settings.artifact_dir) / "sportsapipro_relleno", key, a.peticiones, a.reserva))
     with conn() as c:
         informe = correr(c, archivo, a.desde, rollback=not a.aplicar)
     print(json.dumps(informe, ensure_ascii=False, default=str, indent=2))
