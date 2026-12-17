@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-17 05:09 UTC · Cartelera NBA con reintento · API `d83f1b9c` (PR #539)
+- **Motivo:** Sentry `1H`: con la caché vacía, un solo día lento de `nba-api` daba 503 en toda la cartelera.
+- **Autorización:** «arregla todo lo de sentry ya de una vez en directo» del titular en el chat. CI en verde.
+- **Pre-vuelo:** la API solo difería de `main` en `api/nba_datos.py`. Ensayo: 326 rutas, ningún módulo con error. El worker no se toca.
+- **Verificado:** `/health`, `/`, cartelera NBA, `/futbol/` y `/reto-escalera/` 200; tres redes; sin errores en el registro; API con 0 diferencias.
+- **Sentry:** cerradas `1H` y las demás abiertas de 14 días (1X, 1N, 1Z, 19, 1B, 21, 1J, 27, 28, 22-26). `22-26` (PoolTimeout, 5-dic) sin causa identificada.
+- **Vuelta atrás:** `cd ~/quantfut && cp -p releases/compose-antes-20261216-230922.yml docker-compose.yml && docker compose up -d --no-deps --no-build --force-recreate api`.
+
 ### 2026-12-17 04:21 UTC · NBA: alerta de salud de la captura en el motor y retiro del cron `espn_directo` (PR #536, `main` `79edfca8`)
 
 - **Autorización:** «Desplegar y retirar» del titular en el chat.
