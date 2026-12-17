@@ -50,6 +50,12 @@ USER_AGENT = "QuantFut-Capture/1.0"
 ZENROWS_URL = "https://api.zenrows.com/v1/"
 ZENROWS_PAUSA_DIRECTO_MIN = 60
 ZENROWS_MAX_DIA = 150
+# Segundo respaldo (17-dic-2026, decisión del titular): FotMob pide Turnstile y ZenRows ya no pasa. Scrape.do sí, solo
+# con proxy premium (10 créditos) y plan de 1.000 al mes compartido con SofaScore: se usa SOLO en «posteriores» (xG).
+SCRAPEDO_URL = "https://api.scrape.do/"
+SCRAPEDO_COSTO = 10
+SCRAPEDO_MAX_DIA = 30
+LIGAS_PRIORITARIAS = ("gb.premier_league", "es.laliga", "it.serie_a", "de.bundesliga", "fr.ligue_1", "eu.ucl")
 # Ventanas de la captura previa, en minutos antes del saque: (nombre, desde, hasta).
 # La alineación oficial suele publicarse ~60 min antes: «final» la toma al abrirse la ventana (~T-75) y «cierre»
 # (~T-45) deja constancia de la confirmada. Solo ~56 % de los partidos la traen oficial a T-45 (19-oct-2026), así que
@@ -68,6 +74,10 @@ ESPERA_RESULTADO = timedelta(hours=2, minutes=30)
 
 class AccesoDenegado(RuntimeError):
     pass
+
+
+class SinCupo(RuntimeError):
+    """Se gastó el tope diario del respaldo de pago: se para sin contarlo como bloqueo."""
 
 
 def ventanas_de(mins_to_kickoff: float) -> list[str]:
@@ -112,14 +122,15 @@ class _EstadoZenRows:
         self._guardar(estado)
         return primero
 
-    def creditos_hoy(self, ahora: datetime) -> int:
+    def creditos_hoy(self, ahora: datetime, campo: str = "creditos") -> int:
         estado = self._leer()
-        return int(estado.get("creditos", 0)) if estado.get("dia") == ahora.date().isoformat() else 0
+        dia = "dia" if campo == "creditos" else f"dia_{campo}"
+        return int(estado.get(campo, 0)) if estado.get(dia) == ahora.date().isoformat() else 0
 
-    def sumar(self, ahora: datetime, creditos: int) -> None:
+    def sumar(self, ahora: datetime, creditos: int, campo: str = "creditos") -> None:
         estado = self._leer()
-        estado["creditos"] = self.creditos_hoy(ahora) + creditos
-        estado["dia"] = ahora.date().isoformat()
+        estado[campo] = self.creditos_hoy(ahora, campo) + creditos
+        estado["dia" if campo == "creditos" else f"dia_{campo}"] = ahora.date().isoformat()
         self._guardar(estado)
 
 
@@ -129,7 +140,45 @@ class Cliente:
         self._ultimo = 0.0
         clave = os.environ.get("ZENROWS_API_KEY", "").strip()
         self._zenrows = clave if clave and os.environ.get("FOTMOB_ZENROWS", "1") != "0" else None
+        self._scrapedo = os.environ.get("SCRAPEDO_API_KEY", "").strip() or None
+        self.respaldo_pago = False      # solo `correr("posteriores")` lo activa
         self._estado = _EstadoZenRows()
+
+    def usara_respaldo_pago(self) -> bool:
+        """Hubo bloqueo en las últimas 24 h y esta pasada puede acabar gastando Scrape.do."""
+        return bool(self.respaldo_pago and self._scrapedo
+                    and self._estado.directo_bloqueado(datetime.now(timezone.utc) - timedelta(hours=24)))
+
+    def _via_proxy(self, url: str) -> dict:
+        if self._zenrows:
+            try:
+                return self._via_zenrows(url)
+            except AccesoDenegado:
+                if not (self.respaldo_pago and self._scrapedo):
+                    raise
+        return self._via_scrapedo(url)
+
+    def _via_scrapedo(self, url: str) -> dict:
+        """Proxy premium de Scrape.do, dos intentos (los fallos no se cobran) y tope diario de créditos."""
+        tope = int(os.environ.get("FOTMOB_SCRAPEDO_MAX_DIA", SCRAPEDO_MAX_DIA))
+        for _ in range(2):
+            ahora = datetime.now(timezone.utc)
+            if self._estado.creditos_hoy(ahora, "scrapedo") + SCRAPEDO_COSTO > tope:
+                raise SinCupo(f"tope diario de Scrape.do ({tope} créditos)")
+            params = {"token": self._scrapedo, "url": url, "super": "true"}
+            req = urllib.request.Request(SCRAPEDO_URL + "?" + urllib.parse.urlencode(params),
+                                         headers={"Accept": "application/json", "User-Agent": USER_AGENT})
+            try:
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    raw = r.read()
+                    self._estado.sumar(ahora, SCRAPEDO_COSTO, "scrapedo")
+                    datos = json.loads(raw)
+            except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError):
+                continue        # la clave va en la URL: nunca se registra la excepción
+            if isinstance(datos, dict) and not datos.get("error"):
+                datos["__raw__"], datos["__via__"] = raw, "scrapedo"
+                return datos
+        raise AccesoDenegado(f"bloqueado y sin respuesta de ZenRows ni de Scrape.do: {url}")
 
     def _via_zenrows(self, url: str) -> dict:
         """La misma petición por ZenRows: proxy básico y, si no llega, premium; nunca más del tope diario de créditos."""
@@ -159,8 +208,9 @@ class Cliente:
 
     def get(self, endpoint: str, params: dict) -> dict:
         url = BASE + endpoint + "?" + "&".join(f"{k}={v}" for k, v in params.items())
-        if self._zenrows and self._estado.directo_bloqueado(datetime.now(timezone.utc)):
-            return self._via_zenrows(url)
+        proxy = self._zenrows or (self.respaldo_pago and self._scrapedo)
+        if proxy and self._estado.directo_bloqueado(datetime.now(timezone.utc)):
+            return self._via_proxy(url)
         error: Exception | None = None
         for intento in range(3):
             espera = self.espera_s - (time.monotonic() - self._ultimo)
@@ -180,10 +230,10 @@ class Cliente:
                 datos["__raw__"] = raw
                 return datos
             except urllib.error.HTTPError as exc:
-                if exc.code in (401, 403) and self._zenrows:
+                if exc.code in (401, 403) and proxy:
                     if self._estado.bloquear_directo(datetime.now(timezone.utc)):
                         self._avisar_bloqueo(exc.code)
-                    return self._via_zenrows(url)
+                    return self._via_proxy(url)
                 if exc.code in (401, 403, 429):
                     raise AccesoDenegado(f"HTTP {exc.code}: {url}") from exc
                 if exc.code < 500:
@@ -212,10 +262,11 @@ def _log(c, accion: str, detalle: dict, denegado: bool = False) -> None:
     c.commit()
 
 
-def en_enfriamiento(c) -> bool:
+def en_enfriamiento(c, accion: str | None = None) -> bool:
     fila = c.execute("""SELECT 1 FROM fotmob_captura_log WHERE denegado
-                        AND corrida_en > now() - make_interval(hours => %s) LIMIT 1""",
-                     (ENFRIAMIENTO_H,)).fetchone()
+                        AND corrida_en > now() - make_interval(hours => %s)
+                        AND (%s::text IS NULL OR accion = %s) LIMIT 1""",
+                     (ENFRIAMIENTO_H, accion, accion)).fetchone()
     return fila is not None
 
 
@@ -358,13 +409,15 @@ def capturar_previos(c, cli: Cliente) -> dict:
 # ---------------------------------------------------------------------------------------------- posteriores
 def capturar_posteriores(c, cli: Cliente, dias_atras: int = 6, maximo: int = MAX_POSTERIORES) -> dict:
     ahora = datetime.now(timezone.utc)
+    pagando = getattr(cli, "usara_respaldo_pago", lambda: False)()
+    margen = timedelta(hours=XG_MIN_HORAS) if pagando else timedelta(minutes=150)
     filas = c.execute(
         """SELECT m.match_id, m.kickoff_utc, f.fotmob_match_id
            FROM matches m JOIN leagues l USING (league_id) JOIN fotmob_referencia f USING (match_id)
            WHERE m.status = 'finished' AND l.active AND m.kickoff_utc BETWEEN %s AND %s
              AND NOT EXISTS (SELECT 1 FROM fotmob_partido p WHERE p.match_id = m.match_id)
-           ORDER BY m.kickoff_utc LIMIT %s""",
-        (ahora - timedelta(days=dias_atras), ahora - timedelta(minutes=150), maximo)).fetchall()
+           ORDER BY array_position(%s::text[], m.league_id::text), m.kickoff_utc LIMIT %s""",
+        (ahora - timedelta(days=dias_atras), ahora - margen, list(LIGAS_PRIORITARIAS), maximo)).fetchall()
     r = {"candidatos": len(filas), "guardados": 0, "descartados": 0}
     for f in filas:
         payload = cli.get("matchDetails", {"matchId": f["fotmob_match_id"]})
@@ -400,9 +453,9 @@ def refrescar_xg(c, cli: Cliente, dias_atras: int = 6, maximo: int = 30) -> dict
              AND EXISTS (SELECT 1 FROM fotmob_partido p WHERE p.match_id = m.match_id)
              AND NOT EXISTS (SELECT 1 FROM fotmob_original o WHERE o.match_id = m.match_id AND o.fase = 'posterior'
                              AND o.capturado_en >= m.kickoff_utc + %s * interval '1 hour')
-           ORDER BY m.kickoff_utc LIMIT %s""",
+           ORDER BY array_position(%s::text[], m.league_id::text), m.kickoff_utc LIMIT %s""",
         (ahora - timedelta(days=dias_atras), ahora - timedelta(hours=XG_MIN_HORAS), XG_MIN_HORAS, XG_MIN_HORAS,
-         maximo)).fetchall()
+         list(LIGAS_PRIORITARIAS), maximo)).fetchall()
     r = {"candidatos": len(filas), "guardados": 0, "descartados": 0}
     for f in filas:
         payload = cli.get("matchDetails", {"matchId": f["fotmob_match_id"]})
@@ -652,12 +705,21 @@ def cerrar_huerfanos(c, cli: Cliente, dias_atras: int = 10) -> dict:
 # ---------------------------------------------------------------------------------------------- CLI
 def correr(c, accion: str, cli: Cliente | None = None, **opciones) -> dict:
     cli = cli or Cliente()
-    if en_enfriamiento(c) and accion != "completar":
+    pago = accion == "posteriores" and bool(getattr(cli, "_scrapedo", None))
+    if isinstance(cli, Cliente):
+        cli.respaldo_pago = pago
+    # Con respaldo de pago, los bloqueos de las otras capturas no frenan a «posteriores».
+    frio = en_enfriamiento(c, accion) if pago else en_enfriamiento(c)
+    if frio and accion != "completar":
         return {"omitido": f"enfriamiento de {ENFRIAMIENTO_H} h tras una denegación de FotMob"}
     funciones = {"referencias": actualizar_referencias, "previos": capturar_previos,
                  "posteriores": capturar_posteriores, "completar": completar, "resultados": cerrar_huerfanos}
     try:
         res = funciones[accion](c, cli, **opciones)
+    except SinCupo as exc:
+        c.rollback()
+        _log(c, accion, {"tope_diario": str(exc)})
+        return {"tope_diario": str(exc)}
     except AccesoDenegado as exc:
         c.rollback()
         _log(c, accion, {"error": str(exc)}, denegado=True)

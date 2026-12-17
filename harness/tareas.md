@@ -3418,3 +3418,8 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] Paso NBA propio con tope de 30 créditos (`apps/nba/ops/sofascore_scraper/`), con pruebas.
 - [x] Instalado y verificado el 17-dic (ver DEPLOYS.md).
 - [ ] Comprobar que la pasada de las 17:30 UTC del 17-dic baja las alineaciones que faltaban (16 de 30).
+
+## FotMob bloqueado (17-dic-2026)
+
+- [x] Respaldo Scrape.do en `posteriores` (`fotmob_captura.py`).
+- [ ] Decidir cómo cubrir el resto (plan de pago de Scrape.do u otra vía) y las bajas/once previos.
