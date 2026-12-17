@@ -5,13 +5,14 @@ SofaScore rechaza las peticiones directas y los proxies de pago tienen poco cupo
 partido terminado en los últimos `DIAS` días sin alineaciones, `/event` y `/lineups`. Es lo único que lee
 `nba.v2.fuentes.sofascore_arbol`.
 """
-from datetime import datetime, timedelta, UTC
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+UTC = timezone.utc                # el VPS usa Python 3.10, sin datetime.UTC
 TORNEO, TEMPORADA = 132, 100772   # 2026-27
 DIAS = 4                          # la misma ventana que el cargador
 SOLO_ALINEACIONES = {"basketball": {"disable": ["statistics", "team_streaks", "pregame_form", "h2h", "incidents"]}}
@@ -19,9 +20,13 @@ SOLO_ALINEACIONES = {"basketball": {"disable": ["statistics", "team_streaks", "p
 
 def ejecutar(pedir, guardar, bajar, tiene_alineaciones, ahora: datetime) -> dict:
     """pedir("last"|"next") -> respuesta; guardar(tipo, pagina); bajar([ids])."""
-    recientes, paginas = [], 0
+    recientes, paginas, fallos = [], 0, []
     for tipo in ("last", "next"):
-        datos = pedir(tipo)
+        try:
+            datos = pedir(tipo)
+        except Exception as e:          # sin cupo o rechazo: la otra página todavía puede servir
+            fallos.append(f"{tipo}: {type(e).__name__}")
+            continue
         eventos = (datos or {}).get("events") or []
         if not eventos:
             continue
@@ -33,7 +38,8 @@ def ejecutar(pedir, guardar, bajar, tiene_alineaciones, ahora: datetime) -> dict
     pendientes = [i for i in recientes if not tiene_alineaciones(i)]
     if pendientes:
         bajar(pendientes)
-    return {"paginas": paginas, "partidos": len(pendientes)}
+    resumen = {"paginas": paginas, "partidos": len(pendientes)}
+    return {**resumen, "fallos": fallos} if fallos else resumen
 
 
 def main() -> int:
@@ -64,7 +70,7 @@ def main() -> int:
 
     resumen = ejecutar(pedir, guardar, bajar, tiene, datetime.now(UTC))
     print(json.dumps({"nba_reciente": resumen}), flush=True)
-    return codigo[0]
+    return codigo[0] or (1 if resumen.get("fallos") else 0)
 
 
 if __name__ == "__main__":

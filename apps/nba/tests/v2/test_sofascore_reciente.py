@@ -48,3 +48,16 @@ def test_el_cron_reparte_como_mucho_el_tope_al_paso_nba(monkeypatch):
 
     _, sin_tope = cron.phase_environment(Path("."), cupo, tennis=False)
     assert sin_tope["zenrows"]["available"] == 44
+
+
+def test_una_pagina_que_falla_no_impide_bajar_lo_de_la_otra():
+    def pedir(tipo):
+        if tipo == "next":
+            raise RuntimeError("sin cupo")
+        return {"events": [evento(3, 1)]}
+
+    bajadas = []
+    resumen = paso.ejecutar(pedir, lambda *a: None, bajadas.extend, lambda i: False, AHORA)
+
+    assert bajadas == [3]
+    assert resumen == {"paginas": 1, "partidos": 1, "fallos": ["next: RuntimeError"]}
