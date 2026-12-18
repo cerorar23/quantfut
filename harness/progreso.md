@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-17 · Relleno de xG y tarjetas desde SportsAPIPro, preparado y sin aplicar
+
+- `ingest/sportsapipro_relleno.py`: ensayo por defecto, solo parejas en NULL, exige mismo marcador además de liga, nombres y ±36 h; una tarjeta que SofaScore omite queda NULL, no 0.
+- Carpeta de archivo propia para no consumir el tope de `sportsapipro_alineaciones`; la reserva sobre la cuota del proveedor (100/día compartida) protege onces y cuotas.
+- Ensayo en el VPS (sin escribir): 220 pendientes desde el 4-dic, 6 peticiones dieron 27 emparejados y 5 con datos (xG y amarillas). Falta el visto bueno del titular para aplicar.
+
 ## 2026-12-16 · NBA: la salud de la captura se avisa aparte del motor
 
 ESPN respondió 403 del 2 al 16-dic sin aviso: las alertas salían del resumen del motor, y sin hora de salto no había partido que omitir.
