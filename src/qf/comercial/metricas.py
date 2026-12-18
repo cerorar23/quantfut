@@ -36,12 +36,14 @@ def suscripciones() -> dict:
 
 
 def ingresos_30d() -> list[dict]:
-    """Solo lo cobrado por procesador: una concesión manual no es un ingreso."""
+    """Solo lo cobrado por procesador: una concesión manual o una compra de prueba de la tienda no es un ingreso."""
     return query(
         """SELECT currency, sum(price_cents) AS cents, count(*) AS n
            FROM subscriptions
            WHERE source = 'payment' AND revoked_at IS NULL
              AND created_at > now() - interval '30 days'
+             AND NOT EXISTS (SELECT 1 FROM store_transactions t WHERE t.subscription_id = subscriptions.subscription_id
+                             AND t.environment = 'sandbox')
            GROUP BY currency ORDER BY currency""")
 
 

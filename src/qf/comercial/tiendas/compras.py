@@ -54,6 +54,8 @@ def aplicar(cobro: Cobro, account_id: int | None) -> dict:
         if cobro.period_end <= start:
             return {"estado": "sin_acceso", "ends_at": None, "account_id": owner}
         price_cents = round(cobro.price_micros / 10_000) if cobro.price_micros is not None else 0
+        if cobro.environment != "production":
+            price_cents = 0  # compra de prueba: da acceso, pero no es un ingreso
         sub = suscripciones.grant_store(c, owner, plan_code, start, cobro.period_end,
                                         price_cents=price_cents, currency=cobro.currency or "USD",
                                         note=f"{cobro.store}:{cobro.order_id}")

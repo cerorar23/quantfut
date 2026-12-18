@@ -166,3 +166,26 @@ def test_producto_desconocido():
     with pytest.raises(TiendaError) as e:
         compras.aplicar(_cobro(acc, base_plan_id="plus-99m"), acc["account_id"])
     assert e.value.code == "producto_desconocido"
+
+
+def test_compra_de_prueba_no_cuenta_como_ingreso():
+    from qf.comercial import metricas
+    acc = _cuenta()
+    prod, prueba = _cobro(acc, environment="production"), _cobro(acc, environment="sandbox")
+    compras.aplicar(prod, acc["account_id"])
+    compras.aplicar(prueba, acc["account_id"])
+    precios = db.query("SELECT s.price_cents, t.environment FROM subscriptions s "
+                       "JOIN store_transactions t USING (subscription_id) WHERE s.account_id = %s",
+                       (acc["account_id"],))
+    assert {r["environment"]: r["price_cents"] for r in precios}["sandbox"] == 0
+    # Las filas de prueba ya guardadas con importe real (antes del arreglo) tampoco suman.
+    with db.conn() as c:
+        c.execute("INSERT INTO subscriptions (account_id, plan_code, starts_at, ends_at, source, price_cents, currency, note, created_by) "
+                  "SELECT %s, 'plus_1m', now(), now() + interval '5 min', 'payment', 42900, 'MXN', 'google_play:viejo', 'tienda'",
+                  (acc["account_id"],))
+        sid = c.execute("SELECT max(subscription_id) AS s FROM subscriptions WHERE account_id = %s", (acc["account_id"],)).fetchone()["s"]
+        c.execute("""INSERT INTO store_transactions (store, order_id, original_id, account_id, plan_code, product_id,
+                         period_start, period_end, environment, subscription_id, verified_payload)
+                     VALUES ('google_play', %s, %s, %s, 'plus_1m', 'quantfut_plus', now(), now() + interval '5 min',
+                             'sandbox', %s, '{}')""", (f"GPA.{uuid.uuid4().hex}", f"tok-{uuid.uuid4().hex}", acc["account_id"], sid))
+    assert "MXN" not in {r["currency"] for r in metricas.ingresos_30d()}
