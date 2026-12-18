@@ -331,11 +331,12 @@ def test_reembolso_exitoso_revoca_el_periodo_y_pendiente_no(pool):
     pay = "pay_" + uuid.uuid4().hex[:8]
     whop.handle_event(*_evento("payment.succeeded", _pago(plan_id, acc["account_id"], pay)))
     assert suscripciones.active_subscription(acc["account_id"])
-    pending = whop.handle_event(*_evento("refund.created", {"id": "rf_1", "payment_id": pay, "status": "pending"}))
+    rf = "rf_" + uuid.uuid4().hex[:8]
+    pending = whop.handle_event(*_evento("refund.created", {"id": rf, "payment_id": pay, "status": "pending"}))
     assert pending["estado"] == "ignorado" and suscripciones.active_subscription(acc["account_id"])
-    done = whop.handle_event(*_evento("refund.updated", {"id": "rf_1", "payment_id": pay, "status": "succeeded"}))
+    done = whop.handle_event(*_evento("refund.updated", {"id": rf, "payment_id": pay, "status": "succeeded"}))
     assert done["estado"] == "revocado" and suscripciones.active_subscription(acc["account_id"]) is None
-    again = whop.handle_event(*_evento("refund.updated", {"id": "rf_1", "payment_id": pay, "status": "succeeded"}))
+    again = whop.handle_event(*_evento("refund.updated", {"id": rf, "payment_id": pay, "status": "succeeded"}))
     assert again["estado"] == "ya_revocado"
 
 
@@ -391,3 +392,246 @@ def test_reembolso_acepta_el_pago_anidado_de_la_version_actual():
     c = _C()
     whop.apply_refund(c, {"id": "rf_x", "status": "succeeded", "payment": {"id": "pay_anidado"}})
     assert c.params == ("pay_anidado",)
+
+
+# --- Auditoría de pagos (17-dic-2026): reembolsos parciales, contracargos, cancelación y conciliación ----
+
+def _concede(plan_id, acc, *, modo_pago="live", membership_id=None, total="19.90"):
+    pay = "pay_" + uuid.uuid4().hex[:8]
+    mem = membership_id or "mem_" + uuid.uuid4().hex[:8]
+    whop.handle_event(*_evento("payment.succeeded", _pago(
+        plan_id, acc["account_id"], pay, membership_id=mem, total={"amount": total, "currency": "usd"})))
+    return pay, mem
+
+
+@pytest.fixture
+def avisos(monkeypatch):
+    out = []
+    monkeypatch.setattr(whop, "_alert", lambda t: out.append(t))
+    return out
+
+
+@pytest.fixture
+def cancelaciones(monkeypatch):
+    out = []
+    monkeypatch.setattr(whop, "_cancelar_membresia", lambda modo, mem, motivo, **kw: out.append((modo, mem)))
+    return out
+
+
+@pg
+def test_reembolso_parcial_no_revoca_y_avisa_una_sola_vez(pool, avisos, cancelaciones):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, _ = _concede(plan_id, acc)
+    ev = {"id": "rf_" + uuid.uuid4().hex[:8], "payment": {"id": pay}, "status": "succeeded", "amount": 5.0}
+    assert whop.handle_event(*_evento("refund.created", ev))["estado"] == "parcial"
+    assert whop.handle_event(*_evento("refund.updated", ev))["estado"] == "parcial"
+    assert suscripciones.active_subscription(acc["account_id"]) and cancelaciones == []
+    assert len(avisos) == 1
+
+
+@pg
+def test_reembolsos_parciales_que_suman_el_total_revocan(pool, avisos, cancelaciones):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, mem = _concede(plan_id, acc)
+    whop.handle_event(*_evento("refund.created", {"id": "rf_" + uuid.uuid4().hex[:8], "payment": {"id": pay}, "status": "succeeded", "amount": 10.0}))
+    out = whop.handle_event(*_evento("refund.created", {"id": "rf_" + uuid.uuid4().hex[:8], "payment": {"id": pay}, "status": "succeeded", "amount": 9.9}))
+    assert out["estado"] == "revocado" and suscripciones.active_subscription(acc["account_id"]) is None
+    assert cancelaciones == [("live", mem)]
+
+
+@pg
+def test_reembolso_total_revoca_y_cancela_la_membresia_para_que_no_renueve(pool, avisos, cancelaciones):
+    acc, plan_id = _cuenta(), _plan()
+    pay, mem = _concede(plan_id, acc)
+    ev = {"id": "rf_" + uuid.uuid4().hex[:8], "payment": {"id": pay}, "status": "succeeded", "amount": 19.9}
+    assert whop.handle_event(*_evento("refund.created", ev))["estado"] == "revocado"
+    whop.handle_event(*_evento("refund.updated", ev))      # el segundo aviso no cancela otra vez
+    assert cancelaciones == [("live", mem)]
+
+
+@pg
+def test_reembolso_sin_importe_cuenta_como_total(pool, avisos, cancelaciones):
+    acc, plan_id = _cuenta(), _plan()
+    pay, _ = _concede(plan_id, acc)
+    out = whop.handle_event(*_evento("refund.created", {"id": "rf_" + uuid.uuid4().hex[:8], "payment_id": pay, "status": "succeeded"}))
+    assert out["estado"] == "revocado"
+
+
+@pg
+def test_webhook_de_pruebas_no_toca_pagos_de_produccion(pool, avisos, cancelaciones):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, _ = _concede(plan_id, acc)
+    out = whop.handle_event(*_evento("refund.created", {"id": "rf_" + uuid.uuid4().hex[:8], "payment": {"id": pay}, "status": "succeeded", "amount": 19.9}), "sandbox")
+    assert out["estado"] == "otro_modo" and suscripciones.active_subscription(acc["account_id"]) and cancelaciones == []
+
+
+@pg
+@pytest.mark.parametrize("estado", ["needs_response", "under_review", "lost"])
+def test_contracargo_formal_revoca_y_cancela(pool, avisos, cancelaciones, estado):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, mem = _concede(plan_id, acc)
+    disputa = "dspt_" + uuid.uuid4().hex[:8]
+    out = whop.handle_event(*_evento("dispute.created", {"id": disputa, "status": estado, "payment": {"id": pay}}))
+    assert out["estado"] == "revocado" and suscripciones.active_subscription(acc["account_id"]) is None
+    assert cancelaciones == [("live", mem)] and len(avisos) == 1
+    whop.handle_event(*_evento("dispute.updated", {"id": disputa, "status": estado, "payment": {"id": pay}}))
+    assert len(cancelaciones) == 1 and len(avisos) == 1
+
+
+@pg
+def test_contracargo_ganado_no_restaura_solo_pero_avisa(pool, avisos, cancelaciones):
+    acc, plan_id = _cuenta(), _plan()
+    pay, _ = _concede(plan_id, acc)
+    disputa = "dspt_" + uuid.uuid4().hex[:8]
+    whop.handle_event(*_evento("dispute.created", {"id": disputa, "status": "needs_response", "payment": {"id": pay}}))
+    avisos.clear()
+    out = whop.handle_event(*_evento("dispute.updated", {"id": disputa, "status": "won", "payment": {"id": pay}}))
+    assert out["estado"] == "ganado" and len(avisos) == 1 and "restaur" in avisos[0].lower()
+
+
+@pg
+def test_aviso_temprano_de_contracargo_solo_avisa(pool, avisos, cancelaciones):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, _ = _concede(plan_id, acc)
+    out = whop.handle_event(*_evento("dispute_alert.created", {"id": "dspa_" + uuid.uuid4().hex[:8], "payment_id": pay}))
+    assert out["estado"] == "alerta" and suscripciones.active_subscription(acc["account_id"])
+    out = whop.handle_event(*_evento("dispute.created", {"id": "dspt_" + uuid.uuid4().hex[:8], "status": "warning_needs_response", "payment": {"id": pay}}))
+    assert out["estado"] == "ignorado" and cancelaciones == []
+
+
+class _Http2:
+    """Cliente falso de Whop para la conciliación: páginas de pagos por GET."""
+    def __init__(self, pagos, status=200):
+        self.pagos, self.status, self.calls = pagos, status, []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls.append((url, params))
+        outer = self
+
+        class R:
+            status_code = outer.status
+            text = "no autorizado"
+            def raise_for_status(_):
+                if outer.status >= 400:
+                    raise RuntimeError(outer.status)
+            def json(_):
+                return {"data": outer.pagos, "page_info": {"has_next_page": False, "end_cursor": None}}
+        return R()
+
+    def patch(self, url, json=None, headers=None, timeout=None):
+        self.calls.append(("PATCH", url, json))
+
+        class R:
+            status_code = 200
+            def raise_for_status(_): pass
+            def json(_): return {}
+        return R()
+
+
+def _api_pago(plan_id, account_id, pay, mem, *, total=19.9, reembolsado=0.0, substatus="succeeded", metadata=True):
+    return {"id": pay, "status": "paid", "substatus": substatus, "total": total, "currency": "usd",
+            "refunded_amount": reembolsado, "paid_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(), "billing_reason": "subscription_create",
+            "plan": {"id": plan_id}, "membership": {"id": mem},
+            "metadata": {"qf_account_id": str(account_id)} if metadata else None,
+            "checkout_configuration_id": None}
+
+
+@pytest.fixture
+def conciliar(monkeypatch):
+    from qf.comercial import whop_conciliar
+    monkeypatch.setenv("WHOP_API_KEY", "clave")
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", SECRET)
+    return whop_conciliar
+
+
+@pg
+def test_conciliacion_concede_el_pago_que_el_webhook_no_entrego(pool, conciliar, avisos):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay = "pay_" + uuid.uuid4().hex[:8]
+    http = _Http2([_api_pago(plan_id, acc["account_id"], pay, "mem_" + uuid.uuid4().hex[:8])])
+    out = conciliar.conciliar("live", client=http)
+    assert out["concedidos"] == 1 and suscripciones.active_subscription(acc["account_id"])
+    assert any("webhook" in a.lower() for a in avisos)          # se avisa: el webhook falló
+    assert conciliar.conciliar("live", client=http)["concedidos"] == 0   # idempotente
+
+
+@pg
+def test_conciliacion_no_concede_pagos_ya_reembolsados_ni_con_otro_modo(pool, conciliar, avisos):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    http = _Http2([_api_pago(plan_id, acc["account_id"], "pay_" + uuid.uuid4().hex[:8], "mem_x",
+                             reembolsado=19.9, substatus="refunded")])
+    assert conciliar.conciliar("live", client=http)["concedidos"] == 0
+    assert suscripciones.active_subscription(acc["account_id"]) is None
+
+
+@pg
+def test_conciliacion_revoca_el_reembolso_total_que_no_llego(pool, conciliar, avisos, cancelaciones):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, mem = _concede(plan_id, acc)
+    http = _Http2([_api_pago(plan_id, acc["account_id"], pay, mem, reembolsado=19.9, substatus="refunded")])
+    out = conciliar.conciliar("live", client=http)
+    assert out["revocados"] == 1 and suscripciones.active_subscription(acc["account_id"]) is None
+    assert cancelaciones == [("live", mem)]
+    assert conciliar.conciliar("live", client=http)["revocados"] == 0
+
+
+@pg
+def test_conciliacion_deja_pasar_el_reembolso_parcial_sin_revocar(pool, conciliar, avisos, cancelaciones):
+    from qf.comercial import suscripciones
+    acc, plan_id = _cuenta(), _plan()
+    pay, mem = _concede(plan_id, acc)
+    http = _Http2([_api_pago(plan_id, acc["account_id"], pay, mem, reembolsado=5.0)])
+    assert conciliar.conciliar("live", client=http)["revocados"] == 0
+    assert suscripciones.active_subscription(acc["account_id"]) and cancelaciones == []
+
+
+@pg
+def test_conciliacion_avisa_una_vez_de_pagos_sin_cuenta(pool, conciliar, avisos):
+    _, plan_id = _cuenta(), _plan()
+    pay = "pay_" + uuid.uuid4().hex[:8]
+    http = _Http2([_api_pago(plan_id, 0, pay, "mem_z", metadata=False)])
+    assert conciliar.conciliar("live", client=http)["pendientes"] == 1
+    assert conciliar.conciliar("live", client=http)["pendientes"] == 1
+    assert len(avisos) == 1
+
+
+@pg
+def test_conciliacion_sin_permiso_avisa_una_vez_al_dia(pool, conciliar, avisos):
+    from qf import db
+    with db.conn() as c:     # el aviso es una vez al día: una ejecución anterior de la prueba lo habría gastado
+        c.execute("DELETE FROM whop_ajustes WHERE clave LIKE 'sinpermiso:%'")
+    http = _Http2([], status=400)
+    assert conciliar.conciliar("live", client=http)["estado"] == "sin_permiso"
+    assert conciliar.conciliar("live", client=http)["estado"] == "sin_permiso"
+    assert len(avisos) == 1
+
+
+def test_cancelar_membresia_pide_cancelar_al_final_del_periodo(monkeypatch):
+    monkeypatch.setenv("WHOP_API_KEY", "clave")
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", SECRET)
+    http = _Http2([])
+    whop._cancelar_membresia("live", "mem_abc", "reembolso", client=http)
+    metodo, url, body = http.calls[0]
+    assert metodo == "PATCH" and url.endswith("/memberships/mem_abc") and body == {"cancel_at_period_end": True}
+
+
+def test_cancelar_membresia_que_falla_avisa_en_vez_de_callar(monkeypatch):
+    monkeypatch.setenv("WHOP_API_KEY", "clave")
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", SECRET)
+    avisos = []
+    monkeypatch.setattr(whop, "_alert", lambda t: avisos.append(t))
+
+    class Roto:
+        def patch(self, *a, **k):
+            raise RuntimeError("403")
+    whop._cancelar_membresia("live", "mem_abc", "reembolso", client=Roto())
+    assert len(avisos) == 1 and "mem_abc" in avisos[0]

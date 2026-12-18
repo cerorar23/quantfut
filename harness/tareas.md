@@ -3423,3 +3423,12 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 
 - [x] Respaldo Scrape.do en `posteriores` (`fotmob_captura.py`).
 - [ ] Decidir cómo cubrir el resto (plan de pago de Scrape.do u otra vía) y las bajas/once previos.
+
+## Auditoría de pagos de Whop y Google Play (17-dic-2026)
+
+- [x] Conciliación con Whop cada 30 min (`comercial/whop_conciliar.py`, db/122, cron del worker).
+- [x] Reembolso parcial: no revoca, avisa una vez; los parciales de un pago se suman hasta el total.
+- [x] Reembolso total y contracargo formal: revocan y piden cancelar la membresía al final del periodo.
+- [x] Compras de prueba de Google Play fuera de los ingresos (nuevas con 0; las viejas se excluyen en `ingresos_30d`).
+- [ ] Titular: permisos `payment:basic:read` y `member:manage` en la clave de Whop de producción; eventos `dispute.created`, `dispute.updated`, `dispute_alert.created` en los webhooks; compra real de prueba (19,90) y su reembolso.
+- [ ] Desplegar (API y worker) tras fusionar; aplicar db/122 antes.

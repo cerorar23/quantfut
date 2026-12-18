@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-17 · Auditoría de pagos de Whop y Google Play (`pagos/auditoria-whop`)
+
+- **Qué se vio:** el «pago» que llegó era una renovación del sandbox (cuenta de prueba); en la base no hay ningún cobro real. Whop live no se ha ejercitado desde que la clave se movió a `/control/pasarelas` (17-nov) y esa clave no puede leer pagos ni webhooks.
+- **Conciliación (`comercial/whop_conciliar.py`, cron cada 30 min en el worker):** el acceso solo salía del webhook, y un pago sin cuenta o con plan desconocido devolvía 200 (Whop no reintenta) con solo una alerta. Ahora se lee `GET /payments` y se aplica con la misma función idempotente. Necesita `payment:basic:read` en la clave de Whop; sin él avisa una vez al día en vez de fallar callada.
+- **Reembolsos:** se suman por pago (`whop_ajustes`, db/122). Total → revoca y pide `PATCH /memberships/{id} cancel_at_period_end` (no el corte inmediato: `membership.deactivated` revocaría también periodos ya pagados y legítimos). Parcial → no quita el acceso y avisa una vez; la decisión es del titular.
+- **Contracargos:** `dispute.created/updated` formales (`needs_response`, `under_review`, `lost`) revocan y cancelan; `won` solo avisa, porque las suscripciones solo se revocan (db/043) y restaurar es una concesión manual. `warning_*` y `dispute_alert.created` solo avisan. El webhook de pruebas ya no toca pagos de producción ni al revés.
+- **Ingresos:** las compras de prueba de Google Play se guardaban con el importe real (42 filas, 16.688 MXN) y el panel las sumaba. Las nuevas se guardan con 0 y `ingresos_30d` excluye cualquier concesión con `store_transactions.environment='sandbox'` (las filas viejas no se pueden corregir: db/043).
+- **Pendiente del titular, sin código:** (1) dar `payment:basic:read` (y `member:manage` para cancelar) a la clave de producción de Whop; (2) añadir `dispute.created`, `dispute.updated` y `dispute_alert.created` a los webhooks de producción y sandbox; (3) una compra real de 19,90 y su reembolso para probar el flujo live; (4) la clave `WHOP_API_KEY` del `.env` del VPS está muerta (401), solo vale la del panel.
+- **No verificado:** la cancelación contra el sandbox real de Whop y los nombres exactos de `substatus` de disputa (el código busca la palabra `dispute`). Sin desplegar.
 ## 2026-12-17 · Relleno de xG y tarjetas desde SportsAPIPro, preparado y sin aplicar
 
 - `ingest/sportsapipro_relleno.py`: ensayo por defecto, solo parejas en NULL, exige mismo marcador además de liga, nombres y ±36 h; una tarjeta que SofaScore omite queda NULL, no 0.

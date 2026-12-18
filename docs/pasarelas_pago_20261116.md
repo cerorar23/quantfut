@@ -56,3 +56,10 @@ sandbox: Apple Pay, Google Pay y payouts.
 
 No se probó contra el sandbox real de Whop (hacen falta las claves del titular): lo automático son pruebas con base
 real que simulan sus webhooks. La primera compra de prueba real es el ensayo que falta.
+
+## Conciliación, reembolsos y contracargos (17-dic-2026)
+
+- **Conciliación:** `python -m qf.comercial.whop_conciliar [--dias 7]` (cron del worker cada 30 min) lee `GET /payments` y aplica lo que la base no conoce con la misma función que el webhook. Si concede algo, avisa: significa que el webhook falló. **Requiere `payment:basic:read`** en la clave; sin él avisa una vez al día.
+- **Reembolsos:** total → se revoca el periodo y se cancela la membresía al final del periodo (`PATCH /memberships/{id}`, requiere `member:manage`); parcial → solo aviso, el acceso sigue. Reembolsar un pago en Whop **no** cancela la membresía por sí solo: por eso se cancela desde el servidor.
+- **Contracargos:** suscribe `dispute.created`, `dispute.updated` y `dispute_alert.created` en los dos webhooks. Un contracargo formal retira el acceso; uno ganado avisa (restaurar es una concesión manual desde `/control`).
+- **Tabla `whop_ajustes` (db/122):** reembolsos ya sumados y avisos ya enviados; sirve para que un reenvío del webhook no repita nada.
