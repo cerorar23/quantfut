@@ -10,6 +10,11 @@
 - **Ingresos:** las compras de prueba de Google Play se guardaban con el importe real (42 filas, 16.688 MXN) y el panel las sumaba. Las nuevas se guardan con 0 y `ingresos_30d` excluye cualquier concesión con `store_transactions.environment='sandbox'` (las filas viejas no se pueden corregir: db/043).
 - **Pendiente del titular, sin código:** (1) dar `payment:basic:read` (y `member:manage` para cancelar) a la clave de producción de Whop; (2) añadir `dispute.created`, `dispute.updated` y `dispute_alert.created` a los webhooks de producción y sandbox; (3) una compra real de 19,90 y su reembolso para probar el flujo live; (4) la clave `WHOP_API_KEY` del `.env` del VPS está muerta (401), solo vale la del panel.
 - **No verificado:** la cancelación contra el sandbox real de Whop y los nombres exactos de `substatus` de disputa (el código busca la palabra `dispute`). Sin desplegar.
+## 2026-12-17 · Relleno de xG y tarjetas desde SportsAPIPro, preparado y sin aplicar
+
+- `ingest/sportsapipro_relleno.py`: ensayo por defecto, solo parejas en NULL, exige mismo marcador además de liga, nombres y ±36 h; una tarjeta que SofaScore omite queda NULL, no 0.
+- Carpeta de archivo propia para no consumir el tope de `sportsapipro_alineaciones`; la reserva sobre la cuota del proveedor (100/día compartida) protege onces y cuotas.
+- Ensayo en el VPS (sin escribir): 220 pendientes desde el 4-dic, 6 peticiones dieron 27 emparejados y 5 con datos (xG y amarillas). Falta el visto bueno del titular para aplicar.
 
 ## 2026-12-16 · NBA: la salud de la captura se avisa aparte del motor
 
