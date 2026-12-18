@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-18 04:04 UTC · Pagos: conciliación con Whop, reembolsos, contracargos e ingresos de prueba · API y worker `1070f74b` (PR #552)
+- **Autorización:** «Fusionar y desplegar» del titular en el chat, tras la auditoría de pagos del 17-dic.
+- **Base de datos:** `db/122_whop_ajustes.sql` aplicado antes (aditivo: tabla `whop_ajustes`, `lock_timeout 5s`). Vuelta atrás: `DROP TABLE whop_ajustes` (solo guarda avisos y reembolsos ya sumados).
+- **Qué lleva:** `comercial/whop.py` (reembolsos sumados, contracargos, cancelación de membresía), `comercial/whop_conciliar.py` (nuevo), `metricas.py` y `tiendas/compras.py`. Entra también `ingest/sportsapipro_relleno.py` (PR #551, en ensayo por defecto; no tiene cron).
+- **Cron:** la línea `*/30 … whop_conciliar` se añadió a `~/quantfut/scripts/crontab` del host (montado en el worker; ese archivo es de noviembre y no lleva las líneas de parley v2 de `main`, a propósito: no se sustituyó). Copia previa: `scripts/crontab.antes-whop-conciliar-20261217`.
+- **Método:** `scripts/deploy.sh construir api|worker`, `ensayo` (`modulos con error: ninguno`, `rutas: 326`) y `desplegar`. Pre-vuelo: API y worker solo diferían de `main` en estos archivos y en `sportsapipro_relleno.py`. Sin tareas largas en el worker al recrearlo.
+- **Verificado:** salud y web 200; `quantfut-api:1070f74b` y `quantfut-worker:1070f74b`; el worker tiene la línea de cron y el módulo. Conciliación a mano: sandbox `ok` (los 5 pagos ya conocidos, 0 pendientes) y live `sin_permiso`, con un solo aviso por Telegram.
+- **Pendiente del titular:** permisos `payment:basic:read` y `member:manage` en la clave de Whop de producción; eventos `dispute.created`, `dispute.updated` y `dispute_alert.created` en los webhooks; una compra real de prueba (19,90) y su reembolso. Sin eso la conciliación de producción no lee pagos. No verificado: `PATCH /memberships` contra Whop.
+- **Vuelta atrás:** API `releases/compose-antes-20261217-220123.yml`, worker `releases/compose-antes-20261217-220249.yml` (imagen `f77f852e`); quitar la línea de cron con la copia de arriba.
+
 ### 2026-12-17 19:50 UTC · Lectores de PropLine aceptan xz · API y worker `f77f852e` (PR #549) y lectores sueltos
 - **Autorización:** «Sí, despliega» del titular en el chat. No se ha recomprimido ningún archivo.
 - **API y worker:** `scripts/deploy.sh`; 0 diferencias con `main`, web 200. Vuelta atrás: `releases/compose-antes-20261217-135019.yml` (API) y `-135049.yml` (worker).
