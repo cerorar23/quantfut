@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:15 UTC · SofaScore: descarga desde el PC del titular y subida al VPS (sin cambiar código en el VPS)
+- **Autorización:** «Descargar desde el PC» y «Sí, cada 6 h» del titular en el chat.
+- **Motivo:** SofaScore responde `403 challenge` a la IP del VPS con los mismos perfiles que acepta desde el PC.
+- **Qué hace:** `scripts/sofascore_desde_pc.py` toma del VPS los torneos seguidos y los partidos ATP/WTA, baja en el PC lo que falta (solo peticiones directas, sin créditos), sube las carpetas de partidos y los calendarios al árbol `~/sofascore-scraper/data/v3` y reindexa.
+- **Dónde corre:** tarea «QuantFut SofaScore desde PC» (05, 11, 17 y 23 h del PC, oculta) sobre la copia `Documents\SOFASCORE\sofascore_desde_pc.py`; registro en `Documents\SOFASCORE\.runtime\logs\desde_pc.log`. Tras cambiar el script, volver a copiarlo ahí.
+- **Límite:** el cargador diario de fútbol del VPS solo mira los últimos 4 días; lo anterior queda como archivo hasta cargarlo con `--since`.
+- **Vuelta atrás:** `Unregister-ScheduledTask -TaskName 'QuantFut SofaScore desde PC'`. Los archivos subidos son los mismos que descargaría el scraper del VPS.
+
 ### 2026-12-24 22:02 UTC · NBA: tasa por minuto cuando falta un anotador (`props-2.3`) · SOLO motor NBA `29827fed` (PR #572)
 - **Autorización:** «fusiona y despliega el PR 572 cuando el CI esté verde» del titular en el chat; aprobó además en el chat la orden exacta de fusión y la de activación. CI del PR 12 de 12.
 - **Imagen:** `nba-motor:29827fed` = `8f35860d` + `motor.py`, `motor_jugadores.py`, `parametros.py`, `plantilla_pit.py`, `props.py` y `parametros/props.json` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/motor-572/`. El colector no cambia (`471fba89`).
