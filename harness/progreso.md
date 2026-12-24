@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · Aviso de disco del VPS por Telegram (`ops/aviso-disco`)
+
+- **Por qué:** el recolector de PropLine se detiene con menos de 5 GiB libres y estuvo parado del 18 al 24-dic. El chequeo diario sí marcó «última captura hace 145 horas», pero nada señalaba al disco ni avisaba antes de llegar al límite.
+- **Decisión:** `scripts/vigilar_disco.py` corre en el host por cron, sin Docker ni dependencias, para avisar aunque fallen los contenedores. Umbrales: 15 GiB (aviso, recuerda cada 24 h) y 8 GiB (urgente, cada 6 h). A ≈ 0,5 GB/día de PropLine, el primero da unas tres semanas de margen.
+- **Fallos:** si Telegram no responde no se guarda el estado y la hora siguiente reintenta; el registro solo anota el tipo de error porque la URL lleva el token.
+
 ## 2026-12-17 · Auditoría de pagos de Whop y Google Play (`pagos/auditoria-whop`)
 
 - **Qué se vio:** el «pago» que llegó era una renovación del sandbox (cuenta de prueba); en la base no hay ningún cobro real. Whop live no se ha ejercitado desde que la clave se movió a `/control/pasarelas` (17-nov) y esa clave no puede leer pagos ni webhooks.
