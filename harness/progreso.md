@@ -1,6 +1,14 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · El entrenamiento NBA recupera los partidos sin caja de equipo (`fix/nba-entrenamiento-cajas-jugador`)
+
+- **Por qué:** sin caja oficial de equipo el partido se descartaba. De 2026-27 solo entraban 255 partidos; del 10 al 23-dic, 66 de 111.
+- **Decisión:** `exportar_equipo.py` suma la caja de los jugadores de una sola fuente (oficial, SofaScore o PropLine, por prioridad) y solo si los puntos cuadran con el marcador y los minutos con el reloj. No escribe en la base ni mezcla fuentes; el dato oficial de equipo siempre gana. La pretemporada queda fuera.
+- **Medido:** 620 partidos recuperados (166 de 2026-27; en los demás, sobre todo playoffs). En los mismos 6.323 partidos el log-loss fuera de muestra pasa de 0,6170 a 0,6159 (−0,0011 ± 0,0005); en los 255 de 2026-27, −0,010 ± 0,008; en los 74 de diciembre, +0,015 ± 0,015 (ruido).
+- **Definición de posesiones:** la fórmula da un 1,8 % más que la oficial, igual en cinco temporadas; 2026-27 ya usaba solo la fórmula. Reescalarla no cambia el error (±0,0003): se deja.
+- **Sin caja en ninguna fuente:** 32 partidos de 2026-27 (30 del 23 al 28-nov y 2 del 24-oct).
+
 ## 2026-12-24 · La renovación de la NBA compara antes de instalar (`fix/nba-evaluacion-renovacion`)
 
 - **Por qué:** la evaluación del cron medía siempre 2025-10 a 2026-04 (mismo 0,5980 en cada pasada) y su resultado no impedía instalar. Un fallo a medias dejaba `exportacion_auto.json`, que hacía fallar también la siguiente renovación.
