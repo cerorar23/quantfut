@@ -4,6 +4,8 @@ Misma regla de visibilidad que `pit.instantanea`: solo partidos de fecha ANTERIO
 El parte oficial (`estado_disponibilidad`, fuente
 `nba_oficial`) es el último con `recibido_en <= corte`. Candidatos de un equipo: quienes jugaron en sus últimos 10 partidos y cuyo último
 partido jugado fue con ese equipo, más los nombrados en el parte cuyo último equipo es este; se exigen al menos 5 partidos jugados.
+El PDF del parte no trae id de jugador: su entidad (`nombre:<normalizado>`) no es la de la caja, así que se cruza por nombre normalizado
+y solo dentro de los dos equipos del partido (`cruzar_parte`). `nba.entidad` es inmutable: la unión se hace al leer, no reescribiéndola.
 """
 from collections import defaultdict
 from dataclasses import dataclass
@@ -30,11 +32,17 @@ WHERE d.partido_id = ANY(%(pids)s) AND d.fase = 'final' AND d.valor > 0
 """
 
 Q_PARTE = """
-SELECT DISTINCT ON (d.entidad_id) d.entidad_id, d.etiqueta
+SELECT DISTINCT ON (d.entidad_id) d.entidad_id, d.etiqueta, d.recibido_en
 FROM nba.dato d JOIN nba.metrica m ON m.metrica_id = d.metrica_id AND m.nombre = 'estado_disponibilidad'
 WHERE d.partido_id = %(partido)s AND d.fuente = 'nba_oficial' AND d.recibido_en <= %(corte)s
   AND NOT EXISTS (SELECT 1 FROM nba.captura c WHERE c.captura_id = d.captura_id AND (c.recibido_en IS NULL OR c.recibido_en > %(corte)s))
 ORDER BY d.entidad_id, d.recibido_en DESC, d.dato_id DESC
+"""
+
+Q_HOMONIMOS = """
+SELECT DISTINCT p.entidad_id, c.canonica_id FROM nba.entidad p
+JOIN nba.entidad c ON c.tipo = 'jugador' AND c.atributos->>'nombre_norm' = p.atributos->>'nombre_norm'
+WHERE p.entidad_id = ANY(%(ids)s) AND p.tipo = 'jugador'
 """
 
 Q_ULTIMO_EQUIPO = """
@@ -77,18 +85,33 @@ class Plantilla:
     version_datos: str
 
 
+def cruzar_parte(parte, homonimos: dict, lado_de: dict) -> dict:
+    """{jugador del partido: último estado}. `parte` = [(entidad, estado, recibido_en)]; `homonimos` = {entidad: canónicos con su nombre};
+    `lado_de` = {jugador: lado} de los dos equipos. Si el nombre está en ambos equipos solo vale el id exacto: no se adivina."""
+    estados = {}
+    for entidad, estado, _ in sorted(parte, key=lambda f: (f[2], f[0])):
+        aqui = {j for j in homonimos.get(entidad, set()) | {entidad} if j in lado_de}
+        if len({lado_de[j] for j in aqui}) > 1:
+            aqui &= {entidad}
+        estados.update(dict.fromkeys(aqui, estado))
+    return estados
+
+
 def plantilla(db, inst: Instantanea) -> Plantilla:
     corte, fecha = inst.corte, inst.fecha
     equipos = db.execute("SELECT (atributos->>'local')::bigint, (atributos->>'visitante')::bigint FROM nba.entidad WHERE entidad_id = %s",
                          (inst.partido_id,)).fetchone()
     por_lado = {"local": (equipos[0], inst.local), "visitante": (equipos[1], inst.visitante)}
-    parte = dict(db.execute(Q_PARTE, {"partido": inst.partido_id, "corte": corte}).fetchall())
+    parte = db.execute(Q_PARTE, {"partido": inst.partido_id, "corte": corte}).fetchall()
+    homonimos = defaultdict(set)
+    for entidad, canonico in db.execute(Q_HOMONIMOS, {"ids": [f[0] for f in parte]}).fetchall() if parte else ():
+        homonimos[entidad].add(canonico)
     plantel = {}
     for lado, (eq_id, tri) in por_lado.items():
         pids = [h[1] for h in inst.historia if tri in (h[2], h[3])][-VENTANA_EQUIPO:]
         ids = {r[0] for r in db.execute(Q_PLANTEL, {"equipo": eq_id, "pids": pids, "corte": corte}).fetchall()} if pids else set()
         plantel[lado] = ids
-    candidatos = set().union(*plantel.values()) | set(parte)
+    candidatos = set().union(*plantel.values(), *homonimos.values(), {f[0] for f in parte})
     if not candidatos:
         return Plantilla(inst.partido_id, corte, {"local": (), "visitante": ()}, hashlib.sha256(b"[]").hexdigest())
     ultimo = dict(db.execute(Q_ULTIMO_EQUIPO, {"jug": sorted(candidatos), "fecha": fecha, "corte": corte}).fetchall())
@@ -106,6 +129,8 @@ def plantilla(db, inst: Instantanea) -> Plantilla:
     for (jug, pid), mets in crudo.items():
         if "minutos" in mets and mets["minutos"][1] is not None and 0 < mets["minutos"][1] <= MINUTOS_MAXIMOS:     # minutos corruptos: el partido no cuenta
             partidos_de[jug].append((fechas[(jug, pid)], pid, mets))
+    lado_de = {jug: lado for lado, (eq_id, _) in por_lado.items() for jug in candidatos if ultimo.get(jug) == eq_id}
+    estados = cruzar_parte(parte, homonimos, lado_de)
     nombres = dict(db.execute("SELECT entidad_id, nombre FROM nba.entidad WHERE entidad_id = ANY(%s)", (sorted(candidatos),)).fetchall())
     lados = {}
     for lado, (eq_id, tri) in por_lado.items():
@@ -113,13 +138,13 @@ def plantilla(db, inst: Instantanea) -> Plantilla:
         for jug in sorted(candidatos):
             if ultimo.get(jug) != eq_id or len(partidos_de[jug]) < MIN_PARTIDOS:
                 continue
-            if jug not in plantel[lado] and jug not in parte:
+            if jug not in plantel[lado] and jug not in estados:
                 continue
             juegos = sorted(partidos_de[jug], key=lambda x: (x[0], x[1]))[-V:]
             stats = tuple(tuple(float(m[n][1]) if n in m and m[n][1] is not None else float("nan")      # estadística ausente = desconocida, nunca 0
                                 for n in ("puntos", "rebotes", "asistencias", "triples_anotados"))
                           for _, _, m in juegos)
-            jugadores.append(JugadorPlantilla(jug, nombres.get(jug) or str(jug), parte.get(jug), tuple(float(m["minutos"][1]) for _, _, m in juegos), stats))
+            jugadores.append(JugadorPlantilla(jug, nombres.get(jug) or str(jug), estados.get(jug), tuple(float(m["minutos"][1]) for _, _, m in juegos), stats))
         lados[lado] = tuple(jugadores)
     huella = hashlib.sha256(json.dumps([[l, j.id, j.estado, j.minutos, j.stats] for l, js in sorted(lados.items()) for j in js],
                                        separators=(",", ":")).encode()).hexdigest()

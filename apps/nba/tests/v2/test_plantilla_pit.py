@@ -117,3 +117,50 @@ def test_sin_historial_suficiente_no_hay_plantilla(base_migrada):
     pl = plantilla(db, pit.instantanea(db, pid, datetime(fecha.year, fecha.month, fecha.day, 12, tzinfo=UTC)))
     assert all(len(js) == 0 for js in pl.lados.values())          # nadie ha jugado 5 partidos todavía
     assert np.isfinite(len(motor_jugadores.pronosticar(pl, parametros.cargar_props())))
+
+def parte_por_nombre(db, pid, nombre, estado, recibido):
+    """Como escribe `parte_oficial.cargar`: el PDF no trae id, así que la entidad es `nombre:<normalizado>` de la misma fuente que la caja."""
+    jug = identidad.jugador(db, "nba_oficial", "nombre:" + identidad.normalizar_nombre(nombre), nombre)
+    parte(db, pid, jug, estado, recibido)
+    return jug
+
+
+def test_el_parte_por_nombre_llega_al_jugador_de_la_caja(base_migrada):
+    db = base_migrada
+    ids, partidos, jugadores = con_jugadores(db)
+    pid, fecha, a, b = partidos[25]
+    corte = datetime(fecha.year, fecha.month, fecha.day, 12, tzinfo=UTC)
+    inst = pit.instantanea(db, pid, corte)
+    antes = plantilla(db, inst)
+    out, duda = jugadores[a][0], jugadores[b][1]
+    suelta = parte_por_nombre(db, pid, f"{a} jugador 0", "Out", corte - timedelta(hours=2))
+    parte_por_nombre(db, pid, f"{b} jugador 1", "Questionable", corte - timedelta(hours=2))
+    assert suelta != out                                             # el fallo real: el parte vive en otra identidad
+    pl = plantilla(db, inst)
+    estados = {j.id: j.estado for js in pl.lados.values() for j in js}
+    assert estados[out] == "Out" and estados[duda] == "Questionable" and suelta not in estados
+    assert sum(e is not None for e in estados.values()) == 2 and pl.version_datos != antes.version_datos
+    par = parametros.cargar_props()
+    props = {x["jugador"]: x for x in motor_jugadores.pronosticar(pl, par)}
+    assert out not in props and props[duda]["distribucion"]["p_juega"] == pytest.approx(par.p_estado["Questionable"], abs=1e-4)
+    # manda el último parte del mismo jugador, y el posterior al corte no se ve
+    parte_por_nombre(db, pid, f"{a} jugador 0", "Available", corte - timedelta(hours=1))
+    parte_por_nombre(db, pid, f"{b} jugador 1", "Out", corte + timedelta(minutes=5))
+    estados = {j.id: j.estado for js in plantilla(db, inst).lados.values() for j in js}
+    assert estados[out] == "Available" and estados[duda] == "Questionable"
+
+
+def test_un_homonimo_de_otro_equipo_no_recibe_el_parte_y_en_los_dos_lados_es_ambiguo(base_migrada):
+    db = base_migrada
+    ids, partidos, jugadores = con_jugadores(db)
+    pid, fecha, a, b = partidos[25]
+    corte = datetime(fecha.year, fecha.month, fecha.day, 12, tzinfo=UTC)
+    inst = pit.instantanea(db, pid, corte)
+    ajeno = next(t for t in EQUIPOS if t not in (a, b))
+    parte_por_nombre(db, pid, f"{ajeno} jugador 0", "Out", corte - timedelta(hours=1))      # homónimo que no juega este partido
+    assert all(j.estado is None for js in plantilla(db, inst).lados.values() for j in js)
+    # el mismo nombre en los dos equipos: no se adivina a cuál se refiere
+    from nba.v2 import plantilla_pit
+    assert plantilla_pit.cruzar_parte([(9, "Out", corte)], {9: {1, 2}}, {1: "local", 2: "visitante"}) == {}
+    assert plantilla_pit.cruzar_parte([(1, "Out", corte)], {1: {1, 2}}, {1: "local", 2: "visitante"}) == {1: "Out"}
+    assert plantilla_pit.cruzar_parte([(9, "Out", corte)], {9: {1, 2}}, {1: "local", 2: "local"}) == {1: "Out", 2: "Out"}
