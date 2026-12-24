@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 19:06 UTC · NBA: reparto de los minutos de los ausentes · SOLO motor NBA `8f35860d` (PR #569)
+- **Autorización:** «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde (12 de 12).
+- **Imagen:** `nba-motor:8f35860d` = `53d0a131` + `minutos.py`, `motor.py`, `motor_jugadores.py`, `parametros.py` y `parametros/props.json` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/motor-f737f739/`. No toca `datos/equipo.json` (modelo de equipo `af0c26a9dc35`).
+- **Qué cambia:** solo los props de jugador; versión `props-2.2;90d9e61c75af;…;parte=nombre`. Medición y límites en `docs/nba_reparto_minutos_20261224.md`.
+- **Ensayo (sin escribir):** partido 19916, 76 pronósticos válidos con las mismas claves; error medio de minutos de los compañeros de Doncic 6,14 → 4,12. Simulacro del 25-dic: 1 partido, 29 jugadores, sin errores.
+- **Verificado:** simulacro con la imagen activa. Primera pasada real del cron a las 19:15 UTC con `props-2.2;90d9e61c75af`, 0 errores y 0 alertas (sin partidos en la hora previa). La de las 19:10 se saltó porque otra sesión ocupaba `motor.lock` con cinco simulacros: `ejecutar_motor.sh --simulacro` usa el mismo candado que el sellado, así que no hay que lanzarlos cerca de T-60. Falta ver el primer sellado real, el 25-dic desde las 16:10 UTC.
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-8f35860d imagen_motor`. Lo ya sellado se conserva.
+
 ### 2026-12-24 18:52 UTC · El entrenamiento NBA recupera partidos sin caja de equipo, y modelo renovado · SOLO `exportar_equipo.py` y `equipo.json` (PR #564, `74650873`)
 
 - **Qué:** `exportar_equipo.py` en `releases/auditoria-a491f225…/apps/nba/ops/` (hash igual a `main`) y una renovación a mano, pedida por el titular. Modelo activo: `5bb7a654f42e` → `af0c26a9dc35` (6.401 → 7.021 partidos, datos hasta el 23-dic). Caduca el 31-dic 18:52 UTC si no se renueva antes. Sin cambios en imágenes, cron ni base.
