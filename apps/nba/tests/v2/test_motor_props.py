@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from nba.v2 import alertas, motor, sellado
+from nba.v2 import alertas, motor, motor_jugadores, parametros, sellado
 from nba.v2.carga import DatoNuevo, guardar_datos
+from nba.v2.plantilla_pit import JugadorPlantilla, Plantilla
 from test_plantilla_pit import con_jugadores
 
 
@@ -74,3 +75,24 @@ def test_alertas_se_mandan_una_vez_al_dia_y_sin_canal_solo_se_devuelven(tmp_path
     solo = alertas.procesar(resumen, None, None, None, ahora=hoy)
     assert len(solo) == 2 and len(enviados) == 4                                               # sin canal: no envía
     assert alertas.procesar({"errores": [], "omitidos": [], "sin_hora": []}, estado, "t", "c", ahora=hoy) == []
+
+
+def test_una_baja_sube_los_minutos_y_los_puntos_de_sus_companeros_y_no_los_del_rival():
+    par = parametros.cargar_props()
+    assert par.reparto is not None
+
+    def lado(base, estado=None):
+        return tuple(JugadorPlantilla(base + i, f"j{base + i}", estado if i == 0 else None, (float(m),) * 10, ((m / 2, m / 5, m / 8, m / 15),) * 10)
+                     for i, m in enumerate((36, 33, 31, 30, 28, 20, 18, 16, 14, 12)))
+
+    def puntos(estado):
+        items = motor_jugadores.pronosticar(Plantilla(1, None, {"local": lado(0, estado), "visitante": lado(100)}, "x"), par)
+        return {x["jugador"]: x for x in items if x["mercado"] == "jugador:puntos"}
+
+    sano, baja = puntos("Available"), puntos("Out")
+    assert 0 in sano and 0 not in baja                                                  # el dado de baja no se sella
+    for j in range(1, 10):
+        assert baja[j]["distribucion"]["media"] > sano[j]["distribucion"]["media"]
+        assert baja[j]["distribucion"]["minutos_esperados"] > sano[j]["distribucion"]["minutos_esperados"]
+        assert baja[j]["escenarios"]["minutos_sin_reparto"] == sano[j]["escenarios"]["minutos_sin_reparto"]
+    assert all(baja[j] == sano[j] for j in range(100, 110))
