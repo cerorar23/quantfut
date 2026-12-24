@@ -88,3 +88,9 @@ def test_sin_confirmar_no_borra(tmp_path):
 @pytest.mark.parametrize("dia,ok", [(14, False), (15, True)])
 def test_un_mes_recien_cerrado_no_se_quita(dia, ok):
     assert ap.cerrado("2026-11", datetime(2026, 12, dia, tzinfo=timezone.utc)) is ok
+
+
+def test_docker_no_registra_el_contenido_en_disco():
+    """24-dic: el registro json-file guardó 4 GB de la copia en el mismo disco que se quería liberar."""
+    assert "--log-driver none" in ap.orden()
+    assert "--log-driver none" in ap.orden(escribir=True)

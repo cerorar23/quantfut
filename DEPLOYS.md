@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 17:55 UTC · Causas de las paradas: candado de FotMob, consenso caducado, aviso de captura y limpieza · worker `ce7d02cc` (PR #556 y #557)
+- **Autorización:** «Fusionar y desplegar» y «Borrar todo eso» del titular en el chat. CI en verde en los dos PR.
+- **Worker:** imagen ligera sobre la que corría (`deploy.sh construir`, sin reconstruir el navegador). Pre-vuelo: solo difería de `main` en `config.py`, `ingest/fotmob_captura.py`, `ingest/health.py` y `publish/daily.py`. Ensayo `modulos con error: ninguno`. Después: 0 diferencias con `main`. **La API no se tocó** (sigue en `1070f74b` y difiere en esos 4 archivos, que no usa para servir la web).
+- **Cron del worker:** en `~/quantfut/scripts/crontab`, `referencias`, `posteriores`, `completar` y `resultados` pasan de `flock -n` a `flock -w 240`; el resto del archivo no se cambió.
+- **Cron del host:** `~/quantfut/scripts/vigilar_captura.py` (hash igual a `main`) y la línea `55 * * * * … # vigilar-captura`. Primera pasada del cron, 17:55 UTC: captura al día.
+- **Partidos sin cerrar:** `referencias --dias-atras 35` (121 enlaces nuevos) y `resultados --dias-atras 35` (9 cerrados). Quedan 9 partidos de ligas activas abiertos: ocho sin partido equivalente en FotMob en esa fecha y Basel-Zúrich (19-dic), que FotMob no da por terminado.
+- **Borrado (no se puede deshacer):** imágenes `tenis-motor:ba4c44bd`, `quantfut-api:d83f1b9c` y `quantfut-worker:cab62970`; carpetas `releases/worker-{f2126f1a,e67465a4,ec8faa59,8fdec936,cab62970}` y `releases/api-{d83f1b9c,37d05fe0}` (solo código, está en git); revisiones desactivadas de snap `lxd 41492` y `core22 3129`.
+- **Incidencia:** la primera copia del archivo de PropLine al PC ocupó unos 4 GB en `/var/lib/docker/containers`, porque Docker registra en disco la salida del contenedor; a las 17:50 saltó el aviso de disco (13,2 GiB). Parada y relanzada con `--log-driver none`; el espacio volvió a 18 GB.
+- **Vuelta atrás:** worker `releases/compose-antes-20261224-115542.yml` (imagen `1070f74b`); cron del worker `scripts/crontab.antes-candado-fotmob-20261224`; aviso: quitar la línea `# vigilar-captura` (copia `scripts/crontab-host.before-vigilar-captura-20261224`).
+
 ### 2026-12-24 16:55 UTC · Aviso de disco por Telegram · SOLO un script y una línea de cron del host (PR #554, `main` `3aa6103b`)
 - **Autorización:** «Fusionar e instalar» del titular en el chat. CI en verde.
 - **Motivo:** el recolector de PropLine se detiene con menos de 5 GiB libres y estuvo parado del 18 al 24-dic.

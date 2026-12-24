@@ -66,10 +66,11 @@ print(json.dumps({'objetos': n, 'gib': round(b / 2**30, 2), 'borrados': ARGS[1]}
 
 
 def orden(escribir: bool = False) -> str:
+    # --log-driver none: si no, Docker guarda en disco todo lo que sale por stdout (el propio archivo, varios GB).
     modo = "" if escribir else ":ro"
     return ("U=$(python3 -c \"import json;print(json.load(open('$HOME/propline-shared/current/runtime.json'))['user'])\"); "
             "I=$(docker inspect quantfut-worker-1 --format '{{.Config.Image}}'); "
-            f"nice -n 10 docker run --rm -i --network none -v quantfut_artifacts:/a{modo} --user \"$U\" \"$I\" python -")
+            f"nice -n 10 docker run --rm -i --log-driver none --network none -v quantfut_artifacts:/a{modo} --user \"$U\" \"$I\" python -")
 
 
 def programa(codigo: str, *args) -> bytes:

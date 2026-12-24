@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · Archivo de PropLine por meses en el PC (`ops/archivar-propline`)
+
+- **Decisión del titular:** los meses cerrados se guardan en su PC, en `data/propline_archivo/AAAA-MM/` (ignorado por git). `scripts/archivar_propline.py copiar|verificar|quitar`.
+- **Qué puede salir del servidor:** solo `/v1/sports/soccer_*/odds` de meses cerrados. La API relee del archivo las cuotas de NBA y tenis de pronósticos ya sellados, y los cierres y resultados sirven para liquidar. `quitar` exige la copia verificada (SHA-256 de cada objeto y ninguno ausente) y `--confirmo`.
+- **Trampa:** un contenedor que emite datos por stdout los duplica en `/var/lib/docker/containers`; siempre `--log-driver none`.
+
 ## 2026-12-24 · Por qué se paran los pronósticos y la captura (`ops/causas-paradas`)
 
 - **Disco, causa de fondo:** el archivo de PropLine crece ≈ 0,5 GB/día (88 % son cuotas de las ligas del motor y la NBA: no hay nada que dejar de pedir), pero lo que cruzó el límite el 17 y el 18-dic fueron los despliegues: la capa del navegador del worker (3,2 GB) se reconstruyó tras borrar la caché. `deploy.sh construir` parte de la imagen que corre si las dependencias no cambian (≈ 30 MB en vez de varios GB), exige espacio libre y `deploy.sh limpiar` lista o borra imágenes sin uso ni mención.
