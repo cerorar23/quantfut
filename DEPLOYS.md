@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 20:36 UTC · NBA: cajas de 32 partidos sin jugadores · SOLO colector NBA `471fba89` (PR #574) y una carga única
+- **Autorización:** «Sí, cárgalos» del titular en el chat (cargar en producción con el CI verde). CI 12 de 12.
+- **Imagen:** `nba-captura:471fba89` = `d8d0c06d` + `captura.py` y `fuentes/propline_box.py` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/captura-574/`. El motor no cambia (`8f35860d`).
+- **Qué cambia:** el respaldo de PropLine pide la caja si no hay minutos de jugadores, no si no hay marcador; acepta `NBA_PROPLINE_BOX_DESDE`/`_HASTA`.
+- **Carga (20:40 UTC):** 2 partidos del 24-oct y 30 del 23 al 28-nov, 12.822 datos, 0 fallos, recepción real (no cambia ningún pronóstico pasado; `nba.dato` no permite borrar).
+- **Verificado:** 64 equipos entre 239,9 y 240,1 minutos, puntos iguales al marcador de ESPN en los 64, 0 fichas nuevas, ningún partido con marcador y sin caja desde el 19-oct; `rotowire` y `propline_box` a mano sin errores; simulacro del motor del 25-dic sin errores.
+- **Sin caja y no son huecos:** 18 eventos de PropLine del 30-oct y 2 del 3-dic sin marcador, y 15 fichas duplicadas del 2-nov.
+- **Vuelta atrás del colector:** en `~/nba-isolated/nba-captura`, `cp -p imagen_actual.antes-471fba89 imagen_actual`.
+
 ### 2026-12-24 19:06 UTC · NBA: reparto de los minutos de los ausentes · SOLO motor NBA `8f35860d` (PR #569)
 - **Autorización:** «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde (12 de 12).
 - **Imagen:** `nba-motor:8f35860d` = `53d0a131` + `minutos.py`, `motor.py`, `motor_jugadores.py`, `parametros.py` y `parametros/props.json` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/motor-f737f739/`. No toca `datos/equipo.json` (modelo de equipo `af0c26a9dc35`).
