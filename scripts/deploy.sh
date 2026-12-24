@@ -6,6 +6,7 @@
 #   scripts/deploy.sh construir <api|worker>   construye en el servidor la imagen del commit actual (`git archive`
 #                                       por SSH: no hace falta clave de despliegue ni `git pull` en el servidor)
 #   scripts/deploy.sh ensayo <api|worker> <imagen>   solo lectura: módulos importables y, en el worker, entradas del cron
+#   scripts/deploy.sh limpiar           lista las imágenes de api/worker sin uso ni mención; con CONFIRMO=si las borra
 #   scripts/deploy.sh desplegar <api|worker> <imagen>   respalda el compose, cambia SOLO la etiqueta de ese servicio
 #                                       y recrea SOLO ese servicio. Exige CONFIRMO=si
 #
@@ -78,8 +79,36 @@ exigir_main_limpio() {
 }
 servicio_valido() { case "${1:-}" in api|worker) ;; *) echo "servicio: api o worker"; exit 2 ;; esac; }
 
+# Con menos de 5 GiB libres se para la captura de cuotas de los tres deportes. Una imagen del worker puede escribir
+# unos 6,5 GiB si no se reutiliza la capa del navegador: así se quedó sin cuotas el servidor el 17 y el 18-dic-2026.
+exigir_espacio() {  # $1 = GiB mínimos antes de construir
+  libre=$("${SSH[@]}" "df --output=avail -BG / | tail -n 1 | tr -dc 0-9")
+  [ "$libre" -ge "$1" ] || { echo "ERROR: $libre GiB libres en el servidor; hacen falta $1 para construir. Prueba: scripts/deploy.sh limpiar"; exit 1; }
+}
+
+limpiar() {  # Conserva las 2 más nuevas de cada servicio, las de cualquier contenedor y las citadas en cron o archivos.
+  "${SSH[@]}" "CONFIRMO=${CONFIRMO:-no} bash -s" <<'REMOTO'
+set -euo pipefail
+refs=$(mktemp); trap 'rm -f "$refs"' EXIT
+crontab -l > "$refs"
+find ~ -xdev -maxdepth 6 -type f \( -name '*.sh' -o -name '*.yml' -o -name '*.py' -o -name '*.json' -o -name 'IMAGE' -o -name 'imagen_*' \) \
+  -size -200k -not -path '*/.venv/*' -not -path '*/data/*' -not -path '*/datos/*' -not -name 'compose-antes-*' \
+  -print0 2>/dev/null | xargs -0 -r grep -hE 'quantfut-(api|worker)|sha256:' >> "$refs" || true
+for repo in quantfut-api quantfut-worker; do
+  docker images "$repo" --format '{{.Repository}}:{{.Tag}} {{.ID}}' | tail -n +3 | while read -r img id; do
+    if [ -n "$(docker ps -aq --filter ancestor="$img" < /dev/null)" ]; then echo "conservo $img (contenedor)"
+    elif grep -qF -e "$img" -e "sha256:$id" "$refs"; then echo "conservo $img (citada)"
+    elif [ "$CONFIRMO" = si ]; then docker rmi "$img" < /dev/null > /dev/null && echo "borrada  $img"
+    else echo "borrable $img"; fi
+  done
+done
+df -h / | tail -n 1
+REMOTO
+}
+
 construir() {  # $1 = servicio. Imagen: quantfut-<servicio>:<commit>. No toca ningún contenedor.
   servicio_valido "${1:-}"; exigir_main_limpio
+  if [ "$1" = worker ]; then exigir_espacio 14; else exigir_espacio 9; fi
   sha=$(git rev-parse --short HEAD); dir="releases/$1-$sha"
   git archive HEAD Dockerfile requirements.txt requirements-fotmob-browser.txt src frontend apps/tenis/src apps/tenis/config | "${SSH[@]}" "mkdir -p ~/quantfut/$dir && tar -x -C ~/quantfut/$dir"
   if [ "$1" = worker ]; then args=(--build-arg ENABLE_FOTMOB_BROWSER=1); else args=(); fi
@@ -120,7 +149,8 @@ case "${1:-estado}" in
   estado) estado ;;
   congelar) congelar "${2:-}" ;;
   construir) construir "${2:-}" ;;
+  limpiar) limpiar ;;
   ensayo) ensayo "${2:-}" "${3:-}" ;;
   desplegar) desplegar "${2:-}" "${3:-}" ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  *) sed -n '2,16p' "$0"; exit 2 ;;
 esac
