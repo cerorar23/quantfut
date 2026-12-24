@@ -51,6 +51,9 @@ PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
 2-59/5 * * * * cd /app && flock -n /tmp/fotmob_alineaciones.lock python -m qf.ingest.fotmob_alineaciones >> /var/log/fotmob_alineaciones.log 2>&1
 # Huecos de once y bajas con SportsAPIPro (31-oct-2026): solo si faltan lineups a 15-45 min del saque; tope 40 peticiones/dia.
 4-59/5 * * * * cd /app && flock -n /tmp/sportsapipro_alineaciones.lock python -m qf.ingest.sportsapipro_alineaciones >> /var/log/sportsapipro_alineaciones.log 2>&1
+# Relleno diario de xG y tarjetas ausentes con SportsAPIPro (24-dic-2026): 23:25 UTC, con el cupo que sobra del día y dejando
+# 30 peticiones libres. Solo parejas en NULL de los últimos 21 días. El recolector de SofaScore del VPS está bloqueado.
+25 23 * * * cd /app && flock -n /tmp/sportsapipro_relleno.lock python -m qf.ingest.sportsapipro_relleno --desde $(date -u -d '21 days ago' +\%F) --peticiones 40 --reserva 30 --aplicar >> /var/log/sportsapipro_relleno.log 2>&1
 
 # Testigo de calendario y resultados con football-data.org (solo avisa, nunca escribe en `matches`).
 10 1,13 * * * cd /app && python -m qf.ingest.fdorg_respaldo >> /var/log/fdorg.log 2>&1

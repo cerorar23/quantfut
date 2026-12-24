@@ -18,6 +18,12 @@
 - **Hallazgo sin corregir:** el entrenamiento descarta los partidos sin estadísticas de equipo. Del 10 al 23-dic usó 66 de 111, y el 24-dic una renovación no aprendería ninguno. PropLine y SofaScore sí traen las de cada jugador, de las que podrían sumarse las de equipo.
 - La clave de la base sale de `motor.env` y ya no está escrita en el guion.
 
+## 2026-12-24 · Relleno diario por SportsAPIPro en vez de arreglar el scraper (`ops/relleno-sportsapipro-diario`)
+
+- **Por qué:** SofaScore bloquea el recolector del VPS con un captcha; repararlo sería mejorar la evasión, y se descartó, igual que con el Turnstile de FotMob el 17-dic. `sportsapipro_relleno` ya existía sin cron.
+- **Hora:** 23:25 UTC, porque el cupo (100/día, compartido con onces, tenis y cuotas) se renueva a las 00:00: se gasta lo que sobra.
+- **Versión del scraper:** la instalada es la 3.1.0 con cambios propios (Scrape.do, ZenRows, Scrapfly, camoufox); la última es la 4.0.0. No se actualiza.
+
 ## 2026-12-24 · Respaldo al PC que aguanta cortes de internet (`ops/respaldo-pc-intermitente`)
 
 - **Qué fallaba:** desde el 11-nov solo se completaron 6 copias de la base principal en el PC. La ventana visible moría al cerrarla o apagar el equipo, sin reintento hasta el día siguiente; la de NBA volvía a bajar 2,9 GB desde cero, y un corte dejaba un volcado truncado con nombre definitivo.
