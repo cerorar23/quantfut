@@ -93,10 +93,11 @@ def pronosticos(match_ids: list[str]) -> dict[str, dict]:
     def consulta():
         return query(
             "SELECT DISTINCT ON (p.match_id) p.match_id, p.markets, p.market_consensus, "
-            "p.data_completeness->>'both_teams_known' AS conocido, p.generated_at "
+            "p.data_completeness->>'both_teams_known' AS conocido, p.generated_at, "
+            "p.data_completeness->'ancla_mercado' AS ancla "
             "FROM predictions p JOIN matches m ON m.match_id = p.match_id "
             "WHERE p.match_id = ANY(%s) AND p.generated_at < m.kickoff_utc "
-            "ORDER BY p.match_id, p.generated_at DESC", (match_ids,))
+            "ORDER BY p.match_id, ((p.data_completeness->'ancla_mercado') IS NOT NULL) DESC, p.generated_at DESC", (match_ids,))
 
     filas = _seguro("pronósticos", lambda: fichas._cacheado(("seo_pron", tuple(sorted(match_ids))), 120, consulta))
     salida = {}

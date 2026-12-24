@@ -11,7 +11,7 @@ import { authHeaders } from './cuenta-api.js?v=b298f1c04385';
 import { createConversionViews } from './conversion-views.js?v=parley-auditoria-20261119';
 import { createTour } from './tour.js?v=tour-20261216';
 
-import { windowLocale, windowSelection, windowText } from './window-i18n.js?v=20261117';
+import { windowLocale, windowSelection, windowText } from './window-i18n.js?v=20261224';
 
 // Fuentes reales: no se incluyen equipos, cuotas ni resultados simulados.
 const now = new Date();

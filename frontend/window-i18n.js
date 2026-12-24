@@ -189,6 +189,16 @@ const translations = {
   "Hándicap asiático": ["Asian handicap", "Handicap asiático"],
   "Gana a cero": ["Win to nil", "Vitória sem sofrer gols"],
   "Especiales": ["Specials", "Especiais"],
+  "Combinadas": ["Combined", "Combinadas"],
+  "Multigoles": ["Goal ranges", "Multigols"],
+  "2ª mitad": ["2nd half", "2º tempo"],
+  "Resultado y goles": ["Result and goals", "Resultado e gols"],
+  "Rango de goles": ["Goal range", "Faixa de gols"],
+  "Gol en la 2ª mitad": ["Goal in the 2nd half", "Gol no 2º tempo"],
+  "Marca en la 2ª mitad": ["Scores in the 2nd half", "Marca no 2º tempo"],
+  "Gol en las dos mitades": ["Goal in both halves", "Gol nos dois tempos"],
+  "Habrá gol en la 2ª mitad": ["A goal in the 2nd half", "Haverá gol no 2º tempo"],
+  "Habrá gol en las dos mitades": ["A goal in both halves", "Haverá gol nos dois tempos"],
   "Marcan los dos": ["Both teams to score", "Ambos marcam"],
   "No marcan los dos": ["Both teams not to score", "Ambos não marcam"],
   "Sin estadísticas para este partido": ["No statistics for this match", "Sem estatísticas para esta partida"],
@@ -214,7 +224,15 @@ export function windowSelection(text, lang) {
   if (lang !== 'en' && lang !== 'pt') return text;
   const value = String(text ?? '');
   const english = lang === 'en';
+  // Combinada: se traduce cada parte (el resultado primero; si no, «Gana X» se llevaría toda la frase).
+  const combinada = /^(.+) y ((?:más|menos) de \d+(?:[.,]\d+)? goles)$/.exec(value);
+  if (combinada) {
+    const goles = windowSelection(combinada[2], lang);
+    return `${windowSelection(combinada[1], lang)} ${english ? 'and' : 'e'} ${goles.charAt(0).toLowerCase()}${goles.slice(1)}`;
+  }
   const patterns = [
+    [/^Entre (\d+) y (\d+) goles$/, english ? '$1 to $2 goals' : 'De $1 a $2 gols'],
+    [/^(.+) marca en la 2ª mitad$/, english ? '$1 to score in the 2nd half' : '$1 marca no 2º tempo'],
     [/^Gana (.+)$/, english ? '$1 to win' : '$1 vence'],
     [/^(.+) o empate$/, english ? '$1 or draw' : '$1 ou empate'],
     [/^(.+) o (.+) \(sin empate\)$/, english ? '$1 or $2 (no draw)' : '$1 ou $2 (sem empate)'],

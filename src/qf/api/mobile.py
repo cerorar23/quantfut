@@ -20,7 +20,8 @@ from ..comercial import acceso_reglas, suscripciones, mobile_updates
 from ..comercial.auditoria import audit
 from ..db import conn, query, query_one
 from ..config import settings
-from ..publish import alta_prob_datos, alta_prob_ext, escalera_datos, ventana
+from ..model.pricing import price_all_markets
+from ..publish import alta_prob_datos, alta_prob_ext, ancla_mercado, escalera_datos, ventana
 
 router = APIRouter(tags=["mobile"])
 _bearer = HTTPBearer(auto_error=False)
@@ -385,8 +386,8 @@ def home(response: Response, fecha: str | None = Query(None, pattern=r'^\d{4}-\d
     if agenda and flags['estadisticas']['enabled']:
         probabilities = {r['match_id']: uno_x_dos(r)[0] for r in query(
             "SELECT DISTINCT ON (match_id) match_id, markets->'1x2' AS probabilities, market_consensus, "
-            "data_completeness->>'both_teams_known' AS conocido "
-            "FROM predictions WHERE match_id=ANY(%s) ORDER BY match_id,generated_at DESC",
+            "data_completeness->>'both_teams_known' AS conocido, data_completeness->'ancla_mercado' AS ancla "
+            f"FROM predictions WHERE match_id=ANY(%s) ORDER BY match_id, {ancla_mercado.ORDEN_SQL}",
             ([r['match_id'] for r in agenda],))}
         for row in agenda:
             row['probabilities'] = probabilities.get(row['match_id'])
@@ -420,11 +421,15 @@ def uno_x_dos(row: dict | None) -> tuple[dict | None, bool]:
     ascendido o club que vuelve tras años fuera) su 1X2 no significa nada —la
     auditoría del 2026-10-21 encontró Coventry local al 7,7 % con el mercado al
     30 %— y se muestra el consenso sin margen del mercado guardado en la misma
-    fila, o nada. `row` trae `probabilities` (o `markets`), `market_consensus` y
+    fila, o nada. Con `FICHA_ANCLA_CABECERA=1` se muestra el del ancla de mercado
+    (`publish.ancla_mercado`), el mismo de la lista de mercados. `row` trae `probabilities` (o `markets`), `market_consensus` y
     `conocido`.
     """
     if not row:
         return None, False
+    ancla = ancla_mercado.leer(row.get('ancla')) if settings.ficha_ancla_cabecera else None
+    if ancla:
+        return ancla['p1x2'], False
     if str(row.get('conocido')).lower() != 'false':
         probs = row.get('probabilities')
         if probs is None and isinstance(row.get('markets'), dict):
@@ -606,11 +611,16 @@ def detail(match_id: str, response: Response, web: bool = Query(False), plus: bo
         ficha['partido']['xg'] = None
     else:
         prediction = query_one("SELECT markets, market_consensus, "
-                               "data_completeness->>'both_teams_known' AS conocido FROM predictions "
-                               "WHERE match_id=%s ORDER BY generated_at DESC LIMIT 1", (match_id,))
+                               "data_completeness->>'both_teams_known' AS conocido, "
+                               "data_completeness->'ancla_mercado' AS ancla FROM predictions "
+                               f"WHERE match_id=%s ORDER BY {ancla_mercado.ORDEN_SQL} LIMIT 1", (match_id,))
         markets = prediction['markets'] if prediction else None
         ficha['probabilities'], del_modelo = uno_x_dos(prediction)
-        propia = model_card(markets) if del_modelo else None
+        ancla = ancla_mercado.leer(prediction.get('ancla')) if prediction else None
+        if ancla and picks:
+            propia = model_card(price_all_markets(ancla['lambda'], ancla['mu'], ancla['rho']), fuente='mercado')
+        else:
+            propia = model_card(markets) if del_modelo else None
         ficha['modelo'] = ((propia or market_card(match_id)) if picks else None)
         ficha['mercados'] = mercados_partido(match_id, ficha, picks, plus, web)
         if ficha['mercados'] is None and blocked and not (plus and flags['vip']['enabled']):

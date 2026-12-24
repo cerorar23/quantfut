@@ -265,3 +265,12 @@ test('fútbol se reconoce con el slug de cualquier idioma: /pt/futebol/ y /futbo
   assert.equal(deporteDeUrl(at('/pt/futebol/a/b/c/')), null);
   assert.equal(deporteDeUrl(at('/pt/futebolx/')), null);
 });
+
+test('los mercados derivados del partido se traducen sin tocar el nombre del equipo', () => {
+  assert.equal(windowSelection('Gana Betis y más de 1,5 goles', 'en'), 'Betis to win and over 1.5 goals');
+  assert.equal(windowSelection('Betis o empate y menos de 4,5 goles', 'pt'), 'Betis ou empate e menos de 4,5 gols');
+  assert.equal(windowSelection('Entre 1 y 4 goles', 'en'), '1 to 4 goals');
+  assert.equal(windowSelection('Betis marca en la 2ª mitad', 'pt'), 'Betis marca no 2º tempo');
+  assert.equal(windowText('MULTIGOLES', 'en'), 'Goal ranges');
+  assert.equal(windowSelection('Gana Betis y más de 1,5 goles', 'es'), 'Gana Betis y más de 1,5 goles');
+});
