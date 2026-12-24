@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:46 UTC · API: texto de la metodología de tenis v2.3 · SOLO API `fde73301` (PR #580)
+- **Autorización:** «despliega también la API con el texto nuevo» del titular en el chat. CI 12 de 12.
+- **Qué cambia:** solo `src/qf/api/tenis_v2.py`: `/tenis/v2/metodologia` ya no dice que el mercado nunca entra y describe las dos capas de la 2.3.
+- **Método:** `scripts/deploy.sh estado|construir|ensayo|desplegar`, capa sobre `1797055f`. Antes, ese archivo era la única diferencia entre la API en ejecución y `main`; carpeta `frontend` idéntica. El worker no se toca: conserva `1797055f` y su copia de ese archivo, que no usa.
+- **Verificado:** ensayo sin módulos con error (326 rutas), salud 200, texto nuevo en el dominio real, tres redes de la API intactas.
+- **Vuelta atrás:** restaurar `releases/compose-antes-20261224-164612.yml` y recrear solo `api`.
+
 ### 2026-12-24 22:37 UTC · Tenis v2.3: precio de mercado al corte y partidos largos · SOLO `tenis-motor:fde73301` y `tenis-db` (PR #580)
 - **Autorización:** «Preparar v2.3 en produccion a desplegar» del titular en el chat. CI 12 de 12.
 - **Imagen:** `tenis-motor:fde73301` = `c4920eac` + `src/`, `apps/tenis/src`, `config` y `artefactos` de `main` (hashes iguales; dependencias sin cambios). Contexto en `~/tenis-isolated/build-fde73301`.
@@ -41,7 +48,7 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Método:** con los candados del motor y del calendario tomados: respaldo `~/backups/tenis-db/antes-v23-20261224T223714Z.dump`, registro del artefacto, `ejecutar_motor.sh`, `exportar_calendario_propline.py` y `registrar_artefacto.py` (copias `.antes-v23`).
 - **Verificado:** pasadas reales del motor y del calendario sin errores; salud `ok`, 205 sellos con la cadena íntegra.
 - **Sin verificar:** un sello real de la 2.3. No hay partidos ATP, WTA ni Challenger en las 72 h siguientes.
-- **API sin desplegar:** `/tenis/v2/metodologia` sigue diciendo que el mercado no entra; el texto corregido está en `main` y saldrá con el próximo despliegue de la API.
+- **API:** el texto de `/tenis/v2/metodologia` se desplegó a las 22:46 UTC (entrada de arriba).
 - **Vuelta atrás:** en `~/tenis-isolated`, `cp -p ejecutar_motor.sh.antes-v23 ejecutar_motor.sh` y `cp -p exportar_calendario_propline.py.antes-v23 exportar_calendario_propline.py`; después `registrar_artefacto.py reactivar --sha256 b6d243c306a25fa7a44e755e7e57230064685e65e042d6f1359b907c8c1cf081 --imagen tenis-motor:c4920eac --aprobado-en-chat "<OK>" --ejecutar`.
 
 ### 2026-12-24 22:15 UTC · SofaScore: descarga desde el PC del titular y subida al VPS (sin cambiar código en el VPS)
