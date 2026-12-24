@@ -86,7 +86,8 @@ pasada del chequeo diario queda además en `health_runs` (db/037).
 - `src/qf/ingest/` — captura de datos (cuotas, calendario, resultados, xG).
   Fuentes vigentes desde el 1-nov-2026: PropLine (cuotas, cierres, resultados y
   calendario), FotMob (xG, once, bajas, árbitro, sedes, clima y marcador en vivo),
-  SportsAPIPro (huecos de once y bajas) y el scraper de SofaScore del VPS.
+  SportsAPIPro (huecos de once y bajas) y SofaScore, que
+  se baja desde el PC del titular y se sube al VPS (el recolector del VPS se apagó el 24-dic).
   API-Football, Apify, PitchAPI y BetsAPI se retiraron por decisión del usuario: su
   código se borró y los datos ya cargados se conservan (`matches.xg_source`,
   `af_odds_snapshots`, etc.). El xG de cualquier fuente se guarda con su recepción

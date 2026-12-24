@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:48 UTC · Recolector de SofaScore del VPS apagado · SOLO el crontab del host
+
+- **Autorización:** «apaga el recolector de SofaScore del servidor» del titular en el chat.
+- **Motivo:** la descarga general termina en `sync_exit 4` en cada pasada (captcha a la IP del VPS). Lo sustituye la descarga desde el PC (entrada de las 22:15).
+- **Qué:** comentada la línea `30 6,18 * * * … sofascore_proxy_cron.py` (`# sofascore-local-sync`). Las otras 34 líneas activas quedan igual. No había ninguna pasada en curso.
+- **No tocado:** `~/sofascore-scraper` completo (el PC usa su árbol, su índice y su `.venv`), el respaldo NBA de las 07:30 y 19:30, y `futbol_diario.sh`.
+- **Lo que se pierde:** la fase NBA/tenis sí traía algo con créditos de proxy (32 partidos de NBA y 22 de tenis del 15 al 24-dic). El PC los cubre, pero solo cuando está encendido.
+- **Vuelta atrás:** quitar el `#` de esa línea con `crontab -e`. Copia del crontab anterior: `~/quantfut/scripts/crontab-host.antes-apagar-sofascore-20261224` (no restaurarla entera si otra sesión cambió el crontab después).
+
 ### 2026-12-24 22:45 UTC · Superliga suiza: dos alias, 4 partidos cerrados, 4 añadidos y 1 aplazado (solo datos, sin despliegue)
 - **Autorización:** «Añádelos» (alias), permiso expreso para el cierre y «Añádelos» (partidos), del titular en el chat.
 - **Causa:** PropLine escribe «FC St. Gallen 1879» y «Servette Geneva», sin alias: esos partidos se descartaban. Además no da marcador de varios partidos suizos (`expired`) y FotMob, el respaldo, vuelve a dar 403.
