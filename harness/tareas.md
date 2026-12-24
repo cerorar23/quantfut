@@ -3432,3 +3432,10 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] Compras de prueba de Google Play fuera de los ingresos (nuevas con 0; las viejas se excluyen en `ingresos_30d`).
 - [ ] Titular: permisos `payment:basic:read` y `member:manage` en la clave de Whop de producción; eventos `dispute.created`, `dispute.updated`, `dispute_alert.created` en los webhooks; compra real de prueba (19,90) y su reembolso.
 - [ ] Desplegar (API y worker) tras fusionar; aplicar db/122 antes.
+
+## NBA: parte de lesiones sin cruzar en el motor (24-dic-2026)
+
+- [x] `plantilla_pit.cruzar_parte`: el estado del parte llega al jugador de la caja; pruebas con la identidad `nombre:` real.
+- [ ] Repartir los minutos de los ausentes entre los compañeros (con muchas bajas el «más de» sale en 43 % y ocurre el 50 %).
+- [ ] Medir por versión (`parte=nombre`) cuando haya ≥ 100 partidos sellados.
+- [ ] Destacado NBA: todavía puede elegir props de jugador, que la regla de publicación excluye.

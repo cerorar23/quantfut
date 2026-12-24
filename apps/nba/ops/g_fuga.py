@@ -129,7 +129,9 @@ def probar_jugadores(db, elegidos, n, ref_equipo=None):
         res["n"] += 1
         if a.version_datos != b.version_datos or ra != rb:
             res["difs_repetibilidad"] += 1
-        en_parte = {r[0] for r in db.execute("SELECT DISTINCT d.entidad_id FROM nba.dato d JOIN nba.metrica m ON m.metrica_id = d.metrica_id "
+        en_parte = {r[0] for r in db.execute("SELECT DISTINCT c.canonica_id FROM nba.dato d JOIN nba.metrica m ON m.metrica_id = d.metrica_id "
+                                             "JOIN nba.entidad p ON p.entidad_id = d.entidad_id JOIN nba.entidad c ON c.tipo = 'jugador' "
+                                             "AND c.atributos->>'nombre_norm' = p.atributos->>'nombre_norm' "
                                              "WHERE d.partido_id = %s AND m.nombre = 'estado_disponibilidad' AND d.fuente = 'nba_oficial' AND d.recibido_en <= %s",
                                              (pid, corte)).fetchall()}
         ref = referencia_plantilla(caja, juegos, equipos_ids, (fecha, pid, lo, vi), en_parte)
