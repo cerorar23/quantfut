@@ -10,6 +10,15 @@
 - **Hallazgo sin corregir:** el entrenamiento descarta los partidos sin estadísticas de equipo. Del 10 al 23-dic usó 66 de 111, y el 24-dic una renovación no aprendería ninguno. PropLine y SofaScore sí traen las de cada jugador, de las que podrían sumarse las de equipo.
 - La clave de la base sale de `motor.env` y ya no está escrita en el guion.
 
+## 2026-12-24 · NBA: el parte de lesiones no llegaba al motor (`fix/nba-parte-identidad`)
+
+- **Causa:** el PDF no trae id, así que `parte_oficial` crea la entidad `nombre:<normalizado>`; `identidad._persona` no la une porque el
+  canónico ya tiene alias de la misma fuente (`nba_oficial`, el id de la caja). `plantilla_pit` cruzaba por id exacto: `estado` salió vacío en
+  todos los sellos de jugador desde el 3-nov (773 «Out» sellados con ≈ 82 % de jugar; jugaron 2).
+- **Decisión:** se cruza al leer, por nombre normalizado y solo entre los dos equipos del partido; con el nombre en ambos lados no se adivina.
+  No se reescriben identidades: `nba.entidad` y `nba.dato` son inmutables. La versión de props añade `parte=nombre` para medir por separado.
+- **Límites:** no reparte los minutos de los ausentes entre los compañeros ni cambia el pronóstico de equipo (`impacto_bloqueado`).
+
 ## 2026-12-24 · Por qué se paran los pronósticos y la captura (`ops/causas-paradas`)
 
 - **Disco, causa de fondo:** el archivo de PropLine crece ≈ 0,5 GB/día (88 % son cuotas de las ligas del motor y la NBA: no hay nada que dejar de pedir), pero lo que cruzó el límite el 17 y el 18-dic fueron los despliegues: la capa del navegador del worker (3,2 GB) se reconstruyó tras borrar la caché. `deploy.sh construir` parte de la imagen que corre si las dependencias no cambian (≈ 30 MB en vez de varios GB), exige espacio libre y `deploy.sh limpiar` lista o borra imágenes sin uso ni mención.

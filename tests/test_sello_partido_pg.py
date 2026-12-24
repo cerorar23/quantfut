@@ -105,8 +105,9 @@ def _lote(dia, kind, match_id=None):
 
 def test_un_lote_de_partido_no_cuenta_ni_duplica_lo_sellado(monkeypatch):
     """Un ticket se considera sellado por el lote DIARIO posterior: los de partido no cuentan y no multiplican filas."""
-    monkeypatch.setattr(hashchain, "LOTE_PARLEY_DESDE", date(2000, 1, 1))
-    dia = datetime(2001, 1, 1, 9, tzinfo=timezone.utc) + timedelta(days=uuid.uuid4().int % 8000)
+    monkeypatch.setattr(hashchain, "LOTE_PARLEY_DESDE", date(1970, 1, 1))
+    # 1975-1996: test_escalera_pg deja lotes diarios en días al azar de 2001-2022 y a veces coincidían.
+    dia = datetime(1975, 1, 1, 9, tzinfo=timezone.utc) + timedelta(days=uuid.uuid4().int % 8000)
     consulta = f"SELECT count(*) AS n FROM (SELECT %s::timestamptz AS decided_at) t {parley_datos._sql_sellado()}"
     for _ in range(3):                                       # tres lotes de partido el mismo día
         _lote(dia, "partido", _partido(dia + timedelta(hours=11)))
