@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · Recolector de SofaScore del VPS apagado (`docs/apagar-sofascore-vps`)
+
+- **Decisión del titular:** SofaScore se baja solo desde su PC. Desde el VPS el sitio responde con un captcha y no se amplía la evasión ni el gasto en proxies.
+- **Consecuencia aceptada:** con el PC apagado no entra nada de SofaScore. El xG y las tarjetas que falten los rellena SportsAPIPro a diario.
+- **No borrar `~/sofascore-scraper`:** la subida desde el PC y los cargadores de fútbol y NBA usan esa carpeta.
+
 ## 2026-12-24 · Tenis v2.3: precio de mercado al corte y partidos largos (`tenis/v2-3-sombra`)
 
 - **Decisión del titular:** el mercado entra en v2 (cambia la regla 7 del plan). El modelo se sigue entrenando sin cuotas; el precio sustituye a π después, porque
