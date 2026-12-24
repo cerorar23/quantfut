@@ -40,6 +40,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Diferencia que ya estaba:** `equipo.json` dentro de la imagen es más antiguo que el de `main`; el motor usa `datos/equipo.json` (`NBA_ESTADO_EQUIPO_JSON`), que no se tocó.
 - **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-29827fed imagen_motor`.
 
+### 2026-12-24 21:57 UTC · Fútbol: ficha y destacado desde el mercado, 19 mercados nuevos en la web · API y worker `1797055f` (PR #576)
+- **Autorización:** «Fusiona y despliega» y «Retoma el despliegue» del titular en el chat. CI verde (12 de 12).
+- **Método:** `scripts/deploy.sh construir|ensayo|desplegar`, capa sobre `1070f74b` (API) y `ce7d02cc` (worker). Antes: el código y la web en ejecución solo diferían de `main` en los archivos del PR y, en la API, en los 4 que ya se habían desplegado solo al worker. Sin migración ni cambios de cron. Los `run.sh` del parley siguen con su imagen (no usan este código).
+- **Ensayo (solo lectura):** sin módulos con error, 326 rutas; con la imagen nueva y las cuotas reales, 19 de 19 partidos de las 72 h siguientes tienen ancla (residuos < 0,01).
+- **Verificado:** `estado` con 0 diferencias; `/health` 200; la portada sirve `app.js?v=ficha-mercado-20261224` y `window-i18n.js?v=20261224`; ficha web y app 200; redes de la API intactas; sin errores en el registro.
+- **Sin verificar:** la primera ancla guardada en `predictions` y los mercados nuevos en un navegador. Los partidos del 26-dic se pronostican el 26 a las 09:00 UTC.
+- **Vuelta atrás:** sin imagen nueva, `FICHA_ANCLA_MERCADO=0` en `.env` y recrear API y worker. Entera: API `releases/compose-antes-20261224-155724.yml`, worker `releases/compose-antes-20261224-155658.yml`, y recrear cada servicio.
+
 ### 2026-12-24 20:36 UTC · NBA: cajas de 32 partidos sin jugadores · SOLO colector NBA `471fba89` (PR #574) y una carga única
 - **Autorización:** «Sí, cárgalos» del titular en el chat (cargar en producción con el CI verde). CI 12 de 12.
 - **Imagen:** `nba-captura:471fba89` = `d8d0c06d` + `captura.py` y `fuentes/propline_box.py` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/captura-574/`. El motor no cambia (`8f35860d`).
