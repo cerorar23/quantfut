@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · NBA: 32 partidos sin caja de jugadores (`fix/nba-cajas-sin-jugadores`)
+
+- **Hueco:** 30 partidos del 23 al 28-nov y 2 del 24-oct tienen marcador de ESPN pero ningún jugador: la oficial respondió 403 y el respaldo de
+  PropLine se saltaba todo partido que ya tuviera `puntos`. Ahora mira si hay minutos de jugadores, y acepta un tramo de fechas
+  (`NBA_PROPLINE_BOX_DESDE`/`_HASTA`). SofaScore no los tiene en el árbol del VPS.
+- **Fiabilidad de PropLine:** en 4 partidos con caja oficial, 450 datos iguales de 450. Las 32 cajas suman 240 minutos por equipo y su marcador.
+- **Punto en el tiempo:** la recepción es la de la carga; el motor las usa solo desde entonces. No son huecos los 18 eventos fantasma de PropLine
+  del 30-oct, 2 suyos del 3-dic ni las 15 fichas duplicadas del 2-nov.
+
 ## 2026-12-24 · El entrenamiento NBA recupera los partidos sin caja de equipo (`fix/nba-entrenamiento-cajas-jugador`)
 
 - **Por qué:** sin caja oficial de equipo el partido se descartaba. De 2026-27 solo entraban 255 partidos; del 10 al 23-dic, 66 de 111.

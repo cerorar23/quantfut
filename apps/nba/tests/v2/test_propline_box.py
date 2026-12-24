@@ -90,3 +90,30 @@ def test_partido_no_final_no_se_pide(base_migrada, tmp_path):
     obtener, visitas = servidor({}, eventos=[dict(EVENTO, status="scheduled", home_score=None, away_score=None)])
     r = pb.capturar(base_migrada, obtener, tmp_path, AHORA, dias=10)
     assert r["ok"] and r["cargados"] == 0 and len(visitas) == 1
+
+
+def test_un_marcador_sin_jugadores_no_impide_pedir_la_caja(base_migrada, tmp_path):
+    """23 a 28-nov-2026: ESPN dio el marcador, la oficial respondió 403 y el respaldo se saltaba el partido."""
+    db = base_migrada
+    local, visitante = identidad.equipo(db, "BOS"), identidad.equipo(db, "WAS")
+    fecha = datetime(2026, 11, 4).date()
+    partido = identidad.partido(db, "espn", "401", fecha, local, visitante, identidad.temporada(fecha))
+    carga.guardar_datos(db, [DatoNuevo(partido_id=partido, entidad_id=e, metrica="puntos", valor=v, fase="final", fuente="espn", recibido_en=AHORA)
+                             for e, v in ((local, 9.0), (visitante, 7.0))])
+    db.commit()
+    obtener, visitas = servidor({"880001": box()})
+    r = pb.capturar(db, obtener, tmp_path, AHORA, dias=10)
+    assert r["ok"] and r["cargados"] == 1 and len(visitas) == 2
+    assert datos(db, "minutos") == [32.5, 32.5]
+    assert db.execute("SELECT count(*) FROM nba.entidad WHERE tipo = 'partido' AND canonica_id = entidad_id").fetchone()[0] == 1
+
+
+def test_un_tramo_antiguo_se_pide_por_fechas_y_se_guarda_con_la_recepcion_real(base_migrada, tmp_path):
+    db = base_migrada
+    obtener, visitas = servidor({"880001": box()})
+    tarde = AHORA + timedelta(days=40)
+    r = pb.capturar(db, obtener, tmp_path, tarde, desde=datetime(2026, 11, 4).date(), hasta=datetime(2026, 11, 5).date())
+    assert visitas[0].endswith("date_from=2026-11-04&date_to=2026-11-05") and r["cargados"] == 1
+    assert db.execute("SELECT DISTINCT recibido_en FROM nba.dato").fetchall() == [(tarde,)]
+    with pytest.raises(ValueError):
+        pb.capturar(db, obtener, tmp_path, tarde, desde=datetime(2026, 11, 6).date(), hasta=datetime(2026, 11, 5).date())
