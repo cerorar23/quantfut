@@ -16,6 +16,13 @@
 - **Qué puede salir del servidor:** solo `/v1/sports/soccer_*/odds` de meses cerrados. La API relee del archivo las cuotas de NBA y tenis de pronósticos ya sellados, y los cierres y resultados sirven para liquidar. `quitar` exige la copia verificada (SHA-256 de cada objeto y ninguno ausente) y `--confirmo`.
 - **Trampa:** un contenedor que emite datos por stdout los duplica en `/var/lib/docker/containers`; siempre `--log-driver none`.
 
+## 2026-12-24 · NBA: solo se leía uno de cada cuatro partes de lesiones (`fix/nba-parte-cuartos`)
+
+- **Causa:** la NBA publica un parte cada cuarto de hora con nombre `HH_MMPM`; el colector pedía solo en punto (`HHPM`, que da 403) y y media.
+  El motor podía sellar con un parte de 45 minutos o más. El 403 se registra como «aún no existe», así que nada avisaba.
+- **Decisión:** se piden los cuatro de cada hora, y solo los posteriores al último cargado: como cuenta la hora de recepción, uno atrasado
+  entraría como el más reciente y devolvería un estado viejo. Se pierde ese parte intermedio, no el estado vigente.
+
 ## 2026-12-24 · NBA: el parte de lesiones no llegaba al motor (`fix/nba-parte-identidad`)
 
 - **Causa:** el PDF no trae id, así que `parte_oficial` crea la entidad `nombre:<normalizado>`; `identidad._persona` no la une porque el

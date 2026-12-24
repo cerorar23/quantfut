@@ -3436,6 +3436,7 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 ## NBA: parte de lesiones sin cruzar en el motor (24-dic-2026)
 
 - [x] `plantilla_pit.cruzar_parte`: el estado del parte llega al jugador de la caja; pruebas con la identidad `nombre:` real.
+- [x] Colector del parte: los cuatro de cada hora (`HH_MM`), sin que uno atrasado pise a otro más nuevo.
 - [ ] Repartir los minutos de los ausentes entre los compañeros (con muchas bajas el «más de» sale en 43 % y ocurre el 50 %).
 - [ ] Medir por versión (`parte=nombre`) cuando haya ≥ 100 partidos sellados.
 - [ ] Destacado NBA: todavía puede elegir props de jugador, que la regla de publicación excluye.
