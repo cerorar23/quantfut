@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 16:55 UTC · Aviso de disco por Telegram · SOLO un script y una línea de cron del host (PR #554, `main` `3aa6103b`)
+- **Autorización:** «Fusionar e instalar» del titular en el chat. CI en verde.
+- **Motivo:** el recolector de PropLine se detiene con menos de 5 GiB libres y estuvo parado del 18 al 24-dic.
+- **Qué:** `~/quantfut/scripts/vigilar_disco.py` (hash igual a `main`) y la línea `50 * * * * … # vigilar-disco` en el crontab de `qf`. Ni imágenes ni contenedores cambian.
+- **Verificado:** `--probar` aceptado por Telegram y pasada real a mano: nivel `ok`, 19,4 GiB libres. **Sin verificar:** la primera pasada del cron (17:50 UTC).
+- **Vuelta atrás:** quitar con `crontab -e` la línea `# vigilar-disco`. Copia previa: `~/quantfut/scripts/crontab-host.before-vigilar-disco-20261224` (restaurarla entera solo si nadie ha cambiado el crontab después).
+
 ### 2026-12-18 04:04 UTC · Pagos: conciliación con Whop, reembolsos, contracargos e ingresos de prueba · API y worker `1070f74b` (PR #552)
 - **Autorización:** «Fusionar y desplegar» del titular en el chat, tras la auditoría de pagos del 17-dic.
 - **Base de datos:** `db/122_whop_ajustes.sql` aplicado antes (aditivo: tabla `whop_ajustes`, `lock_timeout 5s`). Vuelta atrás: `DROP TABLE whop_ajustes` (solo guarda avisos y reembolsos ya sumados).
