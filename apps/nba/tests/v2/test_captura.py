@@ -145,3 +145,15 @@ def test_espn_directo_un_fallo_de_red_no_tumba_la_pasada(base_migrada_dsn, tmp_p
         return 200, SCOREBOARD_NBA
     r = captura.ejecutar("espn_directo", env, AHORA, obtener=obtener)
     assert not r["ok"] and r["calendario"] == 3 and r["fallidos"] == 1
+
+
+def test_propline_box_acepta_un_tramo_por_entorno(base_migrada_dsn, tmp_path):
+    pedidas = []
+
+    def obtener(ruta):
+        pedidas.append(ruta)
+        return 200, b"[]"
+
+    env = {"NBA_DB_DSN": base_migrada_dsn, "NBA_CAPTURA_DIR": str(tmp_path), "NBA_PROPLINE_BOX_DESDE": "2026-11-23", "NBA_PROPLINE_BOX_HASTA": "2026-11-29"}
+    assert captura.ejecutar("propline_box", env, AHORA, obtener=obtener)["ok"]
+    assert pedidas == ["/v1/sports/basketball_nba/scores?date_from=2026-11-23&date_to=2026-11-29"]

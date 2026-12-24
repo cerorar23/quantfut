@@ -1,10 +1,11 @@
 """Resultados y box score desde PropLine, respaldo de la caja oficial (ESPN bloquea desde el 2-dic-2026 y Scrapfly es caro).
 
 A diferencia de las cuotas (`propline.py`), sí pide al proveedor: `/scores` una vez y `/events/{id}/stats` por cada partido
-terminado que aún no tenga resultado. La prioridad de `propline` es la más baja: cuando llega la caja oficial, gana ella.
+terminado que aún no tenga caja de jugadores: el marcador solo no basta (del 23 al 28-nov-2026 lo trajo ESPN, la oficial respondió 403
+y 30 partidos se quedaron sin jugadores). La prioridad de `propline` es la más baja: cuando llega la caja oficial, gana ella.
 No trae titulares, árbitros ni asistencia. Todo se guarda con la hora real de recepción.
 """
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -52,10 +53,14 @@ def _leer(caja: dict, evento: dict):
     return total, jugadores, (cuartos, prorrogas)
 
 
-def capturar(db, obtener, raiz: Path, ahora: datetime, dias: int = 3) -> dict:
-    """`obtener(ruta)` devuelve (estado, cuerpo). Solo pide cajas de partidos finales que aún no tienen resultado."""
+def capturar(db, obtener, raiz: Path, ahora: datetime, dias: int = 3, desde: date | None = None, hasta: date | None = None) -> dict:
+    """`obtener(ruta)` devuelve (estado, cuerpo). Solo pide cajas de partidos finales que aún no tienen minutos de ningún jugador.
+    `desde`/`hasta` recuperan un tramo antiguo (fechas UTC); la recepción guardada sigue siendo `ahora`, nunca la del partido."""
     resumen = {"ok": True, "cargados": 0, "ya_tenian": 0, "fallidos": 0, "datos": 0}
-    ruta = f"{RUTA}/scores?date_from={(ahora - timedelta(days=dias)).date()}&date_to={ahora.date()}"
+    desde, hasta = desde or (ahora - timedelta(days=dias)).date(), hasta or ahora.date()
+    if desde > hasta:
+        raise ValueError(f"tramo vacío: {desde} > {hasta}")
+    ruta = f"{RUTA}/scores?date_from={desde}&date_to={hasta}"
 
     def fallo(objetivo: str, error: str, estado: int | None = None):
         carga.registrar_captura(db, fuente=FUENTE, objetivo=objetivo, fase="final", solicitado_en=ahora, ok=False,
@@ -75,7 +80,7 @@ def capturar(db, obtener, raiz: Path, ahora: datetime, dias: int = 3) -> dict:
         local, visitante = (identidad.equipo(db, NOMBRES[e[k]]) for k in ("home_team", "away_team"))
         partido = identidad.partido(db, FUENTE, str(e["id"]), fecha, local, visitante, identidad.temporada(fecha))
         if db.execute("SELECT EXISTS (SELECT 1 FROM nba.dato d JOIN nba.metrica m USING (metrica_id) WHERE d.partido_id = %s "
-                      "AND m.nombre = 'puntos' AND d.fase = 'final')", (partido,)).fetchone()[0]:
+                      "AND m.nombre = 'minutos' AND d.fase = 'final' AND d.valor > 0)", (partido,)).fetchone()[0]:
             resumen["ya_tenian"] += 1
             continue
         objetivo = f"{RUTA}/events/{e['id']}/stats"

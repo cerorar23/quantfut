@@ -4,11 +4,11 @@
 Entorno: NBA_DB_DSN (obligatorio), NBA_CAPTURA_DIR (originales y estado, por omisión /datos),
 NBA_RUN57_DIR (carpeta captures de run57, solo para espn),
 NBA_PROPLINE_DIR (archivo compartido de PropLine) con NBA_PROPLINE_LOTES y NBA_PROPLINE_DESDE, ZENROWS_API_KEY y NBA_ZENROWS_TOPE_DIARIO (respaldo de pago
-de Rotowire), NBA_PROPLINE_KEY_FILE y NBA_PROPLINE_BOX_DIAS (`propline_box`: resultados desde PropLine, 3 días), SCRAPFLY_API_KEY y NBA_SCRAPFLY_TOPE_DIARIO (final del partido en cdn.nba.com, por omisión 40 créditos al día), NBA_CDN_DIAS (ventana de partidos sin box, 3),
+de Rotowire), NBA_PROPLINE_KEY_FILE y NBA_PROPLINE_BOX_DIAS (`propline_box`: resultados desde PropLine, 3 días; NBA_PROPLINE_BOX_DESDE y _HASTA para un tramo antiguo), SCRAPFLY_API_KEY y NBA_SCRAPFLY_TOPE_DIARIO (final del partido en cdn.nba.com, por omisión 40 créditos al día), NBA_CDN_DIAS (ventana de partidos sin box, 3),
 NBA_SOFASCORE_DIR (árbol `data/v3` del scraper de SofaScore, solo lectura) y NBA_SOFASCORE_DIAS (ventana de partidos recientes, 4).
 """
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 import json
 import os
 from pathlib import Path
@@ -82,7 +82,9 @@ def ejecutar(fuente: str, entorno: Mapping[str, str], ahora: datetime, obtener=N
                     raise FaltaVariable("NBA_PROPLINE_KEY_FILE")
                 obtener = propline_box.obtener_http(propline_box.leer_clave(Path(entorno["NBA_PROPLINE_KEY_FILE"])))
             resumen = propline_box.capturar(db, obtener, raiz / "originales", ahora,
-                                            dias=int(entorno.get("NBA_PROPLINE_BOX_DIAS", "3")))
+                                            dias=int(entorno.get("NBA_PROPLINE_BOX_DIAS", "3")),
+                                            **{k: date.fromisoformat(entorno[v]) for k, v in (("desde", "NBA_PROPLINE_BOX_DESDE"),
+                                                                                              ("hasta", "NBA_PROPLINE_BOX_HASTA")) if entorno.get(v)})
         elif fuente == "historico":
             if "NBA_HISTORICO_DIR" not in entorno:
                 raise FaltaVariable("NBA_HISTORICO_DIR")
