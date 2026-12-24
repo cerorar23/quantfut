@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · NBA: el parte de lesiones no llegaba al motor (`fix/nba-parte-identidad`)
+
+- **Causa:** el PDF no trae id, así que `parte_oficial` crea la entidad `nombre:<normalizado>`; `identidad._persona` no la une porque el
+  canónico ya tiene alias de la misma fuente (`nba_oficial`, el id de la caja). `plantilla_pit` cruzaba por id exacto: `estado` salió vacío en
+  todos los sellos de jugador desde el 3-nov (773 «Out» sellados con ≈ 82 % de jugar; jugaron 2).
+- **Decisión:** se cruza al leer, por nombre normalizado y solo entre los dos equipos del partido; con el nombre en ambos lados no se adivina.
+  No se reescriben identidades: `nba.entidad` y `nba.dato` son inmutables. La versión de props añade `parte=nombre` para medir por separado.
+- **Límites:** no reparte los minutos de los ausentes entre los compañeros ni cambia el pronóstico de equipo (`impacto_bloqueado`).
+
 ## 2026-12-24 · Aviso de disco del VPS por Telegram (`ops/aviso-disco`)
 
 - **Por qué:** el recolector de PropLine se detiene con menos de 5 GiB libres y estuvo parado del 18 al 24-dic. El chequeo diario sí marcó «última captura hace 145 horas», pero nada señalaba al disco ni avisaba antes de llegar al límite.
