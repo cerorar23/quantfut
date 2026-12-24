@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:15 UTC · SofaScore: descarga desde el PC del titular y subida al VPS (sin cambiar código en el VPS)
+- **Autorización:** «Descargar desde el PC» y «Sí, cada 6 h» del titular en el chat.
+- **Motivo:** SofaScore responde `403 challenge` a la IP del VPS con los mismos perfiles que acepta desde el PC.
+- **Qué hace:** `scripts/sofascore_desde_pc.py` toma del VPS los torneos seguidos y los partidos ATP/WTA, baja en el PC lo que falta (solo peticiones directas, sin créditos), sube las carpetas de partidos y los calendarios al árbol `~/sofascore-scraper/data/v3` y reindexa.
+- **Dónde corre:** tarea «QuantFut SofaScore desde PC» (05, 11, 17 y 23 h del PC, oculta) sobre la copia `Documents\SOFASCORE\sofascore_desde_pc.py`; registro en `Documents\SOFASCORE\.runtime\logs\desde_pc.log`. Tras cambiar el script, volver a copiarlo ahí.
+- **Límite:** el cargador diario de fútbol del VPS solo mira los últimos 4 días; lo anterior queda como archivo hasta cargarlo con `--since`.
+- **Vuelta atrás:** `Unregister-ScheduledTask -TaskName 'QuantFut SofaScore desde PC'`. Los archivos subidos son los mismos que descargaría el scraper del VPS.
+
 ### 2026-12-24 20:36 UTC · NBA: cajas de 32 partidos sin jugadores · SOLO colector NBA `471fba89` (PR #574) y una carga única
 - **Autorización:** «Sí, cárgalos» del titular en el chat (cargar en producción con el CI verde). CI 12 de 12.
 - **Imagen:** `nba-captura:471fba89` = `d8d0c06d` + `captura.py` y `fuentes/propline_box.py` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/captura-574/`. El motor no cambia (`8f35860d`).
