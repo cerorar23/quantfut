@@ -33,6 +33,17 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:37 UTC · Tenis v2.3: precio de mercado al corte y partidos largos · SOLO `tenis-motor:fde73301` y `tenis-db` (PR #580)
+- **Autorización:** «Preparar v2.3 en produccion a desplegar» del titular en el chat. CI 12 de 12.
+- **Imagen:** `tenis-motor:fde73301` = `c4920eac` + `src/`, `apps/tenis/src`, `config` y `artefactos` de `main` (hashes iguales; dependencias sin cambios). Contexto en `~/tenis-isolated/build-fde73301`.
+- **Qué cambia:** artefacto `tenis-2.3+fc14f1d37a64`. Con precio de PropLine anterior al corte, el ganador sellado es el del mercado y de él salen los demás mercados; sin precio, π propio. El calendario guarda cuotas en `tenis.precio_mercado`. La web lee v1 y no cambia. `docs/tenis_capas_23_20261224.md`.
+- **Ensayo:** en una base temporal restaurada del respaldo, tres capturas del 5-dic: 1.528 cuotas, 9 de 9 partidos con precio (32 a 36 casas). Registro, pasada del motor y vuelta atrás a la 2.2 probados ahí. Base temporal borrada.
+- **Método:** con los candados del motor y del calendario tomados: respaldo `~/backups/tenis-db/antes-v23-20261224T223714Z.dump`, registro del artefacto, `ejecutar_motor.sh`, `exportar_calendario_propline.py` y `registrar_artefacto.py` (copias `.antes-v23`).
+- **Verificado:** pasadas reales del motor y del calendario sin errores; salud `ok`, 205 sellos con la cadena íntegra.
+- **Sin verificar:** un sello real de la 2.3. No hay partidos ATP, WTA ni Challenger en las 72 h siguientes.
+- **API sin desplegar:** `/tenis/v2/metodologia` sigue diciendo que el mercado no entra; el texto corregido está en `main` y saldrá con el próximo despliegue de la API.
+- **Vuelta atrás:** en `~/tenis-isolated`, `cp -p ejecutar_motor.sh.antes-v23 ejecutar_motor.sh` y `cp -p exportar_calendario_propline.py.antes-v23 exportar_calendario_propline.py`; después `registrar_artefacto.py reactivar --sha256 b6d243c306a25fa7a44e755e7e57230064685e65e042d6f1359b907c8c1cf081 --imagen tenis-motor:c4920eac --aprobado-en-chat "<OK>" --ejecutar`.
+
 ### 2026-12-24 22:15 UTC · SofaScore: descarga desde el PC del titular y subida al VPS (sin cambiar código en el VPS)
 - **Autorización:** «Descargar desde el PC» y «Sí, cada 6 h» del titular en el chat.
 - **Motivo:** SofaScore responde `403 challenge` a la IP del VPS con los mismos perfiles que acepta desde el PC.
