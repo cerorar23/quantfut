@@ -103,11 +103,13 @@ def referencia_plantilla(caja, juegos, equipos_ids, objetivo, en_parte):
     for lado, tri in (("local", tri_l), ("visitante", tri_v)):
         eq = equipos_ids[tri]
         pids = [g[1] for g in juegos if g[0] < fecha and tri in (g[2], g[3])][-10:]
-        plantel = {r[2] for r in antes if r[1] in pids and int(r[8]) == eq}
+        jugo_en = {(r[2], r[1]) for r in antes if r[1] in pids and int(r[8]) == eq}
+        plantel = {j for j, _ in jugo_en}
         for jug, filas in por_jugador.items():
             if int(filas[-1][8]) == eq and (jug in plantel or jug in en_parte) and len(filas) >= 5:
                 ult = filas[-30:]
-                salida[jug] = (lado, tuple(float(r[3]) for r in ult), tuple(tuple(float(x or 0.0) for x in r[4:8]) for r in ult))
+                salida[jug] = (lado, tuple(float(r[3]) for r in ult), tuple(tuple(float(x or 0.0) for x in r[4:8]) for r in ult),
+                               sum(j == jug for j, _ in jugo_en) / len(pids) if pids else 0.0)
     return salida
 
 
@@ -135,7 +137,7 @@ def probar_jugadores(db, elegidos, n, ref_equipo=None):
                                              "WHERE d.partido_id = %s AND m.nombre = 'estado_disponibilidad' AND d.fuente = 'nba_oficial' AND d.recibido_en <= %s",
                                              (pid, corte)).fetchall()}
         ref = referencia_plantilla(caja, juegos, equipos_ids, (fecha, pid, lo, vi), en_parte)
-        motor = {j.id: (lado, j.minutos, j.stats) for lado, js in a.lados.items() for j in js}
+        motor = {j.id: (lado, j.minutos, j.stats, j.presencia) for lado, js in a.lados.items() for j in js}
         if motor != ref:
             res["difs_plantilla_vs_referencia"] += 1
             ej = {"partido": pid, "solo_motor": len(motor.keys() - ref.keys()), "solo_referencia": len(ref.keys() - motor.keys())}

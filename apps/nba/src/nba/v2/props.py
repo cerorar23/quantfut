@@ -5,7 +5,11 @@
 * Minutos: muestras de la distribución condicionada a jugar del módulo `minutos` (las casas anulan la apuesta si no juega).
 * Conteo: dado el minuto, binomial negativa con media `tasa · minutos` y sobredispersión `alfa` estimada con temporadas anteriores;
   la distribución final es la mezcla sobre las muestras de minutos, así la incertidumbre de minutos queda dentro de la cuota.
+* Ausencias: si falta un anotador, los que quedan tiran más por minuto. `factor_ausencias` compara la producción por minuto que se espera
+  del equipo con la de la liga y con la de quienes venían jugando. Medición: `docs/nba_tasa_ausentes_20261224.md`.
 """
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.special import gammaln
 from scipy.stats import nbinom
@@ -13,6 +17,39 @@ from scipy.stats import nbinom
 ESTADISTICAS = ("puntos", "rebotes", "asistencias", "triples")
 TECHO = {"puntos": 70, "rebotes": 35, "asistencias": 30, "triples": 15}
 BORDES_ROL = (10.0, 16.0, 22.0, 28.0, 34.0)       # minutos esperados que separan los niveles de rol
+
+
+@dataclass(frozen=True)
+class Ausencias:
+    liga: tuple[float, ...]                 # producción media por minuto de cada estadística
+    coef: tuple[tuple[float, float], ...]   # por estadística: (frente a la liga, frente a quienes venían jugando)
+    tope: float                             # cambio logarítmico máximo de la tasa
+
+
+def variables_ausencias(tasa, esperados, p_juega, mp, presencia, liga, grupo=None) -> np.ndarray:
+    """(N, E, 2): cuánta producción por minuto le falta al equipo de cada jugador si él juega, en logaritmo.
+
+    Filas = todos los candidatos, dados de baja incluidos; `grupo` separa equipos (None: uno solo). `presencia` = parte de los últimos
+    partidos del equipo que jugó cada uno: así la baja larga, ya recogida en el historial de sus compañeros, no se cuenta dos veces."""
+    tasa, q, p, mp, w = (np.asarray(x, float) for x in (tasa, esperados, p_juega, mp, presencia))
+    g = np.zeros(len(q), int) if grupo is None else np.asarray(grupo)
+    n = g.max() + 1
+
+    def otros(x):
+        return np.bincount(g, p * x, n)[g] - p * x + x
+
+    peso = np.bincount(g, w * mp, n)[g]
+    salida = np.zeros((*tasa.shape, 2))
+    for s in range(tasa.shape[1]):
+        ahora = np.maximum(otros(q * tasa[:, s]) / otros(q), 1e-6)
+        antes = np.bincount(g, w * mp * tasa[:, s], n)[g]
+        salida[:, s, 0] = np.log(liga[s] / ahora)
+        salida[:, s, 1] = np.log(np.divide(antes, peso, out=ahora.copy(), where=(peso > 0) & (antes > 0)) / ahora)
+    return salida
+
+
+def factor_ausencias(variables: np.ndarray, a: Ausencias) -> np.ndarray:
+    return np.exp(np.clip((variables * np.array(a.coef)[None]).sum(axis=2), -a.tope, a.tope))
 
 
 def nivel(minutos_esperados) -> np.ndarray:

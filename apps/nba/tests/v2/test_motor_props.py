@@ -1,9 +1,11 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from nba.v2 import alertas, motor, motor_jugadores, parametros, sellado
+from nba.v2 import alertas, motor, motor_jugadores, parametros, props, sellado
 from nba.v2.carga import DatoNuevo, guardar_datos
 from nba.v2.plantilla_pit import JugadorPlantilla, Plantilla
 from test_plantilla_pit import con_jugadores
@@ -82,7 +84,7 @@ def test_una_baja_sube_los_minutos_y_los_puntos_de_sus_companeros_y_no_los_del_r
     assert par.reparto is not None
 
     def lado(base, estado=None):
-        return tuple(JugadorPlantilla(base + i, f"j{base + i}", estado if i == 0 else None, (float(m),) * 10, ((m / 2, m / 5, m / 8, m / 15),) * 10)
+        return tuple(JugadorPlantilla(base + i, f"j{base + i}", estado if i == 0 else None, (float(m),) * 10, ((m / 2, m / 5, m / 8, m / 15),) * 10, 1.0)
                      for i, m in enumerate((36, 33, 31, 30, 28, 20, 18, 16, 14, 12)))
 
     def puntos(estado):
@@ -96,3 +98,48 @@ def test_una_baja_sube_los_minutos_y_los_puntos_de_sus_companeros_y_no_los_del_r
         assert baja[j]["distribucion"]["minutos_esperados"] > sano[j]["distribucion"]["minutos_esperados"]
         assert baja[j]["escenarios"]["minutos_sin_reparto"] == sano[j]["escenarios"]["minutos_sin_reparto"]
     assert all(baja[j] == sano[j] for j in range(100, 110))
+
+
+def _equipo(estado=None, presencia=1.0):
+    """Un anotador (0,9 puntos por minuto) y nueve compañeros de 0,4; `estado` y `presencia` son los del anotador."""
+    return tuple(JugadorPlantilla(i, f"j{i}", estado if i == 0 else None, (float(m),) * 30, ((m * (0.9 if i == 0 else 0.4), m / 5, m / 8, m / 15),) * 30,
+                                  presencia if i == 0 else 1.0) for i, m in enumerate((36, 33, 31, 30, 28, 20, 18, 16, 14, 12)))
+
+
+def _factores(equipo, par):
+    items = motor_jugadores.pronosticar(Plantilla(1, None, {"local": equipo, "visitante": ()}, "x"), par)
+    return {(x["jugador"], x["mercado"].split(":")[1]): x["escenarios"]["factor_ausencias"] for x in items}
+
+
+def test_si_falta_un_anotador_los_que_quedan_tiran_mas_por_minuto():
+    par = parametros.cargar_props()
+    assert par.ausencias is not None
+    sano, baja, duda = (_factores(_equipo(e), par) for e in ("Available", "Out", "Questionable"))
+    for j in range(1, 10):
+        assert sano[j, "puntos"] < duda[j, "puntos"] < baja[j, "puntos"]
+        assert baja[j, "rebotes"] == pytest.approx(sano[j, "rebotes"], abs=0.002)        # reboteaba como los demás: no deja hueco
+    assert 1.02 < baja[5, "puntos"] / sano[5, "puntos"] < 1.2
+
+
+def test_una_baja_larga_ya_recogida_en_el_historial_pesa_menos_que_una_reciente():
+    par = parametros.cargar_props()
+    reciente, larga = _factores(_equipo("Out", 1.0), par), _factores(_equipo("Out", 0.0), par)
+    assert all(larga[j, "puntos"] < reciente[j, "puntos"] for j in range(1, 10))
+
+
+def test_sin_artefacto_de_ausencias_la_tasa_no_cambia_y_el_factor_tiene_tope():
+    par = parametros.cargar_props()
+    assert set(_factores(_equipo("Out"), replace(par, ausencias=None)).values()) == {1.0}
+    fuerte = replace(par, ausencias=replace(par.ausencias, coef=((50.0, 50.0),) * 4, tope=0.1))
+    assert max(_factores(_equipo("Out"), fuerte).values()) == pytest.approx(np.exp(0.1), abs=1e-4)
+    assert motor_jugadores.pronosticar(Plantilla(1, None, {"local": (), "visitante": ()}, "x"), par) == []
+
+
+def test_las_variables_de_ausencias_no_mezclan_equipos():
+    tasa = np.array([[0.9], [0.4], [0.4], [0.5], [0.5]])
+    args = [np.array(x, float) for x in ([36, 30, 20, 30, 30], [0, 1, 1, 1, 1], [36, 30, 20, 30, 30], [1, 1, 1, 0, 0])]
+    junto = props.variables_ausencias(tasa, *args, (0.47,), np.array([0, 0, 0, 1, 1]))
+    for sel in (slice(0, 3), slice(3, 5)):
+        assert junto[sel] == pytest.approx(props.variables_ausencias(tasa[sel], *(a[sel] for a in args), (0.47,)))
+    assert junto[1, 0] == pytest.approx([np.log(0.47 / 0.4), np.log((36 * 0.9 + 50 * 0.4) / 86 / 0.4)])
+    assert (junto[3:, 0, 1] == 0).all()                                                  # sin presencia conocida no hay comparación reciente

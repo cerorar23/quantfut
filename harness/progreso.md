@@ -16,7 +16,7 @@
 - **No esperar más aciertos:** el destacado acertará casi lo mismo; lo que se corrige es el porcentaje prometido.
 - **Mercados nuevos:** solo los que pasan histórico y 2026/27, y solo con lambdas del mercado. No compiten por el destacado: ninguna casa los cotiza.
 - **Descartado al medir:** aplicar el ajuste por alineación (+0,0006 ± 0,0010, n = 526) y recalibrar la temperatura del 1X2 (no se sostiene fuera de muestra).
-- Detalle: `docs/ficha_ancla_mercado_20261224.md`. Sin desplegar.
+- Detalle: `docs/ficha_ancla_mercado_20261224.md`. Desplegado el 24-dic 21:57 UTC (`1797055f`); la primera ancla real se guarda el 26-dic.
 
 ## 2026-12-24 · El entrenamiento NBA recupera los partidos sin caja de equipo (`fix/nba-entrenamiento-cajas-jugador`)
 
@@ -52,6 +52,13 @@
 - **Decisión del titular:** los meses cerrados se guardan en su PC, en `data/propline_archivo/AAAA-MM/` (ignorado por git). `scripts/archivar_propline.py copiar|verificar|quitar`.
 - **Qué puede salir del servidor:** solo `/v1/sports/soccer_*/odds` de meses cerrados. La API relee del archivo las cuotas de NBA y tenis de pronósticos ya sellados, y los cierres y resultados sirven para liquidar. `quitar` exige la copia verificada (SHA-256 de cada objeto y ninguno ausente) y `--confirmo`.
 - **Trampa:** un contenedor que emite datos por stdout los duplica en `/var/lib/docker/containers`; siempre `--log-driver none`.
+
+## 2026-12-24 · NBA: tasa por minuto cuando falta un anotador (`feat/nba-tasa-ausentes`)
+
+- **Decisión:** la tasa sube según la producción que le falta al equipo frente a la liga y frente a quienes venían jugando, sin constante libre
+  (sería calibración general). Criterio fijado antes de medir, cumplido en 2025-26 y con el mismo signo esta temporada, aunque menor.
+- **Límite:** los props siguen peor que el mercado (Brier +0,0065) y en triples no se demuestra mejora esta temporada.
+- Detalle y cifras: `docs/nba_tasa_ausentes_20261224.md`.
 
 ## 2026-12-24 · NBA: reparto de los minutos de los ausentes (`feat/nba-minutos-ausentes`)
 

@@ -41,6 +41,21 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Límite:** el cargador diario de fútbol del VPS solo mira los últimos 4 días; lo anterior queda como archivo hasta cargarlo con `--since`.
 - **Vuelta atrás:** `Unregister-ScheduledTask -TaskName 'QuantFut SofaScore desde PC'`. Los archivos subidos son los mismos que descargaría el scraper del VPS.
 
+### 2026-12-24 22:02 UTC · NBA: tasa por minuto cuando falta un anotador (`props-2.3`) · SOLO motor NBA `29827fed` (PR #572)
+- **Autorización:** «fusiona y despliega el PR 572 cuando el CI esté verde» del titular en el chat; aprobó además en el chat la orden exacta de fusión y la de activación. CI del PR 12 de 12.
+- **Imagen:** `nba-motor:29827fed` = `8f35860d` + `motor.py`, `motor_jugadores.py`, `parametros.py`, `plantilla_pit.py`, `props.py` y `parametros/props.json` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/motor-572/`. El colector no cambia (`471fba89`).
+- **Verificado sin escribir:** con los mismos datos, la imagen anterior y la nueva dan el mismo sello de equipo (p_local 0,38567) y los mismos 25 jugadores y 100 pronósticos del partido 20173; cambia `version_props` a `props-2.3;648f6e24b2ed`. Simulacro tras activar sin errores.
+- **Diferencia que ya estaba:** `equipo.json` dentro de la imagen es más antiguo que el de `main`; el motor usa `datos/equipo.json` (`NBA_ESTADO_EQUIPO_JSON`), que no se tocó.
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-29827fed imagen_motor`.
+
+### 2026-12-24 21:57 UTC · Fútbol: ficha y destacado desde el mercado, 19 mercados nuevos en la web · API y worker `1797055f` (PR #576)
+- **Autorización:** «Fusiona y despliega» y «Retoma el despliegue» del titular en el chat. CI verde (12 de 12).
+- **Método:** `scripts/deploy.sh construir|ensayo|desplegar`, capa sobre `1070f74b` (API) y `ce7d02cc` (worker). Antes: el código y la web en ejecución solo diferían de `main` en los archivos del PR y, en la API, en los 4 que ya se habían desplegado solo al worker. Sin migración ni cambios de cron. Los `run.sh` del parley siguen con su imagen (no usan este código).
+- **Ensayo (solo lectura):** sin módulos con error, 326 rutas; con la imagen nueva y las cuotas reales, 19 de 19 partidos de las 72 h siguientes tienen ancla (residuos < 0,01).
+- **Verificado:** `estado` con 0 diferencias; `/health` 200; la portada sirve `app.js?v=ficha-mercado-20261224` y `window-i18n.js?v=20261224`; ficha web y app 200; redes de la API intactas; sin errores en el registro.
+- **Sin verificar:** la primera ancla guardada en `predictions` y los mercados nuevos en un navegador. Los partidos del 26-dic se pronostican el 26 a las 09:00 UTC.
+- **Vuelta atrás:** sin imagen nueva, `FICHA_ANCLA_MERCADO=0` en `.env` y recrear API y worker. Entera: API `releases/compose-antes-20261224-155724.yml`, worker `releases/compose-antes-20261224-155658.yml`, y recrear cada servicio.
+
 ### 2026-12-24 20:36 UTC · NBA: cajas de 32 partidos sin jugadores · SOLO colector NBA `471fba89` (PR #574) y una carga única
 - **Autorización:** «Sí, cárgalos» del titular en el chat (cargar en producción con el CI verde). CI 12 de 12.
 - **Imagen:** `nba-captura:471fba89` = `d8d0c06d` + `captura.py` y `fuentes/propline_box.py` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/captura-574/`. El motor no cambia (`8f35860d`).
