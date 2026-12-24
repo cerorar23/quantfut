@@ -9,6 +9,14 @@
 - **Fiabilidad de PropLine:** en 4 partidos con caja oficial, 450 datos iguales de 450. Las 32 cajas suman 240 minutos por equipo y su marcador.
 - **Punto en el tiempo:** la recepción es la de la carga; el motor las usa solo desde entonces. No son huecos los 18 eventos fantasma de PropLine
   del 30-oct, 2 suyos del 3-dic ni las 15 fichas duplicadas del 2-nov.
+## 2026-12-24 · Ficha y destacado de fútbol desde el mercado, y 19 mercados derivados (`futbol/ficha-ancla-mercado`)
+
+- **Por qué:** en producción el modelo pierde 0,027 ± 0,005 de log-loss en 1X2 frente a Pinnacle y su peso óptimo es 0, pero la ficha y el destacado seguían saliendo de él. Alta probabilidad, ya anclada, cumple (76,5 → 76,6 %).
+- **Decisión del titular:** mercado donde haya cuota válida y encaje (residuo ≤ 0,02); modelo de respaldo. Se congela al predecir, no al abrir la página, para que lo publicado no cambie después. No va en el lote ni en `/matches/{id}` (decisión del 3-oct de no publicar el justo de Pinnacle); por lo mismo el 1X2 público sigue con el modelo salvo `FICHA_ANCLA_CABECERA=1`.
+- **No esperar más aciertos:** el destacado acertará casi lo mismo; lo que se corrige es el porcentaje prometido.
+- **Mercados nuevos:** solo los que pasan histórico y 2026/27, y solo con lambdas del mercado. No compiten por el destacado: ninguna casa los cotiza.
+- **Descartado al medir:** aplicar el ajuste por alineación (+0,0006 ± 0,0010, n = 526) y recalibrar la temperatura del 1X2 (no se sostiene fuera de muestra).
+- Detalle: `docs/ficha_ancla_mercado_20261224.md`. Sin desplegar.
 
 ## 2026-12-24 · El entrenamiento NBA recupera los partidos sin caja de equipo (`fix/nba-entrenamiento-cajas-jugador`)
 

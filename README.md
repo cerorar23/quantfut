@@ -449,6 +449,8 @@ clasificación, alineaciones y bajas, servida por `/web/partidos` y
 `/web/partidos/{id}` (`api/fichas.py`). No lleva cuotas, precio justo ni la
 opinión del modelo: publicar el precio justo de Pinnacle de cada partido
 dejaría a cualquiera reproducir el criterio de picks.
+La lista de mercados y el destacado de fútbol salen desde el 24-dic-2026 de Pinnacle sin margen cuando el ajuste encaja, y del modelo
+si no (`publish/ancla_mercado.py`, `docs/ficha_ancla_mercado_20261224.md`); el 1X2 público de la cabecera sigue siendo el del modelo.
 El backend expone `/track-record`, `/calibration`, `/chain`, `/picks/free`,
 `/v1/picks`, `/v1/fair-price/{id}` (privado desde 2026-09-28: dice qué casa
 paga por encima del justo, que es el criterio), `/leagues`, `/teams`,

@@ -3,6 +3,13 @@
 > Recortado el 2026-11-10: aquí solo quedan las secciones con alguna tarea abierta. El backlog completo, con lo cerrado, está en
 > `harness/archivo/tareas_hasta_20261110.md`. Al cerrar la última tarea de una sección, muévela allí.
 
+## 24-dic-2026 · Ficha de fútbol desde el mercado (rama `futbol/ficha-ancla-mercado`)
+- [x] Ancla congelada con la predicción, lista de mercados y destacado desde ella, 19 mercados derivados en la web.
+- [ ] Decisión del titular: encender `FICHA_ANCLA_CABECERA` (1X2 público igual al de la lista) o mantener la reserva del 3-oct.
+- [ ] Desplegar worker y API (y `window-i18n.js`, `app.js`, `index.html` desde `main`) con el visto bueno del titular; comprobar la primera ancla en `data_completeness`.
+- [ ] Finales de febrero de 2027: repetir la medida con partidos nuevos (acierto del destacado y de cada derivado).
+- [ ] Decisión del titular: sustituir el parley v2 por `parley_probabilidad` (sombra 44/70 frente a 25/111 del v2 desde el 20-nov).
+
 ## 11-nov-2026 · Menú «Web y App» en `/control`: una sola configuración para web y Flutter (plan, rama `plan/menu-web-y-app`, nada implementado)
 
 **Objetivo (pedido del titular, 11-nov-2026):** que la web y la app se publiquen lo menos posible y que el servidor entregue la mayor

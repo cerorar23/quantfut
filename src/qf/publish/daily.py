@@ -505,11 +505,20 @@ def generate_predictions(model_path: str | None = None, solo_partido: str | None
                 markets["1x2"] = adjusted
                 meta_pred["residual_applied"] = True
 
+        # Referencia de mercado de la ficha y del destacado. Las lambdas del modelo se guardan sin tocar.
+        from . import ancla_mercado
+        try:
+            ancla = ancla_mercado.calcular(m['match_id'], m['kickoff_utc'], meta_pred['rho'], datetime.now(timezone.utc))
+        except Exception:
+            log.exception('Sin ancla de mercado para %s; la ficha usa el modelo', m['match_id'])
+            ancla = None
+
         destacado_web = None
-        if meta_pred['both_teams_known']:
+        if ancla or meta_pred['both_teams_known']:
             from .destacado_web import congelar
             try:
-                destacado_web = congelar(m, (meta_pred['home_lambda'], meta_pred['away_lambda'], meta_pred['rho']))
+                destacado_web = congelar(m, (ancla['lambda'], ancla['mu'], ancla['rho']) if ancla else
+                                         (meta_pred['home_lambda'], meta_pred['away_lambda'], meta_pred['rho']))
             except Exception:
                 log.exception('Destacado sin registro previo para %s; no entrará en el historial', m['match_id'])
         with conn() as c, c.cursor() as cur:
@@ -533,6 +542,7 @@ def generate_predictions(model_path: str | None = None, solo_partido: str | None
                              "residual_applied": meta_pred.get("residual_applied",
                                                                False),
                              "ajuste_altitud": info_altitud,
+                             **({'ancla_mercado': ancla} if ancla else {}),
                              **({'web_destacado': destacado_web} if destacado_web else {}),
                              **({"sello_tardio": info_final} if info_final else {})}),
                  etapa),

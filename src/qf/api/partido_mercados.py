@@ -1,7 +1,8 @@
 """
 Lista de mercados de un partido (pestaña Pronósticos de la app).
 
-Todo sale de (lambda, mu, rho): con ellos `pricing` reproduce EXACTAMENTE lo que
+Todo sale de (lambda, mu, rho). Desde el 2026-12-24 son las del mercado (Pinnacle sin margen, `publish.ancla_mercado`)
+cuando la predicción las trae; si no, las del modelo, con las que `pricing` reproduce EXACTAMENTE lo que
 el modelo guarda en `predictions.markets` (comprobado: diferencia 0,0 en 40
 predicciones), y para las ligas solo sharp los saca del ajuste a Pinnacle del
 pick. Córners y tarjetas usan el modelo estadístico y SOLO sus líneas validadas
@@ -22,6 +23,7 @@ from ..comercial import acceso_cupos
 from ..db import query, query_one
 from ..eval.clv import _settle_outcome
 from ..model import estadisticas_mercado as em
+from ..model import mercados_derivados as derivados
 from ..model import primer_tiempo as modelo_1t
 from ..model import pricing
 
@@ -29,7 +31,8 @@ NIVEL_ALTA, NIVEL_SOLIDA = .75, .60
 
 # Orden canónico de las categorías (el de los candados, que no ordena por probabilidad).
 GRUPOS = ('RESULTADO', 'DOBLE OPORTUNIDAD', 'EMPATE NO ACCIÓN', 'GOLES', 'GOLES DE EQUIPO',
-          'AMBOS MARCAN', 'HÁNDICAP', 'ESPECIALES', '1ª MITAD', 'CÓRNERS', 'TARJETAS')
+          'AMBOS MARCAN', 'HÁNDICAP', 'ESPECIALES', '1ª MITAD', 'CÓRNERS', 'TARJETAS',
+          'COMBINADAS', 'MULTIGOLES', '2ª MITAD')
 
 LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
 LINEAS_EQUIPO = (0.5, 1.5)
@@ -194,6 +197,31 @@ def filas_complementarias(lam: float, mu: float, rho: float, local: str, visitan
     for side, p in nil.items():
         anadir('ESPECIALES', 'Gana a cero', 'win_to_nil', side, None, f'{nombre[side]} gana sin recibir gol', p)
     return nuevas
+
+
+def filas_derivadas(lam: float, mu: float, rho: float, local: str, visitante: str) -> list[dict]:
+    """Rangos de goles, combinadas y 2ª mitad (`model.mercados_derivados`): solo con lambdas del mercado, que es como se midieron."""
+    equipo = {'home': local, 'away': visitante}
+    resultado = {'1X': f'{local} o empate', 'X2': f'{visitante} o empate', '12': f'{local} o {visitante} (sin empate)',
+                 'home': f'Gana {local}'}
+    filas = []
+    for o, p in derivados.opciones(lam, mu, rho):
+        if o.market.startswith('multigoles'):
+            lado = o.market.removeprefix('multigoles').lstrip('_')
+            lo, hi = o.selection.split('-')
+            grupo, titulo, texto = 'MULTIGOLES', f'Goles de {equipo[lado]}' if lado else 'Rango de goles', f'Entre {lo} y {hi} goles'
+        elif o.market in ('dc_totals', 'h2h_totals'):
+            res, sentido = o.selection.split('_')
+            grupo, titulo = 'COMBINADAS', 'Resultado y goles'
+            texto = f"{resultado[res]} y {'más' if sentido == 'over' else 'menos'} de {_fmt(o.line)} goles"
+        else:
+            grupo = '2ª MITAD'
+            titulo, texto = {'goals_2h': ('Gol en la 2ª mitad', 'Habrá gol en la 2ª mitad'),
+                             'home_2h': ('Marca en la 2ª mitad', f'{local} marca en la 2ª mitad'),
+                             'away_2h': ('Marca en la 2ª mitad', f'{visitante} marca en la 2ª mitad'),
+                             'goal_both_halves': ('Gol en las dos mitades', 'Habrá gol en las dos mitades')}[o.market]
+        filas.append(_fila(grupo, titulo, o.market, o.selection, o.line, texto, p))
+    return filas
 
 
 def liga_de_partido(match_id: str) -> str | None:
@@ -479,7 +507,9 @@ def aplicar_acceso_web(filas: list[dict], marcadores: list[dict], abiertas: dict
     # Con cuotas reales en el partido, solo cuentan las opciones que una casa cotiza: el precio del modelo (1/prob) es
     # una cuota justa sin margen que ninguna casa paga y no se puede comparar con la de una casa (titular, 2-nov-2026).
     hay_casa = any(f.get('cuota_tipo') in CUOTA_REAL for f in efectivas.values())
-    candidatas = [f for f in efectivas.values() if not hay_casa or f.get('cuota_tipo') in CUOTA_REAL]
+    # Los derivados no los cotiza ninguna casa que leamos: no compiten por el destacado ni por los mercados gratis.
+    candidatas = [f for f in efectivas.values() if (f.get('cuota_tipo') in CUOTA_REAL if hay_casa
+                                                    else f.get('market') not in derivados.MERCADOS)]
     ganador = destacado_valor.elegir_destacado(candidatas, prob='prob', precio=precio_referencia)
     validas = sorted((f for f in candidatas if destacado_valor.cumple_filtro(f.get('prob'), precio_referencia(f))),
                      key=lambda f: -f['prob'])
@@ -488,7 +518,8 @@ def aplicar_acceso_web(filas: list[dict], marcadores: list[dict], abiertas: dict
     tope = len(efectivas) if gratis is None else gratis
     elegidas = elegidas[:tope]
     if len(elegidas) < tope:
-        resto = sorted((f for f in efectivas.values() if f['id'] not in elegidas and f['id'] != vetada), key=lambda f: -f['prob'])
+        resto = sorted((f for f in efectivas.values() if f['id'] not in elegidas and f['id'] != vetada),
+                       key=lambda f: (f.get('market') in derivados.MERCADOS, -f['prob']))
         elegidas += [f['id'] for f in resto[:tope - len(elegidas)]]
     gratis = {key: abiertas.get(key) or {} for key in elegidas}
     filas_out, marcadores_out = aplicar_acceso(filas, marcadores, {**abiertas, **{k: v for k, v in gratis.items() if k not in abiertas}}, plus)
@@ -547,6 +578,9 @@ def resultado_fila(fila: dict, partido: dict) -> str | None:
                 return None
             hecho = (h1 > 0 and a1 > 0) if market == 'ht_btts' else h1 + a1 > 0
             return 'win' if hecho == (sel == 'yes') else 'loss'
+        if market in derivados.MERCADOS:
+            return derivados.liquidar(derivados.Opcion(market, str(sel), line), hg, ag,
+                                      _entero(partido.get('home_goals_ht')), _entero(partido.get('away_goals_ht')))
         outcome = _settle_outcome(market, str(sel), line, hg, ag)[0]
     except (ValueError, KeyError, TypeError):
         return None
@@ -576,24 +610,40 @@ def con_resultados(filas: list[dict], partido: dict | None) -> list[dict]:
 
 # --- fuentes de lambdas ---------------------------------------------------------------------
 
-def lambdas_goles(match_id: str) -> tuple[float, float, float] | None:
-    """(lambda, mu, rho): la predicción propia o, si la liga no tiene modelo o el modelo no
-    conoce a alguno de los equipos (`both_teams_known=false`), el ajuste a Pinnacle."""
+class Lambdas(tuple):
+    """(lambda, mu, rho) que además dice de dónde sale: 'mercado' o 'modelo'."""
+    fuente: str
+
+    def __new__(cls, valores, fuente: str):
+        self = super().__new__(cls, valores)
+        self.fuente = fuente
+        return self
+
+
+def lambdas_goles(match_id: str) -> Lambdas | None:
+    """El ancla de mercado guardada con la predicción (`publish.ancla_mercado`); sin ella, la predicción propia; y si la liga
+    no tiene modelo o este no conoce a alguno de los equipos (`both_teams_known=false`), el ajuste a Pinnacle del pick."""
+    from ..publish import ancla_mercado
     row = query_one("SELECT home_lambda, away_lambda, rho, "
-                    "data_completeness->>'both_teams_known' AS conocido FROM predictions WHERE match_id=%s "
-                    'ORDER BY generated_at DESC LIMIT 1', (match_id,))
+                    "data_completeness->>'both_teams_known' AS conocido, data_completeness->'ancla_mercado' AS ancla "
+                    f'FROM predictions WHERE match_id=%s ORDER BY {ancla_mercado.ORDEN_SQL} LIMIT 1', (match_id,))
+    ancla = ancla_mercado.leer(row.get('ancla')) if row else None
+    if ancla:
+        return Lambdas((ancla['lambda'], ancla['mu'], ancla['rho']), 'mercado')
+    fuente = 'modelo'
     if row and str(row.get('conocido')).lower() != 'false':
         vals = (float(row['home_lambda']), float(row['away_lambda']), float(row['rho'] or 0))
     else:
         row = query_one('SELECT fit FROM alta_prob_picks WHERE match_id=%s AND fit IS NOT NULL '
                         'ORDER BY decided_at DESC LIMIT 1', (match_id,))
         fit = row['fit'] if row else None
+        fuente = 'mercado'
         try:
             vals = (float(fit['lambda']), float(fit['mu']), float(fit.get('rho') or 0))
         except (TypeError, KeyError, ValueError, AttributeError):
             return None
     ok = all(math.isfinite(v) and abs(v) < 10 for v in vals) and vals[0] > 0 and vals[1] > 0
-    return vals if ok else None
+    return Lambdas(vals, fuente) if ok else None
 
 
 _TTL = 3600.0
@@ -685,6 +735,8 @@ def construir(match_id: str, local: str, visitante: str, abiertas: dict[str, dic
     filas += filas_estadisticas(corners, tarjetas)
     if web:
         filas += filas_complementarias(*lam, local, visitante, {f['id'] for f in filas})
+        if getattr(lam, 'fuente', 'modelo') == 'mercado':
+            filas += filas_derivadas(*lam, local, visitante)
         filas = con_cuotas_casas(filas, cuotas_casas(match_id))
         dest_abierto = (plus or cupo.destacados_gratis_dia is None or not isinstance(kickoff, datetime)
                         or match_id in destacados_gratis_del_dia(kickoff, cupo.destacados_gratis_dia))
@@ -709,7 +761,7 @@ def construir(match_id: str, local: str, visitante: str, abiertas: dict[str, dic
         if destacado and not destacado.get('locked'):
             destacado = con_resultados([destacado], partido)[0]
         return {'filas': filas, 'marcadores': marcadores, 'destacado': destacado,
-                'rango': list(RANGO_DESTACADO), 'abiertas': sum(not f['locked'] for f in filas),
+                'fuente': getattr(lam, 'fuente', 'modelo'), 'rango': list(RANGO_DESTACADO), 'abiertas': sum(not f['locked'] for f in filas),
                 'total': len(filas)}
     filas, marcadores = aplicar_acceso(filas, marcadores, abiertas, plus,
                                        gratis_app(filas, cupo.mercados_gratis_partido))

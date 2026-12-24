@@ -150,9 +150,11 @@ def test_un_residuo_intermedio_solo_pasa_con_el_limite_de_alta_probabilidad():
 
 
 def test_el_limite_de_alta_probabilidad_no_se_cuela_en_rutas_no_medidas():
-    """Solo la línea de alta probabilidad lo usa; la escalera, el parley y la primera mitad no se midieron con 0,02."""
+    """Solo la línea de alta probabilidad y el ancla de la ficha (medida aparte el 2026-12-24: 880 partidos de producción con
+    residuo ≤ 0,02, docs/ficha_ancla_mercado_20261224.md); la escalera, el parley y la primera mitad no se midieron con 0,02."""
     from pathlib import Path
     src = Path(__file__).resolve().parents[1] / "src" / "qf"
     usan = {str(f.relative_to(src)).replace("\\", "/") for f in src.rglob("*.py")
             if "MAX_RESIDUO_AJUSTE_ALTA" in f.read_text(encoding="utf-8")}
-    assert usan == {"publish/alta_prob.py", "publish/alta_prob_datos.py", "publish/alta_prob_ext.py"}
+    assert usan == {"publish/alta_prob.py", "publish/alta_prob_datos.py", "publish/alta_prob_ext.py",
+                    "publish/ancla_mercado.py"}
