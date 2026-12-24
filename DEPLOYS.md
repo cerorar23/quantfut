@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 23:53 UTC · Nombres nuevos de PropLine: aprender lo inequívoco y avisar del partido perdido · SOLO worker `49a420a5` (PR #584)
+- **Autorización:** «Fusiona y despliega» del titular en el chat. CI del PR 12 de 12.
+- **Imagen:** `quantfut-worker:49a420a5`, construida sobre `1797055f` con `scripts/deploy.sh`. En `src/qf` cambian `ingest/propline_partidos.py`, `ingest/nombres_nuevos.py` (nuevo) y un texto de `api/tenis_v2.py`. La API no se tocó.
+- **Verificado:** hashes iguales a `main`, módulos sin errores, 0 reinicios. Carga del calendario lanzada a mano a las 23:54: 44 partidos nuevos, entre ellos los 18 que faltaban por el nombre, y ninguno perdido por nombre. Los alias de la nota de las 22:54 quedan comprobados.
+- **Sin ver todavía:** un nombre aprendido o avisado en producción; ese caso solo se probó en el ensayo sin escrituras.
+- **Siguen fuera:** 4 eventos por `evento_gemelo` (Vitória Guimarães-Rio Ave y Moreirense-Académico de Viseu, publicados el 27-dic y el 3-ene).
+- **Ojo:** el SSH del servidor rechazó conexiones a ratos y cortó dos veces la construcción; se repitió con pausas.
+- **Vuelta atrás:** restaurar `~/quantfut/releases/compose-antes-20261224-175319.yml` como `docker-compose.yml` y `docker compose up -d --no-deps --no-build --force-recreate worker` (vuelve a `1797055f`).
+
 ### 2026-12-24 22:54 UTC (hora de la nota) · 39 alias de equipos en 14 ligas (solo datos, sin despliegue)
 - **Autorización:** «Añádelos», del titular en el chat.
 - **Causa:** PropLine usaba nombres sin alias («QPR», «Tromsø», «PSV»...): unos 35 partidos jugados y 18 próximos no estaban en `matches`.
