@@ -389,7 +389,9 @@ def _validar(payload: dict, fid: str) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------- referencias
-def actualizar_referencias(c, cli: Cliente, dias_atras: int = 4) -> dict:
+def actualizar_referencias(c, cli: Cliente, dias_atras: int = 30) -> dict:
+    # El hub de la liga trae toda la temporada en una petición: mirar 30 días no cuesta más y recupera los partidos
+    # jugados durante un bloqueo (con 4 días, los del 1 al 13-dic-2026 se quedaron sin referencia y sin cerrar).
     equipo = {r["fotmob_team_id"]: r["team_id"] for r in c.execute("SELECT fotmob_team_id, team_id FROM fotmob_equipo")}
     r = {"competiciones": 0, "nuevas": 0, "sin_equipo": 0, "sin_partido": 0}
     ahora = datetime.now(timezone.utc)
@@ -780,7 +782,7 @@ def cerrar_partido(c, cli: Cliente, f: dict, rellenar: bool = True) -> str:
     return "cerrados"
 
 
-def cerrar_huerfanos(c, cli: Cliente, dias_atras: int = 10) -> dict:
+def cerrar_huerfanos(c, cli: Cliente, dias_atras: int = 30) -> dict:
     """Respaldo de resultados: cierra con FotMob lo que PropLine deja abierto más de ESPERA_RESULTADO.
 
     PropLine no da resultado de algunas ligas o partidos (`expired`), y sin resultado no se liquida ningún producto.

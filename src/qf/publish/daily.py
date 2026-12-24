@@ -153,8 +153,9 @@ def _consensus_totals(match_id: str) -> dict[str, list[float]]:
                   bookmaker, line, selection, price
            FROM odds_snapshots
            WHERE match_id = %s AND market = 'totals' AND line IS NOT NULL
+             AND captured_at > now() - make_interval(secs => %s)
            ORDER BY bookmaker, line, selection, captured_at DESC""",
-        (match_id,),
+        (match_id, settings.consensus_max_age_hours * 3600),
     )
     por_linea: dict[float, dict[str, dict[str, float]]] = {}
     for r in rows:
@@ -332,8 +333,9 @@ def _consensus(match_id: str) -> dict:
     rows = query(
         """SELECT DISTINCT ON (bookmaker, selection) bookmaker, selection, price
            FROM odds_snapshots WHERE match_id = %s AND market = 'h2h'
+             AND captured_at > now() - make_interval(secs => %s)
            ORDER BY bookmaker, selection, captured_at DESC""",
-        (match_id,),
+        (match_id, settings.consensus_max_age_hours * 3600),
     )
     q: dict[str, dict[str, float]] = {}
     for r in rows:

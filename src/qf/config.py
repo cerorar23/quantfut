@@ -188,6 +188,9 @@ class Settings:
     # precios de 19 h: un pick con un precio que ya no existe engaña al
     # suscriptor y hace trampa en el track record.
     soft_quote_max_age_hours: float = _f("SOFT_QUOTE_MAX_AGE_HOURS", 6.0)
+    # Antigüedad máxima de la cuota que entra en el consenso de mercado del lote diario. Lo normal es < 6 h (ligas
+    # lejanas, una captura cada 6 h); con la captura parada del 18 al 24-dic-2026 se guardaron consensos de hasta 108 h.
+    consensus_max_age_hours: float = _f("CONSENSUS_MAX_AGE_HOURS", 12.0)
 
     # --- Ráfagas para medir la latencia de las casas blandas (db/038) ---
     # Tope de créditos de The Odds API al mes (decisión del usuario,

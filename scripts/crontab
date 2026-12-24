@@ -114,14 +114,16 @@ PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
 # cada 5 min; archivo de partidos terminados cada hora; y cada hora, a :50 y sin peticiones, `completar` rellena en
 # `matches` las estadísticas vacías (córners, tarjetas, tiros...) con la página ya guardada; el xG sigue su regla propia
 # (página de ≥ 20 h y partido de más de 36 h).
-50 5 * * * cd /app && flock -n /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura referencias >> /var/log/fotmob_captura.log 2>&1
+# Todas comparten candado y arrancan en el mismo segundo que `previos`: solo `previos` (cada 5 min) se salta el turno
+# (`-n`); las demás esperan (`-w`). Con `-n` en todas, `referencias` corrió 2 de 6 días y `resultados` 11 de 24 h (24-dic).
+50 5 * * * cd /app && flock -w 240 /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura referencias >> /var/log/fotmob_captura.log 2>&1
 */5 * * * * cd /app && flock -n /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura previos >> /var/log/fotmob_captura.log 2>&1
-35 * * * * cd /app && flock -n /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura posteriores >> /var/log/fotmob_captura.log 2>&1
-50 * * * * cd /app && flock -n /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura completar >> /var/log/fotmob_captura.log 2>&1
+35 * * * * cd /app && flock -w 240 /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura posteriores >> /var/log/fotmob_captura.log 2>&1
+50 * * * * cd /app && flock -w 240 /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura completar >> /var/log/fotmob_captura.log 2>&1
 # Resultados con la primera fuente que los tenga (titular, 25-oct-2026): `qf.ingest.live` cierra al pitido con FotMob.
 # Este respaldo, cada hora, cierra lo que siga abierto a las 2 h 30 min del saque (enfriamiento, fuera del listado) si
 # terminó en el tiempo reglamentario y con los mismos dos equipos; después liquida.
-55 * * * * cd /app && flock -n /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura resultados >> /var/log/fotmob_captura.log 2>&1
+55 * * * * cd /app && flock -w 240 /tmp/fotmob_captura.lock python -m qf.ingest.fotmob_captura resultados >> /var/log/fotmob_captura.log 2>&1
 
 # Clima histórico ERA5 de los partidos ya jugados (db/082), incremental: solo pide a Copernicus lo que aún no cubren
 # los archivos guardados (Copernicus publica con ~7 días de retraso). Necesita CDS_API_TOKEN en el entorno.
