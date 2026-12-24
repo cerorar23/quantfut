@@ -5,11 +5,14 @@
   el error absoluto baja ≈ 3 % frente a la media de los últimos 5 partidos, estable en tres temporadas.
 * Incertidumbre: cuantiles de los residuos (real - pronóstico) de temporadas anteriores, por tramo de minutos esperados;
   así la cobertura de los intervalos se calibra sola y la dispersión crece con los minutos esperados, como indica la ficha 58.
+* Ausentes: `repartir` corrige el punto de cada jugador según los minutos que le faltan o le sobran a su equipo hasta 240. Escalar en
+  proporción a 240 empeora el error (5,00 → 5,31 en 2024-25): los suplentes absorben mucho más que los titulares. Ver
+  docs/nba_reparto_minutos_20261224.md.
 * No juega: con probabilidad `1 - p_juega` (capa de disponibilidad) la distribución pone 0 minutos.
 
 Solo usa minutos de partidos ANTERIORES del propio jugador; la salida temprana y las entradas tardías ya están en sus residuos.
 """
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -22,12 +25,36 @@ DECAIMIENTO = 0.70        # peso de cada partido respecto del siguiente más rec
 CORTES = (15.0, 25.0)     # tramos de minutos esperados: < 15, 15-25, >= 25
 N_CUANTILES = 99
 MAXIMO = 60.0             # con prórrogas largas nadie pasa de aquí
+MINUTOS_EQUIPO = 240.0
 
 
 @dataclass(frozen=True)
 class Residuos:
     cortes: tuple[float, ...]
     cuantiles: tuple[np.ndarray, ...]       # por tramo: N_CUANTILES residuos ordenados (real - pronóstico)
+
+
+@dataclass(frozen=True)
+class Reparto:
+    coef: tuple[float, ...]                 # (1, mp, falta, falta·mp, sobra, sobra·mp)
+    tope: float                             # minutos de falta o sobra que se consideran: más allá no hay datos que lo sostengan
+    maximo: float
+
+
+def variables_reparto(mp, falta, tope: float) -> np.ndarray:
+    """(N, 6) variables del reparto; `falta` = 240 - minutos esperados del equipo si el jugador juega (negativa si sobran)."""
+    mp, falta = np.asarray(mp, float), np.asarray(falta, float)
+    f, s = np.clip(falta, 0.0, tope), np.clip(falta, -tope, 0.0)
+    return np.column_stack([np.ones_like(mp), mp, f, f * mp, s, s * mp])
+
+
+def repartir(candidatos: Mapping[int, tuple[float, float]], r: Reparto) -> dict[int, float]:
+    """{jugador: (minutos si juega, P(juega))} de UN equipo → minutos si juega tras contar los ausentes y los que vuelven."""
+    if not candidatos:
+        return {}
+    mp, p = np.array(list(candidatos.values()), float).T
+    falta = MINUTOS_EQUIPO - ((p * mp).sum() - p * mp + mp)
+    return dict(zip(candidatos, np.clip(mp + variables_reparto(mp, falta, r.tope) @ np.array(r.coef), 1.0, r.maximo).tolist()))
 
 
 def jugados_validos(jugados: Sequence[float | None]) -> list[float]:

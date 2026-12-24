@@ -92,3 +92,27 @@ def test_escenarios_suman_uno_y_enumeran_los_mas_inciertos():
 def test_escenarios_no_inventan_incertidumbre():
     e = disp.escenarios({i: 1.0 for i in range(10)})
     assert len(e) == 1 and e[0].ausentes == frozenset() and e[0].prob == 1.0
+
+
+REPARTO = minutos.Reparto((-1.1, 0.011, 0.2, -0.005, 0.067, -0.0014), 60.0, 42.0)
+
+
+def equipo(p_estrella):
+    return {1: (36.0, p_estrella), **{i: (30.0, 1.0) for i in range(2, 6)}, **{i: (14.0, 1.0) for i in range(6, 12)}}       # 240 con la estrella
+
+
+def test_repartir_da_los_minutos_del_ausente_sobre_todo_a_los_suplentes():
+    completo, sin = minutos.repartir(equipo(1.0), REPARTO), minutos.repartir(equipo(0.0), REPARTO)
+    suplente, titular = sin[6] - completo[6], sin[2] - completo[2]
+    assert suplente == pytest.approx(36 * (0.2 - 0.005 * 14)) and titular == pytest.approx(36 * (0.2 - 0.005 * 30)) and suplente > titular > 0
+    dudoso = minutos.repartir(equipo(0.5), REPARTO)
+    assert completo[6] < dudoso[6] < sin[6]                                      # una duda pesa por su probabilidad
+
+
+def test_repartir_quita_minutos_si_vuelven_jugadores_y_no_extrapola():
+    lleno = minutos.repartir({**equipo(1.0), 12: (30.0, 1.0)}, REPARTO)
+    assert lleno[6] < minutos.repartir(equipo(1.0), REPARTO)[6]
+    pocos = minutos.repartir({1: (20.0, 1.0)}, REPARTO)                          # faltan 220: solo cuentan los 60 del tope
+    assert pocos[1] == pytest.approx(20 - 1.1 + 0.22 + 60 * (0.2 - 0.1))
+    assert minutos.repartir({}, REPARTO) == {}
+    assert max(minutos.repartir({i: (41.9, 0.2) for i in range(3)}, minutos.Reparto((9.0, 0, 0, 0, 0, 0), 60.0, 42.0)).values()) == 42.0

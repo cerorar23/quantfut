@@ -24,6 +24,13 @@
 - **Qué puede salir del servidor:** solo `/v1/sports/soccer_*/odds` de meses cerrados. La API relee del archivo las cuotas de NBA y tenis de pronósticos ya sellados, y los cierres y resultados sirven para liquidar. `quitar` exige la copia verificada (SHA-256 de cada objeto y ninguno ausente) y `--confirmo`.
 - **Trampa:** un contenedor que emite datos por stdout los duplica en `/var/lib/docker/containers`; siempre `--log-driver none`.
 
+## 2026-12-24 · NBA: reparto de los minutos de los ausentes (`feat/nba-minutos-ausentes`)
+
+- **Decisión:** los minutos esperados suman la falta o el exceso del equipo hasta 240, con coeficientes aprendidos: el suplente absorbe mucho más
+  que el titular. El reparto proporcional se descartó porque empeora el error (5,00 → 5,31). Criterio fijado antes de medir y cumplido en 2025-26.
+- **Límite:** los props siguen peor que el mercado (Brier +0,0071). Falta el aumento de tiros por minuto de los que quedan.
+- Detalle y cifras: `docs/nba_reparto_minutos_20261224.md`.
+
 ## 2026-12-24 · NBA: solo se leía uno de cada cuatro partes de lesiones (`fix/nba-parte-cuartos`)
 
 - **Causa:** la NBA publica un parte cada cuarto de hora con nombre `HH_MMPM`; el colector pedía solo en punto (`HHPM`, que da 403) y y media.
