@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 18:34 UTC · NBA: los cuatro partes de lesiones de cada hora · SOLO colector NBA `d8d0c06d` (PR #562)
+- **Autorización:** «Corrígelo y despliega» y «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde (12 de 12).
+- **Imagen:** `nba-captura:d8d0c06d` = `f77f852e` + `parte_oficial.py` de `main` (hash igual; el anterior solo difería de `main` en los finales de línea). Contexto en `~/nba-isolated/releases/captura-8a34b251/`.
+- **Ensayo (sin escribir, con la imagen anterior y el archivo nuevo):** los 8 partes de las dos últimas horas descargados e interpretados.
+- **Verificado:** `parte` y `rotowire` a mano, `ok`. Pasada real del cron de las 18:45 UTC: `01_45PM` con 200 y sin ningún 403. **Sin verificar:** un parte con bajas (los equipos de Navidad aún no las habían enviado) y el primer sello real (25-dic, desde las 16:10 UTC).
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_actual.antes-d8d0c06d imagen_actual`. Los datos cargados son solo-anexar.
+
 ### 2026-12-24 18:30 UTC · Renovación del modelo de equipo de la NBA (PR #561, `372cb6f8`)
 
 - **Qué:** `scripts/renovar_nba_vps.sh` → `~/nba-isolated/nba-captura/renovar_equipo.sh` y `evaluar_renovacion.py` nuevo en `releases/auditoria-a491f225…/apps/nba/ops/`. Hashes iguales a `main`. Sin cambios en imágenes, cron, base ni modelo activo (`5bb7a654f42e`).
