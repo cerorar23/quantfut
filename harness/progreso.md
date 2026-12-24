@@ -18,6 +18,12 @@
 - **Hallazgo sin corregir:** el entrenamiento descarta los partidos sin estadísticas de equipo. Del 10 al 23-dic usó 66 de 111, y el 24-dic una renovación no aprendería ninguno. PropLine y SofaScore sí traen las de cada jugador, de las que podrían sumarse las de equipo.
 - La clave de la base sale de `motor.env` y ya no está escrita en el guion.
 
+## 2026-12-24 · Respaldo al PC que aguanta cortes de internet (`ops/respaldo-pc-intermitente`)
+
+- **Qué fallaba:** desde el 11-nov solo se completaron 6 copias de la base principal en el PC. La ventana visible moría al cerrarla o apagar el equipo, sin reintento hasta el día siguiente; la de NBA volvía a bajar 2,9 GB desde cero, y un corte dejaba un volcado truncado con nombre definitivo.
+- **Decisión:** el PC del titular no tiene internet todos los días, así que no hay hora fija. `scripts/respaldo_vps.ps1` corre oculto cada 2 h, sale si hubo copia buena hace menos de 20 h, reanuda lo parcial y exige SHA-256 antes de dar el nombre final. Baja solo el último volcado de cada base: cada uno es completo.
+- **Límite:** el VPS conserva 2 días de la base principal; sin internet en el PC no hay copia fuera del servidor. No borra copias antiguas del PC.
+
 ## 2026-12-24 · Archivo de PropLine por meses en el PC (`ops/archivar-propline`)
 
 - **Decisión del titular:** los meses cerrados se guardan en su PC, en `data/propline_archivo/AAAA-MM/` (ignorado por git). `scripts/archivar_propline.py copiar|verificar|quitar`.
