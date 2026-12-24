@@ -6,6 +6,7 @@
 #   scripts/deploy.sh construir <api|worker>   construye en el servidor la imagen del commit actual (`git archive`
 #                                       por SSH: no hace falta clave de despliegue ni `git pull` en el servidor)
 #   scripts/deploy.sh ensayo <api|worker> <imagen>   solo lectura: módulos importables y, en el worker, entradas del cron
+#   scripts/deploy.sh limpiar           lista las imágenes de api/worker sin uso ni mención; con CONFIRMO=si las borra
 #   scripts/deploy.sh desplegar <api|worker> <imagen>   respalda el compose, cambia SOLO la etiqueta de ese servicio
 #                                       y recrea SOLO ese servicio. Exige CONFIRMO=si
 #
@@ -78,11 +79,57 @@ exigir_main_limpio() {
 }
 servicio_valido() { case "${1:-}" in api|worker) ;; *) echo "servicio: api o worker"; exit 2 ;; esac; }
 
+# Con menos de 5 GiB libres se para la captura de cuotas de los tres deportes. Una imagen del worker puede escribir
+# unos 6,5 GiB si no se reutiliza la capa del navegador: así se quedó sin cuotas el servidor el 17 y el 18-dic-2026.
+exigir_espacio() {  # $1 = GiB mínimos antes de construir
+  libre=$("${SSH[@]}" "df --output=avail -BG / | tail -n 1 | tr -dc 0-9")
+  [ "$libre" -ge "$1" ] || { echo "ERROR: $libre GiB libres en el servidor; hacen falta $1 para construir. Prueba: scripts/deploy.sh limpiar"; exit 1; }
+}
+
+limpiar() {  # Conserva las 2 más nuevas de cada servicio, las de cualquier contenedor y las citadas en cron o archivos.
+  "${SSH[@]}" "CONFIRMO=${CONFIRMO:-no} bash -s" <<'REMOTO'
+set -euo pipefail
+refs=$(mktemp); trap 'rm -f "$refs"' EXIT
+crontab -l > "$refs"
+find ~ -xdev -maxdepth 6 -type f \( -name '*.sh' -o -name '*.yml' -o -name '*.py' -o -name '*.json' -o -name 'IMAGE' -o -name 'imagen_*' \) \
+  -size -200k -not -path '*/.venv/*' -not -path '*/data/*' -not -path '*/datos/*' -not -name 'compose-antes-*' \
+  -print0 2>/dev/null | xargs -0 -r grep -hE 'quantfut-(api|worker)|sha256:' >> "$refs" || true
+for repo in quantfut-api quantfut-worker; do
+  docker images "$repo" --format '{{.Repository}}:{{.Tag}} {{.ID}}' | tail -n +3 | while read -r img id; do
+    if [ -n "$(docker ps -aq --filter ancestor="$img" < /dev/null)" ]; then echo "conservo $img (contenedor)"
+    elif grep -qF -e "$img" -e "sha256:$id" "$refs"; then echo "conservo $img (citada)"
+    elif [ "$CONFIRMO" = si ]; then docker rmi "$img" < /dev/null > /dev/null && echo "borrada  $img"
+    else echo "borrable $img"; fi
+  done
+done
+df -h / | tail -n 1
+REMOTO
+}
+
+# Si las dependencias son las mismas que las de la imagen que corre, se parte de ella y solo se cambia el código
+# (≈ 30 MB). Sin esto, con la caché de Docker vacía cada imagen del worker vuelve a escribir varios GiB.
+imagen_base() {  # $1 = servicio. Imprime la imagen que corre si sirve de base; nada si hay que construir entera.
+  corre=$("${SSH[@]}" "docker inspect quantfut-$1-1 --format '{{.Config.Image}}'") || return 0
+  commit=${corre##*:}
+  git cat-file -e "$commit^{commit}" 2>/dev/null || return 0
+  git diff --quiet "$commit" HEAD -- Dockerfile requirements.txt requirements-fotmob-browser.txt || return 0
+  capas=$("${SSH[@]}" "docker image inspect $corre --format '{{len .RootFS.Layers}}'") || return 0
+  [ "$capas" -lt 90 ] || return 0      # el límite de overlayfs son 128: de vez en cuando, imagen entera
+  echo "$corre"
+}
+
 construir() {  # $1 = servicio. Imagen: quantfut-<servicio>:<commit>. No toca ningún contenedor.
   servicio_valido "${1:-}"; exigir_main_limpio
+  base=$(imagen_base "$1")
+  if [ -n "$base" ]; then exigir_espacio 7; elif [ "$1" = worker ]; then exigir_espacio 14; else exigir_espacio 9; fi
   sha=$(git rev-parse --short HEAD); dir="releases/$1-$sha"
   git archive HEAD Dockerfile requirements.txt requirements-fotmob-browser.txt src frontend apps/tenis/src apps/tenis/config | "${SSH[@]}" "mkdir -p ~/quantfut/$dir && tar -x -C ~/quantfut/$dir"
-  if [ "$1" = worker ]; then args=(--build-arg ENABLE_FOTMOB_BROWSER=1); else args=(); fi
+  if [ -n "$base" ]; then
+    echo "dependencias sin cambios: se parte de $base"
+    { echo "FROM $base"; echo "RUN rm -rf /app/src /app/frontend /app/apps/tenis/src /app/apps/tenis/config"
+      git show HEAD:Dockerfile | tr -d '\r' | grep '^COPY .*/ /app/'; } | "${SSH[@]}" "cat > ~/quantfut/$dir/Dockerfile.ligero"
+    args=(-f Dockerfile.ligero)
+  elif [ "$1" = worker ]; then args=(--build-arg ENABLE_FOTMOB_BROWSER=1); else args=(); fi
   "${SSH[@]}" "cd ~/quantfut/$dir && docker build -q ${args[*]} -t quantfut-$1:$sha ." && echo "imagen quantfut-$1:$sha lista (ensayo y luego desplegar)"
 }
 
@@ -120,7 +167,8 @@ case "${1:-estado}" in
   estado) estado ;;
   congelar) congelar "${2:-}" ;;
   construir) construir "${2:-}" ;;
+  limpiar) limpiar ;;
   ensayo) ensayo "${2:-}" "${3:-}" ;;
   desplegar) desplegar "${2:-}" "${3:-}" ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  *) sed -n '2,16p' "$0"; exit 2 ;;
 esac

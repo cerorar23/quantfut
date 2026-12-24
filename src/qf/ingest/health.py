@@ -346,6 +346,16 @@ def check_model_freshness() -> tuple[bool, str]:
     return True, f"Modelo {row[0]['model_version']} ({d:.0f} días)"
 
 
+def check_fotmob_references() -> tuple[bool, str]:
+    """Sin referencias nuevas no hay once, bajas, xG ni cierre de respaldo, y la tarea que no corre no deja error."""
+    h = query("SELECT EXTRACT(EPOCH FROM (now() - max(corrida_en))) / 3600 AS h FROM fotmob_captura_log "
+              "WHERE accion = 'referencias' AND NOT denegado")[0]["h"]
+    if h is None or h > 50:
+        return False, ("Nunca se han enlazado partidos con FotMob" if h is None
+                       else f"FotMob no enlaza partidos nuevos desde hace {h:.0f} h (debe ser a diario)")
+    return True, f"Partidos enlazados con FotMob hace {h:.0f} h"
+
+
 CHECKS = [
     ("calendario", check_fixtures_horizon),
     ("partidos huérfanos", check_orphan_matches),
@@ -354,6 +364,7 @@ CHECKS = [
     ("cierres", check_closing_coverage),
     ("nombres sin emparejar", check_unresolved_names),
     ("cobertura de bajas", check_injuries_coverage),
+    ("referencias de FotMob", check_fotmob_references),
     ("frescura del xG", check_xg_freshness),
     ("cobertura del xG", check_xg_coverage),
     ("liquidación", check_settlement_lag),

@@ -10,6 +10,14 @@
   No se reescriben identidades: `nba.entidad` y `nba.dato` son inmutables. La versión de props añade `parte=nombre` para medir por separado.
 - **Límites:** no reparte los minutos de los ausentes entre los compañeros ni cambia el pronóstico de equipo (`impacto_bloqueado`).
 
+## 2026-12-24 · Por qué se paran los pronósticos y la captura (`ops/causas-paradas`)
+
+- **Disco, causa de fondo:** el archivo de PropLine crece ≈ 0,5 GB/día (88 % son cuotas de las ligas del motor y la NBA: no hay nada que dejar de pedir), pero lo que cruzó el límite el 17 y el 18-dic fueron los despliegues: la capa del navegador del worker (3,2 GB) se reconstruyó tras borrar la caché. `deploy.sh construir` parte de la imagen que corre si las dependencias no cambian (≈ 30 MB en vez de varios GB), exige espacio libre y `deploy.sh limpiar` lista o borra imágenes sin uso ni mención.
+- **Candado de FotMob:** cinco tareas compartían `flock -n` y arrancaban en el mismo segundo que `previos`; la que perdía se saltaba sin dejar rastro (`referencias`, 2 de 6 días; `resultados`, 10-16 de 24 h). Ahora solo `previos` se salta el turno, las demás esperan. `tests/test_crontab_candados.py` lo exige para cualquier candado compartido.
+- **Partidos sin cerrar:** `referencias` miraba 4 días atrás y `resultados` 10; un bloqueo más largo dejaba partidos abiertos para siempre. Ambos miran 30 días (el hub de la liga ya trae la temporada: sin peticiones extra en `referencias`).
+- **Consenso caducado:** el lote diario guardó consensos de hasta 108 h. Máximo 12 h (`CONSENSUS_MAX_AGE_HOURS`). No alteró probabilidades: la mezcla con el mercado y el residuo están apagados en el modelo activo, y picks, alta probabilidad y escalera ya exigían ≤ 6 h.
+- **Avisos:** `scripts/vigilar_captura.py` (cron del host) avisa a las 3 h sin capturas y dice el motivo; el chequeo diario suma «referencias de FotMob».
+
 ## 2026-12-24 · Aviso de disco del VPS por Telegram (`ops/aviso-disco`)
 
 - **Por qué:** el recolector de PropLine se detiene con menos de 5 GiB libres y estuvo parado del 18 al 24-dic. El chequeo diario sí marcó «última captura hace 145 horas», pero nada señalaba al disco ni avisaba antes de llegar al límite.
