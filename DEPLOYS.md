@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 18:52 UTC · El entrenamiento NBA recupera partidos sin caja de equipo, y modelo renovado · SOLO `exportar_equipo.py` y `equipo.json` (PR #564, `74650873`)
+
+- **Qué:** `exportar_equipo.py` en `releases/auditoria-a491f225…/apps/nba/ops/` (hash igual a `main`) y una renovación a mano, pedida por el titular. Modelo activo: `5bb7a654f42e` → `af0c26a9dc35` (6.401 → 7.021 partidos, datos hasta el 23-dic). Caduca el 31-dic 18:52 UTC si no se renueva antes. Sin cambios en imágenes, cron ni base.
+- **Comprobado:** la comparación previa lo aceptó sin bloqueos ni avisos; los 5 partidos de Navidad se calculan sin errores en simulacro.
+- **Vuelta atrás del modelo:** `cp -p datos/equipo.before-20261224.json datos/equipo.json` en `~/nba-isolated/nba-captura` (caduca el 30-dic 05:00 UTC).
+- **Vuelta atrás de la exportación:** en esa carpeta `ops`, `cp -p exportar_equipo.py.before-20261224 exportar_equipo.py`.
+
 ### 2026-12-24 18:34 UTC · NBA: los cuatro partes de lesiones de cada hora · SOLO colector NBA `d8d0c06d` (PR #562)
 - **Autorización:** «Corrígelo y despliega» y «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde (12 de 12).
 - **Imagen:** `nba-captura:d8d0c06d` = `f77f852e` + `parte_oficial.py` de `main` (hash igual; el anterior solo difería de `main` en los finales de línea). Contexto en `~/nba-isolated/releases/captura-8a34b251/`.
