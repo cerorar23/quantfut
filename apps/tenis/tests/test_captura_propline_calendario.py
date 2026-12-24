@@ -173,6 +173,25 @@ def test_captura_completa_idempotencia_y_reprogramacion(esquema, tmp_path):
         assert motor.buscar_partidos_pendientes(db, "vx", ts("2026-11-18T15:30:00Z")) == []
 
 
+def test_precios_orientados_al_jugador_1_solo_cerca_del_inicio_e_idempotentes(esquema, tmp_path):
+    with esquema.conectar() as db:
+        db.execute(f"SET search_path TO {esquema.nombre}, {esquema.nombre_op}, public")
+        _, ids = mundo(db)
+        res = ResolutorMultifuente(db)
+        h2h = [["pinnacle", 1.5, 2.7], ["bet365", 1.48, 2.75], ["rota", "x", 2], ["rep", 1.5, 2.6], ["rep", 1.6, 2.4], ["uno", 1.0, 9]]
+        lejos = pc.capturar(db, doc([ev("1", "Daniil Prueba", "Carlos Test", h2h=h2h)]), tmp_path, res, AHORA)
+        assert (lejos.partidos_nuevos, lejos.precios_nuevos) == (1, 0)                      # faltan más de 4 h
+        cerca = doc([ev("1", "Daniil Prueba", "Carlos Test", h2h=h2h)], sha="d" * 64, recibido="2026-11-18T10:07:00+00:00")
+        r = pc.capturar(db, cerca, tmp_path, res, ts("2026-11-18T10:12:00Z"))
+        assert r.precios_nuevos == 4 and pc.capturar(db, cerca, tmp_path, res, ts("2026-11-18T10:12:00Z")).estado == "sin_cambios"
+        filas = db.execute("SELECT casa, lado, cuota_decimal::float8, clase_cierre, recibido_en FROM precio_mercado "
+                           "WHERE fuente = 'propline' AND evento_fuente = '1' ORDER BY casa, lado").fetchall()
+        j1 = min(ids["Carlos Test"][0], ids["Daniil Prueba"][0])
+        orden = (1.5, 2.7) if j1 == ids["Daniil Prueba"][0] else (2.7, 1.5)                # lado 1 = id menor, no el local
+        assert [f[2] for f in filas if f[0] == "pinnacle"] == list(orden) and {f[0] for f in filas} == {"pinnacle", "bet365"}
+        assert all(f[3] == "c" and f[4] == ts("2026-11-18T10:07:00Z") for f in filas)
+
+
 def test_el_exportador_y_la_inferencia_ven_el_partido_de_propline(esquema, tmp_path):
     with esquema.conectar() as db:
         db.execute(f"SET search_path TO {esquema.nombre}, {esquema.nombre_op}, public")

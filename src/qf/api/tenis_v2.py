@@ -269,17 +269,19 @@ def metodologia():
     """Declaración metodológica transparente, compuertas de calidad y sesgos conocidos."""
     return {
         "sistema": "QuantFut Tenis v2 (Beta)",
-        "version_modelo": "tenis-2.0+sprint6",
+        "version_modelo": "tenis-2.3",
         "mision": "Modelado probabilístico honesto y sin fines de lucro para tenis profesional ATP y WTA.",
         "arquitectura": {
             "componente_R": "Rating dinámico bayesiano con efectos estructurales de superficie y fatiga.",
             "componente_P": "Probabilidades de servicio y resto con incertidumbre bivariada conjunta.",
             "componente_C": "Inversión matemática analítica de la probabilidad del partido para coherencia exacta entre mercados.",
+            "capa_mercado": "Mediana entre casas de la probabilidad sin margen, recibida antes del corte. Sin al menos 3 casas se usa la probabilidad propia.",
+            "capa_juegos": "Corrección de partidos largos sobre la distribución conjunta (mejor de 3), sin cambiar la probabilidad del ganador.",
             "calibracion": "Varianza predictiva inflada (c_inf) ajustada en periodos anteriores a 2019 para garantizar calibración fuera de muestra.",
         },
         "principios_inmutables": [
             "Sin apuestas, sin apuestas de valor simuladas, sin Kelly, stakes ni métricas de retorno financiero engañoso.",
-            "El mercado NUNCA entra al modelo generativo (independencia estricta de predicción).",
+            "El modelo generativo se entrena sin cuotas. Desde la versión 2.3, si hay precio de mercado antes del corte, ese precio sustituye a la probabilidad propia del ganador; la propia queda guardada en el sello.",
             "Liquidación siempre con resultados propios verificados, jamás con calificaciones de terceros.",
             "Sellado criptográfico inmutable previo al inicio con corte fijo (T_ref - 60 min).",
         ],
@@ -292,7 +294,7 @@ def metodologia():
         },
         "sesgos_conocidos_declarados": {
             "totales_juegos_sesgo_iid": (
-                "La distribución conjunta asume independencia condicional entre puntos del partido. "
+                "Medido sin la corrección de partidos largos de la versión 2.3. La distribución conjunta asume independencia condicional entre puntos del partido. "
                 "Esto genera un sesgo empírico documentado de +0.736 juegos en ATP y +0.608 juegos en WTA "
                 "respecto al promedio real, el cual se declara públicamente para conocimiento del usuario."
             ),

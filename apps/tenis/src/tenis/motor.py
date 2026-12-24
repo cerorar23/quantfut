@@ -5,7 +5,9 @@ Reglas operativas estrictas:
 2. Corte fijo: `corte = T_ref - 60 min`, con `T_ref` = inicio programado más temprano conocido.
 3. Sellado estricto antes del saque: si `ahora >= T_ref`, el partido se omite y se emite alerta `sello_tardio`.
 4. El motor solo sella dentro de la ventana operativa `[T_ref - 60 min, T_ref)` (o con corte fijo en modo ensayo).
-5. Las cuotas de mercado de referencia se anotan en `referencia_mercado` sin entrar jamás al modelo generativo.
+5. El modelo generativo (filtro, Ŝ y su entrenamiento) nunca ve cuotas. Si el artefacto trae `capa_mercado` (2.3, decisión del titular
+   del 24-dic-2026), el precio de PropLine recibido antes del corte sustituye a π DESPUÉS del modelo; sin precio se sella con π propio.
+   El consenso usado se anota siempre en `referencia_mercado` y π propio en `entradas.pi_modelo`.
 6. Sellado todo o nada por partido (ganador, sets, hándicaps, totales, tiebreak).
 """
 from __future__ import annotations
@@ -22,7 +24,7 @@ from typing import Any
 
 from tenis import alertas
 from tenis.alertas import enviar_alerta
-from tenis.modelo import capa_edad
+from tenis.modelo import capa_edad, capa_juegos, capa_mercado
 from tenis.inferencia import inferir
 from tenis.modelo.datos import FORMATOS
 from tenis.modelo.hiperparametros import huella
@@ -136,6 +138,19 @@ def buscar_partidos_pendientes(
     return [dict(zip(cols, r)) for r in rows]
 
 
+def aplicar_capa_mercado(pi: float, precio: dict | None, circ_params: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+    """(π final, trazas). Sin capa en el artefacto no cambia nada; sin precio utilizable se queda con π propio y dice por qué."""
+    if not circ_params.get("capa_mercado"):
+        return pi, {}
+    capa = capa_mercado.CapaMercado.desde_dict(circ_params["capa_mercado"])
+    if precio is None:
+        return pi, {"mercado_usado": False, "mercado_motivo": "sin_precio"}
+    if precio["casas"] < capa.min_casas:
+        return pi, {"mercado_usado": False, "mercado_motivo": "pocas_casas"}
+    final = capa_mercado.aplicar(precio["p"], capa)
+    return final, {"mercado_usado": True, "pi_final": round(final, 6)}
+
+
 def simular_y_sellar_partido(
     db: Any,
     partido: dict[str, Any],
@@ -198,10 +213,23 @@ def simular_y_sellar_partido(
     pi_lado1, traza_edad = aplicar_capa_edad(pi_lado1, e1, e2, circ_params)
     var_pred = var_rho + c_inf
 
-    u = unir(s_hat, pi_lado1, fmt_idx, sig_eps, rho_eps, var_pred)
+    precio = capa_mercado.precio_al_corte(db, partido_id, corte)
+    pi_final, traza_mercado = aplicar_capa_mercado(pi_lado1, precio, circ_params)
+    try:
+        u = unir(s_hat, pi_final, fmt_idx, sig_eps, rho_eps, var_pred)
+    except ValueError:
+        if not traza_mercado.get("mercado_usado"):
+            raise
+        # Precio tan extremo que el simulador no lo alcanza con esta Ŝ: se sella con π propio y queda anotado.
+        pi_final, traza_mercado = pi_lado1, traza_mercado | {"mercado_usado": False, "mercado_motivo": "fuera_de_rango"}
+        u = unir(s_hat, pi_final, fmt_idx, sig_eps, rho_eps, var_pred)
     inc = sigma_m(sig_eps, rho_eps, var_pred)
     fmt = Formato(mejor_de, decisivo)
     dist = distribucion_mezclada(u.p_a, u.p_b, fmt, inc)
+    traza_juegos = {}
+    if circ_params.get("capa_juegos") and capa_juegos.aplicable(fmt):
+        capa_j = capa_juegos.CapaJuegos.desde_dict(circ_params["capa_juegos"])
+        dist, traza_juegos = capa_juegos.inclinar(dist, capa_j), {"capa_juegos": True}
 
     # Conversión al contrato Pydantic
     contrato_dist = a_contrato(
@@ -222,16 +250,12 @@ def simular_y_sellar_partido(
         "prior_ranking": inferencia["prior_ranking"],
         "historia_corta": inferencia["historia_corta"],
         "fatiga_desconocida": inferencia["fatiga_desconocida"],
-        "fuente_pi": "filtro_psi_congelado",
-    } | traza_edad
+        "fuente_pi": "mercado_propline" if traza_mercado.get("mercado_usado") else "filtro_psi_congelado",
+    } | traza_edad | traza_mercado | traza_juegos
 
-    # Buscar referencia de mercado a la fecha de corte
-    ref_row = db.execute(
-        "SELECT casa, mercado, cuota_decimal FROM precio_mercado "
-        "WHERE partido_id = %s AND recibido_en <= %s ORDER BY recibido_en DESC LIMIT 2",
-        (partido_id, corte),
-    ).fetchall()
-    referencia = {r[0]: {"mercado": r[1], "cuota": float(r[2])} for r in ref_row} if ref_row else {}
+    referencia = {} if precio is None else {"ganador": {
+        "prob_lado1": round(precio["p"], 6), "casas": precio["casas"], "evento": precio["evento"],
+        "recibido_en": precio["recibido_en"].astimezone(UTC).isoformat()}}
 
     if dry_run:
         return {
@@ -239,6 +263,8 @@ def simular_y_sellar_partido(
             "partido_id": partido_id,
             "corte": corte.isoformat(),
             "distribucion": dist_redondeada.model_dump(),
+            "entradas": entradas,
+            "referencia_mercado": referencia,
         }
 
     try:

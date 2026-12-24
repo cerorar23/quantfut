@@ -32,5 +32,15 @@ def test_documento_minimo_ordenado_y_con_huella_estable():
     json.dumps(d1)
 
 
+def test_cuotas_solo_de_los_partidos_cercanos_y_en_orden_local_visitante():
+    def dos_vias(eventos, recibido):
+        return [dict(e, bookmakers=[{"key": "z", "markets": [{"key": "h2h", "outcomes": [{"name": "D", "price": 3.0}, {"name": "C", "price": 1.4}]}]},
+                                    {"key": "a", "markets": [{"key": "totals", "outcomes": [{"name": "Over", "price": 1.9}, {"name": "Under", "price": 1.9}]}]}])
+                for e in eventos]
+    recibo = {"received_at": "2026-11-18T06:30:00+00:00"}                      # A-B a 3,5 h; C-D a 4,5 h
+    d = ex.extraer(lambda *a, **k: ([dict(EVENTOS[0], home_team="C", away_team="D"), EVENTOS[1]], recibo), AHORA, dos_vias)
+    assert d["eventos"][1]["h2h"] == [["z", 1.4, 3.0]] and "h2h" not in d["eventos"][0]
+
+
 def test_sin_lote_reciente_no_inventa_nada():
     assert ex.extraer(lambda *a, **k: (None, None), AHORA) is None

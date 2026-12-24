@@ -16,11 +16,14 @@ from typing import Any
 
 from tenis.modelo import hiperparametros as hp
 from tenis.modelo.capa_edad import CapaEdad
+from tenis.modelo.capa_juegos import CapaJuegos
+from tenis.modelo.capa_mercado import CapaMercado
 from tenis.modelo.parametros import Psi
 from tenis.modelo.puntos import PsiP
 
 IMAGEN = re.compile(r"^tenis-motor:[A-Za-z0-9._-]+$")
 TIPO = "modelo"
+CAPAS_23 = {"capa_mercado": CapaMercado, "capa_juegos": CapaJuegos}      # 24-dic-2026: exigen su propio informe
 
 
 def version_modelo(sha256: str, menor: int) -> str:
@@ -28,16 +31,45 @@ def version_modelo(sha256: str, menor: int) -> str:
     return f"tenis-2.{int(menor)}+{sha256[:12]}"
 
 
+def _sin_capas_23(contenido: dict) -> dict:
+    """El artefacto del que parten las capas de la 2.3 (hiperparámetros base + capa de edad)."""
+    previo = json.loads(json.dumps(contenido))
+    previo.pop("nota_capas_2_3", None)
+    for cfg in previo["circuitos"].values():
+        for k in CAPAS_23:
+            cfg.pop(k, None)
+    return previo
+
+
+def _validar_capas_23(contenido: dict, ruta_informe: Path | None) -> dict[str, dict]:
+    """Coeficientes de las capas 2.3 por circuito. Cada una exige un IC95 por debajo de 0 en SU informe (se recalcula: no se cree la marca)."""
+    capas = {c: {k: cls.desde_dict(cfg[k]).como_dict() for k, cls in CAPAS_23.items() if cfg.get(k)} for c, cfg in contenido["circuitos"].items()}
+    if not any(capas.values()):
+        return {}
+    if ruta_informe is None:
+        raise ValueError("el artefacto trae capas de la 2.3: falta su informe (--informe-capas)")
+    informe = json.loads(Path(ruta_informe).read_text(encoding="utf-8"))
+    if informe["sha256_base"] != hp.huella(_sin_capas_23(contenido)):
+        raise ValueError("el informe de las capas 2.3 no corresponde al artefacto de partida")
+    for c, puestas in capas.items():
+        for k in puestas:
+            g = informe["circuitos"].get(c, {}).get(f"G_{k}")
+            if not g or not g["dif"] <= g["hi"] < 0:
+                raise ValueError(f"{c}: el artefacto trae {k} pero no pasa G_{k}")
+            puestas[k] = puestas[k] | {"compuerta": {x: g[x] for x in ("dif", "lo", "hi", "n")}}
+    return capas
+
+
 def _base_sin_capa(contenido: dict) -> dict:
-    """El mismo contenido sin la capa de edad: debe coincidir con el artefacto que se evaluó."""
-    base = json.loads(json.dumps(contenido))
+    """El mismo contenido sin ninguna capa: debe coincidir con el artefacto que se evaluó."""
+    base = _sin_capas_23(contenido)
     base.pop("nota_capa_edad", None)
     for cfg in base["circuitos"].values():
         cfg.pop("capa_edad", None)
     return base
 
 
-def validar(ruta_json: Path, ruta_informe: Path, menor: int = 1) -> dict[str, Any]:
+def validar(ruta_json: Path, ruta_informe: Path, menor: int = 1, ruta_informe_capas: Path | None = None) -> dict[str, Any]:
     """Plan de registro de un artefacto. Lanza ValueError si algo impide registrarlo; las advertencias no bloquean."""
     contenido = hp.leer(Path(ruta_json))                         # falla si la huella declarada no coincide
     sha = hp.huella(contenido)
@@ -51,6 +83,7 @@ def validar(ruta_json: Path, ruta_informe: Path, menor: int = 1) -> dict[str, An
         PsiP(**{k: (tuple(v) if isinstance(v, list) else v) for k, v in cfg["psi_p"].items()})
         resumen[c] = {"capa_edad": CapaEdad.desde_dict(cfg["capa_edad"]).como_dict() if cfg.get("capa_edad") else None}
 
+    capas_23 = _validar_capas_23(contenido, ruta_informe_capas)
     informe = json.loads(Path(ruta_informe).read_text(encoding="utf-8"))
     if informe["sha256_hiperparametros"] != hp.huella(_base_sin_capa(contenido)):
         raise ValueError("el informe de compuertas no corresponde a los hiperparámetros base de este artefacto")
@@ -66,9 +99,9 @@ def validar(ruta_json: Path, ruta_informe: Path, menor: int = 1) -> dict[str, An
         compuertas[c] = {k: v for k, v in g.items() if k != "G_recalibracion"} | {
             "n_evaluados": r["n_evaluados"], "no_fuga_violaciones": r["no_fuga"]["violaciones"]}
     informe_compuertas = {"sha256_hiperparametros_base": informe["sha256_hiperparametros"], "eval_rango": informe["eval_rango"],
-                          "sha256_predicciones_base": informe["sha256_predicciones_total"], "circuitos": compuertas}
+                          "sha256_predicciones_base": informe["sha256_predicciones_total"], "circuitos": compuertas} | ({"capas_2_3": capas_23} if capas_23 else {})
     return {"sha256": sha, "version_modelo": version_modelo(sha, menor), "tipo": TIPO, "informe_compuertas": informe_compuertas,
-            "capa_edad": {c: v["capa_edad"] for c, v in resumen.items()}, "advertencias": advertencias}
+            "capa_edad": {c: v["capa_edad"] for c, v in resumen.items()}, "capas_2_3": capas_23, "advertencias": advertencias}
 
 
 def activo(db: Any) -> dict | None:
