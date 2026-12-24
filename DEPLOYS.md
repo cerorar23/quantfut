@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:54 UTC (hora de la nota) · 39 alias de equipos en 14 ligas (solo datos, sin despliegue)
+- **Autorización:** «Añádelos», del titular en el chat.
+- **Causa:** PropLine usaba nombres sin alias («QPR», «Tromsø», «PSV»...): unos 35 partidos jugados y 18 próximos no estaban en `matches`.
+- **Cambio:** los 39 nombres en `team_aliases`, fuentes `odds_api` y `propline`, a equipos ya existentes. `Sandefjord Fotball` ya estaba en `propline`.
+- **Verificado:** los 18 próximos pasan `_no_dar_de_alta` y deberían entrar en la carga de las 05:15 UTC del 25-dic. Sin comprobar todavía.
+- **Pendiente:** los partidos ya jugados siguen sin cargar.
+- **Vuelta atrás:** borrar esos alias (lista en `harness/progreso.md`, 24-dic).
+
 ### 2026-12-24 22:48 UTC · Recolector de SofaScore del VPS apagado · SOLO el crontab del host
 
 - **Autorización:** «apaga el recolector de SofaScore del servidor» del titular en el chat.
