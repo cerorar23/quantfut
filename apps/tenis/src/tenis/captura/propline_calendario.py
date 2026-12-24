@@ -41,6 +41,7 @@ RECURSO = "/v1/sports/tennis/odds#calendario"
 CURSOR = "calendario_tenis"
 HORIZONTE = timedelta(hours=72)
 MARGEN_INICIO = timedelta(minutes=5)     # un partido a punto de empezar ya no se puede sellar a tiempo
+VENTANA_PRECIOS = timedelta(hours=4)     # el motor solo lee la última captura antes de T−60 min; las anteriores siguen en el archivo
 VENTANA_TORNEOS = timedelta(days=1100)   # ediciones consideradas para reconocer un torneo (≈ 3 años)
 MAX_DISTANCIA_DIAS = 10                  # semana del evento frente a la de las ediciones anteriores del torneo
 RONDA = "R"
@@ -62,6 +63,7 @@ class Candidato:
     torneo: str
     circuito: str
     challenger: bool
+    h2h: tuple = ()                               # ((casa, cuota local, cuota visitante), ...) de esta captura
 
 
 @dataclass
@@ -69,6 +71,7 @@ class Resultado:
     estado: str                                   # 'sin_cambios' | 'escrito' | 'vacio'
     partidos_nuevos: int = 0
     programas_nuevos: int = 0
+    precios_nuevos: int = 0
     sin_resolver: int = 0
     descartes: dict = field(default_factory=dict)
     recibo_id: int | None = None
@@ -83,6 +86,21 @@ def parse_instante(texto) -> datetime | None:
     except ValueError:
         return None
     return d.astimezone(timezone.utc) if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _h2h(filas) -> tuple:
+    """Cuotas del ganador bien formadas y sin casas repetidas; lo demás se ignora (nunca se corrige)."""
+    vistas, repetidas = {}, set()
+    for f in filas or ():
+        try:
+            casa, a, b = str(f[0]), float(f[1]), float(f[2])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if casa in vistas:
+            repetidas.add(casa)
+        elif casa and 1.0005 <= a < 10000 and 1.0005 <= b < 10000:      # límites de numeric(8,3) y de cuota > 1
+            vistas[casa] = (casa, a, b)
+    return tuple(v for k, v in sorted(vistas.items()) if k not in repetidas)
 
 
 def analizar(eventos: list[dict], ahora: datetime) -> tuple[list[Candidato], Counter]:
@@ -116,7 +134,7 @@ def analizar(eventos: list[dict], ahora: datetime) -> tuple[list[Candidato], Cou
         else:
             circuito, challenger = TOURS[str(e["tour"]).upper()]
             vistos.add(eid)
-            candidatos.append(Candidato(eid, inicio, local, visitante, torneo, circuito, challenger))
+            candidatos.append(Candidato(eid, inicio, local, visitante, torneo, circuito, challenger, _h2h(e.get("h2h"))))
     return candidatos, descartes
 
 
@@ -254,6 +272,20 @@ def _enlace(db, evento_id: str, partido_id: int, rid: int, recibido: datetime) -
                    "VALUES (%s, %s, %s, 'nombre_fecha', %s, %s)", (FUENTE, evento_id, partido_id, rid, recibido))
 
 
+def _precios(db, c: Candidato, partido_id: int, local_es_1: bool, rid: int, recibido: datetime) -> int:
+    """Guarda el ganador casa por casa tal como se recibió (clase 'c': foto de un instante). Solo cerca del inicio."""
+    if not c.h2h or not timedelta(0) < c.inicio - recibido <= VENTANA_PRECIOS:
+        return 0
+    filas = [(rid, c.evento_id, partido_id, casa, lado, round(cuota, 3), FUENTE, recibido)
+             for casa, a, b in c.h2h for lado, cuota in (("1", a if local_es_1 else b), ("2", b if local_es_1 else a))]
+    with db.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO precio_mercado (recibo_id, evento_fuente, partido_id, casa, mercado, periodo, linea, lado, cuota_decimal, "
+            "clase_cierre, fuente, recibido_en) VALUES (%s, %s, %s, %s, 'ganador', 'completo', NULL, %s, %s, 'c', %s, %s) "
+            "ON CONFLICT DO NOTHING", filas)
+        return cur.rowcount
+
+
 def capturar(db, doc: dict, raiz, resolutor, ahora: datetime | None = None) -> Resultado:
     """Procesa un documento del archivo: {'recibido_en': iso, 'sha256': hex, 'eventos': [...]}.
 
@@ -270,7 +302,7 @@ def capturar(db, doc: dict, raiz, resolutor, ahora: datetime | None = None) -> R
     cuerpo = json.dumps({"archivo": {"recibido_en": recibido.isoformat(), "sha256": sha},
                          "eventos": [{"id": c.evento_id, "commence_time": c.inicio.isoformat(), "home_team": c.local,
                                       "away_team": c.visitante, "tournament": c.torneo, "circuito": c.circuito,
-                                      "challenger": c.challenger} for c in candidatos]},
+                                      "challenger": c.challenger, "h2h": c.h2h} for c in candidatos]},
                         sort_keys=True, ensure_ascii=False).encode("utf-8")
     lote = f"calendario_propline_{recibido.strftime('%Y%m%dT%H%M%SZ')}"
 
@@ -301,6 +333,7 @@ def capturar(db, doc: dict, raiz, resolutor, ahora: datetime | None = None) -> R
             res.partidos_nuevos += nuevo
             res.programas_nuevos += _programa(conn, partido_id, c.inicio, rid, recibido)
             _enlace(conn, c.evento_id, partido_id, rid, recibido)
+            res.precios_nuevos += _precios(conn, c, partido_id, ids[0] == j1, rid, recibido)
         return sha
 
     ejecutar_lote(db, FUENTE, CURSOR, lote_fn)
@@ -329,6 +362,7 @@ def main(argv=None) -> int:
         print(json.dumps({"error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
         return 1
     print(json.dumps({"estado": res.estado, "partidos_nuevos": res.partidos_nuevos, "programas_nuevos": res.programas_nuevos,
+                      "precios_nuevos": res.precios_nuevos,
                       "sin_resolver": res.sin_resolver, "descartes": res.descartes}, ensure_ascii=False))
     return 0
 

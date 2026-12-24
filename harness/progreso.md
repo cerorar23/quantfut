@@ -1,6 +1,17 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · Tenis v2.3: precio de mercado al corte y partidos largos (`tenis/v2-3-sombra`)
+
+- **Decisión del titular:** el mercado entra en v2 (cambia la regla 7 del plan). El modelo se sigue entrenando sin cuotas; el precio sustituye a π después, porque
+  ajustado junto a π propio este recibe peso ≈ 0. Como todos los mercados salen de una conjunta, **también el ganador sellado es el del mercado** cuando hay precio;
+  π propio queda en el sello para seguir midiéndolo.
+- **La corrección de partidos largos va sobre la conjunta, no sobre cada mercado:** el contrato recalcula los mercados y rechazaría números sueltos. Un solo
+  parámetro por circuito, sin tocar la probabilidad de ganar. Solo mejor de 3 con tie-break a 7: los Grand Slam no se midieron.
+- **No esperar más aciertos del ganador:** con la cuota del corte, 69,9 % antes y después en 143 sellos; mejora la probabilidad (log-loss −0,057). No bate al mercado.
+- **Vigilar:** 24,7 % de terceros sets reales en 146 sellos, contra el sesgo histórico; y WTA sin precio, donde la corrección no fue concluyente.
+- **Los precios se guardan solo a menos de 4 h del inicio:** el motor lee la última captura antes de T−60 min; el resto sigue en el archivo de PropLine.
+
 ## 2026-12-24 · NBA: 32 partidos sin caja de jugadores (`fix/nba-cajas-sin-jugadores`)
 
 - **Hueco:** 30 partidos del 23 al 28-nov y 2 del 24-oct tienen marcador de ESPN pero ningún jugador: la oficial respondió 403 y el respaldo de

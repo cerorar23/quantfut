@@ -37,6 +37,7 @@ def main(argv=None) -> int:
     ap.add_argument("accion", choices=["validar", "registrar", "reactivar"])
     ap.add_argument("--json", type=Path)
     ap.add_argument("--informe", type=Path)
+    ap.add_argument("--informe-capas", type=Path, help="informe de evaluar_capas_23.py; obligatorio si el artefacto trae esas capas")
     ap.add_argument("--menor", type=int, default=1)
     ap.add_argument("--sha256")
     ap.add_argument("--imagen")
@@ -49,8 +50,8 @@ def main(argv=None) -> int:
     if a.accion in ("validar", "registrar"):
         if not a.json or not a.informe:
             sys.exit("--json e --informe son obligatorios")
-        plan = art.validar(a.json, a.informe, a.menor)
-        print(json.dumps({k: plan[k] for k in ("sha256", "version_modelo", "capa_edad", "advertencias")}, indent=1, ensure_ascii=False))
+        plan = art.validar(a.json, a.informe, a.menor, a.informe_capas)
+        print(json.dumps({k: plan[k] for k in ("sha256", "version_modelo", "capa_edad", "capas_2_3", "advertencias")}, indent=1, ensure_ascii=False))
         if a.accion == "validar":
             return 0
         print(f"imagen: {a.imagen}\naprobado_en_chat: {a.aprobado_en_chat!r}")
