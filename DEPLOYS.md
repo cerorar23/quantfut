@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 18:30 UTC · Renovación del modelo de equipo de la NBA (PR #561, `372cb6f8`)
+
+- **Qué:** `scripts/renovar_nba_vps.sh` → `~/nba-isolated/nba-captura/renovar_equipo.sh` y `evaluar_renovacion.py` nuevo en `releases/auditoria-a491f225…/apps/nba/ops/`. Hashes iguales a `main`. Sin cambios en imágenes, cron, base ni modelo activo (`5bb7a654f42e`).
+- **Antes:** el guion del servidor solo difería de `main` en la línea de `PATH`, que ya está incorporada.
+- **Comprobado:** renovación completa en una copia aislada con la imagen `nba-motor:53d0a131`, simulacro del motor sin errores y chat de Telegram accesible. Primera ejecución real: domingo 27-dic 05:00 (hora del servidor).
+- **Vuelta atrás del guion:** `cp -p ~/nba-isolated/nba-captura/renovar_equipo.sh.before-20261224 ~/nba-isolated/nba-captura/renovar_equipo.sh`.
+- **Vuelta atrás del modelo** (tras la primera renovación): `cp -p datos/equipo.anterior.json datos/equipo.json` en `nba-captura`.
+
 ### 2026-12-24 17:58 UTC · NBA: el parte de lesiones llega al motor · SOLO motor NBA `53d0a131` (PR #558)
 - **Autorización:** «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde en el último commit (12 de 12).
 - **Imagen:** `nba-motor:53d0a131` = `79edfca8` + `motor.py` y `plantilla_pit.py` de `main` (hashes iguales; la base coincidía con `main` anterior en esos dos archivos). Contexto en `~/nba-isolated/releases/motor-bc26b9a3/`.
