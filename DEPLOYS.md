@@ -48,6 +48,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Vuelta atrás del modelo:** `cp -p datos/equipo.before-20261224.json datos/equipo.json` en `~/nba-isolated/nba-captura` (caduca el 30-dic 05:00 UTC).
 - **Vuelta atrás de la exportación:** en esa carpeta `ops`, `cp -p exportar_equipo.py.before-20261224 exportar_equipo.py`.
 
+### 2026-12-24 20:05 UTC · Relleno diario de xG y tarjetas con SportsAPIPro · SOLO una línea del cron del worker
+- **Autorización:** «si, prográmalo» del titular en el chat.
+- **Motivo:** el recolector de SofaScore del VPS termina en `sync_exit 4` en sus 76 pasadas registradas: el sitio responde con un captcha de Cloudflare. No se amplían ni la evasión ni el gasto en proxies; los huecos se piden a una API contratada.
+- **Datos:** ensayo y después `--aplicar` desde el 3-dic: xG de 18 partidos, amarillas de otros 18 y rojas de 3, solo parejas en NULL (los valores de septiembre a noviembre conservan la misma huella). Quedan 28 sin xG; 13 pendientes no figuran en el calendario del proveedor.
+- **Cron:** `25 23 * * *` en `~/quantfut/scripts/crontab`, cargado con `crontab /etc/cron.d/quantfut` sin recrear el worker. Hasta 40 peticiones, dejando 30 del día. **Sin verificar:** la primera pasada real (24-dic 23:25 UTC).
+- **Vuelta atrás:** `cd ~/quantfut/scripts && cat crontab.antes-relleno-sportsapipro-20261224 > crontab && docker exec quantfut-worker-1 crontab /etc/cron.d/quantfut` (con `cat`, no `cp` ni `mv`: el archivo está montado por inodo).
+
 ### 2026-12-24 18:53 UTC · Archivo de PropLine: cuotas de fútbol de octubre y noviembre pasan al PC del titular · SOLO datos, sin imágenes ni cron
 - **Autorización:** «Sí, bórralas» del titular en el chat, tras ver el recuento por deporte.
 - **Copia:** `data/propline_archivo/2026-10` y `2026-11` en el PC, con los tres deportes: 21.281 y 60.656 objetos, SHA-256 correcto en todos, ninguno ausente.
