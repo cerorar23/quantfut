@@ -44,3 +44,6 @@ Thumbs.db
 # Respuestas originales de proveedores (OddsPapi, OddsHarvester, FotMob...): datos de terceros, solo en el servidor
 data/**/originals/
 data/**/*.gz
+
+# Meses cerrados del archivo de PropLine copiados al PC (scripts/archivar_propline.py): varios GB
+data/propline_archivo/

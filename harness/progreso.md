@@ -10,6 +10,12 @@
 - **Hallazgo sin corregir:** el entrenamiento descarta los partidos sin estadísticas de equipo. Del 10 al 23-dic usó 66 de 111, y el 24-dic una renovación no aprendería ninguno. PropLine y SofaScore sí traen las de cada jugador, de las que podrían sumarse las de equipo.
 - La clave de la base sale de `motor.env` y ya no está escrita en el guion.
 
+## 2026-12-24 · Archivo de PropLine por meses en el PC (`ops/archivar-propline`)
+
+- **Decisión del titular:** los meses cerrados se guardan en su PC, en `data/propline_archivo/AAAA-MM/` (ignorado por git). `scripts/archivar_propline.py copiar|verificar|quitar`.
+- **Qué puede salir del servidor:** solo `/v1/sports/soccer_*/odds` de meses cerrados. La API relee del archivo las cuotas de NBA y tenis de pronósticos ya sellados, y los cierres y resultados sirven para liquidar. `quitar` exige la copia verificada (SHA-256 de cada objeto y ninguno ausente) y `--confirmo`.
+- **Trampa:** un contenedor que emite datos por stdout los duplica en `/var/lib/docker/containers`; siempre `--log-driver none`.
+
 ## 2026-12-24 · NBA: el parte de lesiones no llegaba al motor (`fix/nba-parte-identidad`)
 
 - **Causa:** el PDF no trae id, así que `parte_oficial` crea la entidad `nombre:<normalizado>`; `identidad._persona` no la une porque el
