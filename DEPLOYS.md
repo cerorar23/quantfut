@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 17:58 UTC · NBA: el parte de lesiones llega al motor · SOLO motor NBA `53d0a131` (PR #558)
+- **Autorización:** «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde en el último commit (12 de 12).
+- **Imagen:** `nba-motor:53d0a131` = `79edfca8` + `motor.py` y `plantilla_pit.py` de `main` (hashes iguales; la base coincidía con `main` anterior en esos dos archivos). Contexto en `~/nba-isolated/releases/motor-bc26b9a3/`.
+- **Ensayo (solo lectura, partido 19916):** jugadores con estado de 0 a 9; 5 dados de baja retirados y ninguno jugó; distribuciones del resto idénticas. Simulacro del 25-dic: 1 partido, 29 jugadores, sin errores.
+- **Verificado:** simulacro con la imagen activa y pasada real del cron de las 18:00 UTC sin errores. **Sin verificar:** el primer sello real (25-dic, desde las 16:10 UTC).
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-53d0a131 imagen_motor`. Lo ya sellado se conserva; la versión de props lleva `parte=nombre`.
+
 ### 2026-12-24 16:55 UTC · Aviso de disco por Telegram · SOLO un script y una línea de cron del host (PR #554, `main` `3aa6103b`)
 - **Autorización:** «Fusionar e instalar» del titular en el chat. CI en verde.
 - **Motivo:** el recolector de PropLine se detiene con menos de 5 GiB libres y estuvo parado del 18 al 24-dic.
