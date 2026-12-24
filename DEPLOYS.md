@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 22:02 UTC · NBA: tasa por minuto cuando falta un anotador (`props-2.3`) · SOLO motor NBA `29827fed` (PR #572)
+- **Autorización:** «fusiona y despliega el PR 572 cuando el CI esté verde» del titular en el chat; aprobó además en el chat la orden exacta de fusión y la de activación. CI del PR 12 de 12.
+- **Imagen:** `nba-motor:29827fed` = `8f35860d` + `motor.py`, `motor_jugadores.py`, `parametros.py`, `plantilla_pit.py`, `props.py` y `parametros/props.json` de `main` (hashes iguales). Contexto en `~/nba-isolated/releases/motor-572/`. El colector no cambia (`471fba89`).
+- **Verificado sin escribir:** con los mismos datos, la imagen anterior y la nueva dan el mismo sello de equipo (p_local 0,38567) y los mismos 25 jugadores y 100 pronósticos del partido 20173; cambia `version_props` a `props-2.3;648f6e24b2ed`. Simulacro tras activar sin errores.
+- **Diferencia que ya estaba:** `equipo.json` dentro de la imagen es más antiguo que el de `main`; el motor usa `datos/equipo.json` (`NBA_ESTADO_EQUIPO_JSON`), que no se tocó.
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-29827fed imagen_motor`.
+
 ### 2026-12-24 21:57 UTC · Fútbol: ficha y destacado desde el mercado, 19 mercados nuevos en la web · API y worker `1797055f` (PR #576)
 - **Autorización:** «Fusiona y despliega» y «Retoma el despliegue» del titular en el chat. CI verde (12 de 12).
 - **Método:** `scripts/deploy.sh construir|ensayo|desplegar`, capa sobre `1070f74b` (API) y `ce7d02cc` (worker). Antes: el código y la web en ejecución solo diferían de `main` en los archivos del PR y, en la API, en los 4 que ya se habían desplegado solo al worker. Sin migración ni cambios de cron. Los `run.sh` del parley siguen con su imagen (no usan este código).
