@@ -11,7 +11,7 @@ Imagen `nba-captura:<commit>` (Python 3.12 slim, usuario sin privilegios) que ej
 | `espn` (retirado) | — | Leía el ledger de `run57` que escribía el contenedor de v1; quedó sin cron al detener v1 el 3-nov-2026 |
 
 Respaldo: `respaldar.sh` (diario 09:15 UTC) deja `pg_dump -Fc` en `respaldos/` y conserva 7. La copia fuera del VPS la trae
-`scripts/respaldo_nba_vps.ps1` desde el PC del titular.
+`scripts/respaldo_vps.ps1` desde el PC del titular.
 
 ## En el servidor (`~/nba-isolated/nba-captura/`)
 `captura.env` (modo 600: `NBA_DB_DSN` del usuario `nba_captura`, `ZENROWS_API_KEY`, tope), `imagen_actual`, `datos/originales/` (cuerpos
