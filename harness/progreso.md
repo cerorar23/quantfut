@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · Archivo de PropLine por meses en el PC (`ops/archivar-propline`)
+
+- **Decisión del titular:** los meses cerrados se guardan en su PC, en `data/propline_archivo/AAAA-MM/` (ignorado por git). `scripts/archivar_propline.py copiar|verificar|quitar`.
+- **Qué puede salir del servidor:** solo `/v1/sports/soccer_*/odds` de meses cerrados. La API relee del archivo las cuotas de NBA y tenis de pronósticos ya sellados, y los cierres y resultados sirven para liquidar. `quitar` exige la copia verificada (SHA-256 de cada objeto y ninguno ausente) y `--confirmo`.
+- **Trampa:** un contenedor que emite datos por stdout los duplica en `/var/lib/docker/containers`; siempre `--log-driver none`.
+
 ## 2026-12-24 · NBA: el parte de lesiones no llegaba al motor (`fix/nba-parte-identidad`)
 
 - **Causa:** el PDF no trae id, así que `parte_oficial` crea la entidad `nombre:<normalizado>`; `identidad._persona` no la une porque el
