@@ -87,6 +87,8 @@ def test_calendario_inserta_reprograma_y_no_crea_equipos(monkeypatch, sql):
                   ("24",): dict(match_id="e24", kickoff_utc=futuro, status="finished", external_ids={})}
     monkeypatch.setattr(pp, "_partido", lambda liga, e, h, a, ko: existentes.get((e["id"],)))
     monkeypatch.setattr(pp, "_partido_por_pareja", lambda liga, e, ko: None)
+    monkeypatch.setattr(pp, "aprender_nombres", lambda *a: [])
+    monkeypatch.setattr(pp, "_perdido", lambda *a: None)
     monkeypatch.setattr(pp, "_no_dar_de_alta", lambda *a: None)
     monkeypatch.setattr(pp, "query", lambda q, p=(): [dict(team_id=1, canonical_name="Arsenal"),
                                                      dict(team_id=2, canonical_name="Chelsea")])

@@ -1,6 +1,16 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 — Nombres nuevos de PropLine: se aprende lo inequívoco y lo demás se avisa con su partido
+
+- **Por qué:** PropLine cambia la grafía de los clubes y el calendario descartaba el partido. El aviso diario solo decía «25 nombres sin emparejar», sin decir qué se perdía.
+- **Decisión:** `ingest/nombres_nuevos.py` compara palabras completas solo con los equipos que ya juegan esa liga. Exige los dos equipos identificados y que el club no tenga otro partido a menos de 44 h. Con duda, no asigna y `calendario` avisa por Telegram con fecha y equipos. En copas no aprende.
+- **No se bajó el umbral difuso:** empareja clubes distintos, y un partido en el club equivocado es peor que uno que falta.
+- **Medido con el archivo de PropLine:** 816 grafías de equipos de la liga: 777 bien, 39 abstenciones y 0 mal. De los 41 nombres añadidos a mano ese día habría resuelto 30, ninguno mal.
+- **Límite conocido:** quitando todas las grafías iguales de un club falla 11 de 816 (Milan/Inter Milan, Paris FC/PSG, Zurich/Grasshopper, Estudiantes, LAFC/Galaxy). Esos clubes tienen hoy sus alias; no borrarlos.
+- **Fuera de esto:** los rechazos `cruce_ya_existe` y `evento_gemelo` (eliminatorias de MLS y Liga MX, cruces publicados con dos fechas) siguen igual.
+- **Los 39 alias:** Swansea, QPR, Norwich, Parma Calcio 1913, Lazio Rome, Bayer 04 Leverkusen, TSG 1899 Hoffenheim, RasenBallsport Leipzig, Stade Rennes, ES Troyes AC, PSV, Feyenoord Rotterdam, Estoril Praia, Sporting Braga, Santa Clara Azores, Grêmio-RS, Gremio Porto Alegre, RCD Mallorca, Mantova 1911, Gaziantep, Amedspor, Galatasaray SK, Odds BK, Bryne FK, Kongsvinger IL Fotball, Kongsvinger IL Toppfotball, Lillestroem SK, Lillestrøm SK, Tromsoe IL, Tromsø, Vaalerenga IF, Sandefjord Fotball, Chivas de Guadalajara, CD Guadalajara Chivas, C.F. Pachuca, Gimnasia LP, Varbergs BoIS, Östersunds FK, Ostersunds FK.
+
 ## 2026-12-24 · Recolector de SofaScore del VPS apagado (`docs/apagar-sofascore-vps`)
 
 - **Decisión del titular:** SofaScore se baja solo desde su PC. Desde el VPS el sitio responde con un captcha y no se amplía la evasión ni el gasto en proxies.

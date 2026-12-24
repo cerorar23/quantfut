@@ -23,6 +23,7 @@ from rapidfuzz import fuzz
 from ..db import execute, query, query_one
 from ..normalize import _record_unresolved, match_team, register_alias, slugify
 from .salud import record_health
+from .nombres_nuevos import reconocer
 from .fixtures import _build_match_id, _season_label
 from .propline_ingest import ALIASES
 from .propline_shared import newest, parse_time, read_stats, team_stats
@@ -38,6 +39,10 @@ ANULADOS = {"cancelled", "canceled", "postponed", "abandoned", "suspended"}
 MAX_EDAD_SCORES = 13 * 3600
 VENTANA_EMPAREJAR = timedelta(hours=36)
 VENTANA_DUPLICADO = timedelta(days=10)
+# Un club no juega dos partidos de liga en menos tiempo: si ya tiene otro, el nombre nuevo no es suyo.
+DESCANSO_MIN = timedelta(hours=44)
+PLANTEL_MIN = 10  # con menos equipos conocidos (inicio de temporada) no se aprende nada
+AVISAR_HASTA = timedelta(days=14)
 
 
 def _ligas() -> list[dict]:
@@ -176,10 +181,119 @@ def _partido_por_pareja(liga: dict, evento: dict, ko: datetime) -> dict | None:
     return hits[0]
 
 
+def _plantel(liga: dict, ko: datetime) -> tuple[set[int], dict[int, set[str]]]:
+    """(equipos con partidos en esa liga y temporada, nombres de todos los clubes del país)."""
+    plantel = {r["t"] for r in query(
+        """SELECT DISTINCT unnest(ARRAY[home_team_id, away_team_id]) AS t FROM matches
+           WHERE league_id = %s AND season = %s""", (liga["league_id"], _season_label(liga, ko)))}
+    pais = [r["team_id"] for r in query(
+        """SELECT t.team_id FROM teams t JOIN leagues l USING (league_id)
+           WHERE NOT l.cross_league AND l.country = (SELECT country FROM leagues WHERE league_id = %s)""",
+        (liga["league_id"],))]
+    nombres: dict[int, set[str]] = {t: set() for t in {*pais, *plantel}}
+    for r in query("""SELECT team_id, canonical_name AS n FROM teams WHERE team_id = ANY(%s)
+                      UNION SELECT team_id, alias FROM team_aliases WHERE team_id = ANY(%s)""",
+                   (list(nombres), list(nombres))):
+        nombres[r["team_id"]].add(r["n"])
+    return plantel, nombres
+
+
+def _ocupado(liga: dict, ev: dict, eventos: list[dict], tid: int, rival: int, ko: datetime) -> bool:
+    """¿Tiene ya ese equipo otro partido de la liga, contra otro rival, demasiado cerca?"""
+    if query_one("""SELECT 1 AS x FROM matches WHERE league_id = %s AND %s IN (home_team_id, away_team_id)
+                      AND NOT %s IN (home_team_id, away_team_id) AND status <> 'postponed'
+                      AND kickoff_utc BETWEEN %s AND %s""",
+                 (liga["league_id"], tid, rival, ko - DESCANSO_MIN, ko + DESCANSO_MIN)):
+        return True
+    for otro in eventos:
+        if (str(otro["id"]) == str(ev["id"]) or otro.get("status") in ANULADOS
+                or abs(parse_time(otro["commence_time"]) - ko) > DESCANSO_MIN):
+            continue
+        par = {exacto(liga, otro.get("home_team")), exacto(liga, otro.get("away_team"))}
+        if tid in par and rival not in par and None not in par:
+            return True
+    return False
+
+
+def aprender_nombres(liga: dict, ev: dict, eventos: list[dict], ko: datetime, cache: dict) -> list[dict]:
+    """
+    Registra como alias la grafía nueva de un club que ya juega la liga, si no hay duda posible. Exige
+    los DOS equipos identificados (conocidos o reconocidos) y que ninguno tenga otro partido encima.
+    """
+    if liga["cross_league"]:
+        return []
+    lados = [ev.get("home_team"), ev.get("away_team")]
+    ids = [exacto(liga, n) for n in lados]
+    if None not in ids:
+        return []
+    clave = (liga["league_id"], _season_label(liga, ko))
+    if clave not in cache:
+        cache[clave] = _plantel(liga, ko)
+    plantel, nombres = cache[clave]
+    if len(plantel) < PLANTEL_MIN:
+        return []
+    nuevos = []
+    for i, nombre in enumerate(lados):
+        if ids[i] is None:
+            ids[i] = reconocer(nombre, plantel, nombres)
+            difuso = equipo(liga, nombre, False)
+            if ids[i] is None or (difuso and difuso != ids[i]):
+                return []
+            nuevos.append((nombre, ids[i]))
+    if ids[0] == ids[1] or any(_ocupado(liga, ev, eventos, t, next(x for x in ids if x != t), ko)
+                               for _, t in nuevos):
+        return []
+    for nombre, tid in nuevos:
+        register_alias(nombre, APRENDIDO, tid)
+        execute("UPDATE unresolved_names SET resolved = TRUE WHERE raw_name = %s AND source = %s", (nombre, SOURCE))
+        nombres[tid].add(nombre)
+    return [dict(liga=liga["league_id"], nombre=n, equipo=min(nombres[t], key=len), team_id=t) for n, t in nuevos]
+
+
+def _perdido(liga: dict, ev: dict, ko: datetime) -> dict | None:
+    """El partido que se queda fuera por un nombre, o None si ya lo tenemos por otro evento."""
+    ids = [equipo(liga, ev.get(k), False) for k in ("home_team", "away_team")]
+    conocidos = [t for t in ids if t]
+    if liga["cross_league"] or (conocidos and query_one(
+            """SELECT 1 AS x FROM matches WHERE league_id = %s AND kickoff_utc BETWEEN %s AND %s
+                 AND (home_team_id = ANY(%s) OR away_team_id = ANY(%s))""",
+            (liga["league_id"], ko - VENTANA_EMPAREJAR, ko + VENTANA_EMPAREJAR, conocidos, conocidos))):
+        return None
+    return dict(liga=liga["league_id"], saque=ko.isoformat(), local=ev.get("home_team"), visitante=ev.get("away_team"),
+                nombres=[n for n in (ev.get("home_team"), ev.get("away_team")) if exacto(liga, n) is None])
+
+
+def avisar_nombres(aprendidos: list[dict], perdidos: list[dict], now: datetime) -> str | None:
+    """Aviso operativo con el partido concreto. «25 nombres sin emparejar» no decía qué se perdía."""
+    cerca = sorted((p for p in perdidos if parse_time(p["saque"]) - now <= AVISAR_HASTA), key=lambda p: p["saque"])
+    partes = []
+    if cerca:
+        partes.append(f"⚠️ {len(cerca)} partido(s) no entran porque PropLine usa un nombre que no reconocemos:")
+        partes += [f"• {p['saque'][5:16].replace('T', ' ')} UTC {p['liga']}: {p['local']} - {p['visitante']} "
+                   f"(sin reconocer: {', '.join(p['nombres'])})" for p in cerca[:15]]
+        if len(cerca) > 15:
+            partes.append(f"… y {len(cerca) - 15} más")
+        partes.append("Hay que registrar el alias del equipo (register_alias, fuentes propline y odds_api).")
+    if aprendidos:
+        partes.append("Nombres nuevos aprendidos solos (revisar que sean correctos):")
+        partes += [f"• {a['liga']}: «{a['nombre']}» = {a['equipo']} ({a['team_id']})" for a in aprendidos[:15]]
+    if not partes:
+        return None
+    texto = "\n".join(partes)
+    try:
+        from ..publish.telegram import alert
+        alert(texto)
+    except Exception as exc:  # noqa: BLE001 — el calendario ya está guardado
+        log.error("No se pudo avisar de los nombres de PropLine: %s", exc)
+    return texto
+
+
 def calendario(now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     out = {"insertados": 0, "reprogramados": 0, "enlazados": 0, "sin_resolver": 0,
-           "altas_rechazadas": {}, "reprogramados_detalle": [], "sin_archivo": [], "problemas": []}
+           "altas_rechazadas": {}, "nombres_aprendidos": [], "perdidos_por_nombre": [],
+           "reprogramados_detalle": [], "sin_archivo": [], "problemas": []}
+    planteles: dict = {}
     for liga in _ligas():
         eventos, receipt = _scores(liga["sport"], now)
         if receipt is None:
@@ -190,12 +304,14 @@ def calendario(now: datetime | None = None) -> dict:
             ko = parse_time(ev["commence_time"])
             if estado != "upcoming" or ko <= now:
                 continue
+            out["nombres_aprendidos"] += aprender_nombres(liga, ev, eventos, ko, planteles)
             home, away = equipo(liga, ev.get("home_team"), False), equipo(liga, ev.get("away_team"), False)
             if not home or not away or home == away:
                 existente = _partido_por_pareja(liga, ev, ko)
                 if existente is None:
                     equipo(liga, ev.get("home_team")), equipo(liga, ev.get("away_team"))  # a revisión
                     out["sin_resolver"] += 1
+                    out["perdidos_por_nombre"] += [p for p in [_perdido(liga, ev, ko)] if p]
                     continue
             else:
                 existente = _partido(liga, ev, home, away, ko)
@@ -216,6 +332,8 @@ def calendario(now: datetime | None = None) -> dict:
             motivo = _no_dar_de_alta(liga, ev, eventos, home, away, ko)
             if motivo:
                 out["altas_rechazadas"][motivo] = out["altas_rechazadas"].get(motivo, 0) + 1
+                if motivo == "nombre_no_exacto":
+                    out["perdidos_por_nombre"] += [p for p in [_perdido(liga, ev, ko)] if p]
                 continue
             nombres = {r["team_id"]: r["canonical_name"] for r in query(
                 "SELECT team_id, canonical_name FROM teams WHERE team_id = ANY(%s)", ([home, away],))}
@@ -229,6 +347,7 @@ def calendario(now: datetime | None = None) -> dict:
                 (match_id, liga["league_id"], _season_label(liga, ko), ko, home, away, str(ev["id"])))
     record_health("fixtures_propline", out["insertados"] + out["reprogramados"],
                      not out["problemas"], out)
+    avisar_nombres(out["nombres_aprendidos"], out["perdidos_por_nombre"], now)
     log.info("Calendario PropLine: %s", out)
     return out
 
