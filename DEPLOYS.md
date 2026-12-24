@@ -65,6 +65,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Verificado:** `--probar` aceptado por Telegram y pasada real a mano: nivel `ok`, 19,4 GiB libres. **Sin verificar:** la primera pasada del cron (17:50 UTC).
 - **Vuelta atrás:** quitar con `crontab -e` la línea `# vigilar-disco`. Copia previa: `~/quantfut/scripts/crontab-host.before-vigilar-disco-20261224` (restaurarla entera solo si nadie ha cambiado el crontab después).
 
+### 2026-12-24 ~16:40–16:55 UTC · Limpieza de disco del VPS (sin cambios de imágenes, datos ni servicios)
+- **Autorización:** «Limpia lo seguro» del titular en el chat, tras la auditoría de espacio.
+- **Motivo:** disco al 97 % (3,7 GB libres); el recolector de PropLine estaba parado desde el 18-dic.
+- **Borrado (no se puede deshacer):** registros de `journalctl` por encima de 500 MB (ocupaban 3,2 GB), caché de `apt`, `/home/qf/.cache/camoufox` (2,4 GB, sin procesos usándola), caché de construcción de Docker (8,1 GB) y 4 respaldos `nba_datos_*.dump` (22-dic 20:15 a 23-dic 14:15 UTC).
+- **Cambiado:** `~/nba-isolated/nba-captura/respaldar.sh` conserva 4 respaldos en vez de 8 (`tail -n +9` → `+5`): con uno cada 6 h cubre un día.
+- **Difiere de `main`:** `apps/nba/ops/nba-captura/respaldar.sh` dice 24 copias (`tail -n +25`) y el servidor ya tenía 8 antes de esta limpieza. Copiarlo desde `main` volvería a 24.
+- **No tocado:** bases de datos, volúmenes, originales de SofaScore y PropLine. Las imágenes viejas las borró el mismo día otra sesión («Errores Sentry»), con aprobación del titular.
+- **Resultado:** 20 GB libres al terminar. El tope de 500 MB del journal fue puntual, no permanente.
+- **Vuelta atrás del guion:** `cp -p ~/nba-isolated/nba-captura/respaldar.sh.antes-limpieza-20261224 ~/nba-isolated/nba-captura/respaldar.sh`.
+
 ### 2026-12-18 04:04 UTC · Pagos: conciliación con Whop, reembolsos, contracargos e ingresos de prueba · API y worker `1070f74b` (PR #552)
 - **Autorización:** «Fusionar y desplegar» del titular en el chat, tras la auditoría de pagos del 17-dic.
 - **Base de datos:** `db/122_whop_ajustes.sql` aplicado antes (aditivo: tabla `whop_ajustes`, `lock_timeout 5s`). Vuelta atrás: `DROP TABLE whop_ajustes` (solo guarda avisos y reembolsos ya sumados).
