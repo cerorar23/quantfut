@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-24 17:58 UTC · NBA: el parte de lesiones llega al motor · SOLO motor NBA `53d0a131` (PR #558)
+- **Autorización:** «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde en el último commit (12 de 12).
+- **Imagen:** `nba-motor:53d0a131` = `79edfca8` + `motor.py` y `plantilla_pit.py` de `main` (hashes iguales; la base coincidía con `main` anterior en esos dos archivos). Contexto en `~/nba-isolated/releases/motor-bc26b9a3/`.
+- **Ensayo (solo lectura, partido 19916):** jugadores con estado de 0 a 9; 5 dados de baja retirados y ninguno jugó; distribuciones del resto idénticas. Simulacro del 25-dic: 1 partido, 29 jugadores, sin errores.
+- **Verificado:** simulacro con la imagen activa y pasada real del cron de las 18:00 UTC sin errores. **Sin verificar:** el primer sello real (25-dic, desde las 16:10 UTC).
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-53d0a131 imagen_motor`. Lo ya sellado se conserva; la versión de props lleva `parte=nombre`.
+
 ### 2026-12-24 17:55 UTC · Causas de las paradas: candado de FotMob, consenso caducado, aviso de captura y limpieza · worker `ce7d02cc` (PR #556 y #557)
 - **Autorización:** «Fusionar y desplegar» y «Borrar todo eso» del titular en el chat. CI en verde en los dos PR.
 - **Worker:** imagen ligera sobre la que corría (`deploy.sh construir`, sin reconstruir el navegador). Pre-vuelo: solo difería de `main` en `config.py`, `ingest/fotmob_captura.py`, `ingest/health.py` y `publish/daily.py`. Ensayo `modulos con error: ninguno`. Después: 0 diferencias con `main`. **La API no se tocó** (sigue en `1070f74b` y difiere en esos 4 archivos, que no usa para servir la web).
