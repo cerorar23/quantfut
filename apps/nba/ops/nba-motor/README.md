@@ -13,9 +13,11 @@ Activar = añadir la línea de cron de `ejecutar.sh`; desactivar = quitarla (lo 
 
 ## Candidato 2.2: estado congelado y posesiones
 
-La ruta activa carga `parametros/equipo.json` (o `NBA_ESTADO_EQUIPO_JSON`), proyecta posesiones y simula regulación más OT. No ajusta ratings en el VPS. El artefacto lleva recepción, fecha máxima de datos, receta y huellas; se rechaza si es futuro respecto al corte, incluye el día objetivo o supera 72 horas de antigüedad. Cada artefacto cambia la versión del modelo.
+La ruta activa carga `parametros/equipo.json` (o `NBA_ESTADO_EQUIPO_JSON`), proyecta posesiones y simula regulación más OT. No ajusta ratings en el VPS. El artefacto lleva recepción, fecha máxima de datos, receta y huellas; se rechaza si es futuro respecto al corte, incluye el día objetivo o supera su `vigencia_horas` (168). Cada artefacto cambia la versión del modelo.
 
-La renovación se ejecuta en local con `ops/exportar_equipo.py` y `ops/entrenar_equipo.py`, conservando salidas anteriores. Debe publicarse una versión nueva antes de vencer; no instalar estos entrenamientos en el cron del servidor. La API deriva la versión del artefacto compartido; `NBA_VERSION_MODELO_ACTIVA` permite un override explícito.
+**En producción** (cron del VPS, domingos y miércoles 05:00) la hace `scripts/renovar_nba_vps.sh`: exporta, entrena y `ops/evaluar_renovacion.py` compara el candidato con el activo. Si pierde partidos o equipos, salta más de lo normal o predice peor los partidos nuevos, no se instala y se avisa por Telegram. Los partidos que no llegan al entrenamiento y el bajo rendimiento de la receta solo se avisan. Con 20-30 partidos nuevos la comparación directa solo detecta fallos graves. Cada informe queda en `datos/evaluaciones_equipo.jsonl` y el modelo anterior en `datos/equipo.anterior.json`.
+
+A mano, la renovación se ejecuta en local con `ops/exportar_equipo.py` y `ops/entrenar_equipo.py`, conservando salidas anteriores. Debe publicarse una versión nueva antes de vencer. La API deriva la versión del artefacto compartido; `NBA_VERSION_MODELO_ACTIVA` permite un override explícito.
 
 La mezcla con jugadores queda bloqueada sin evidencia para el objetivo de regulación. El estudio local de la candidata sin RAPM empeoró el Brier y no se promueve; tampoco se reutiliza sin validación el impacto antiguo sobre finales. El núcleo de equipo sigue disponible y registra el bloqueo en sus escenarios. Los props mantienen su ruta con corte temporal.
 

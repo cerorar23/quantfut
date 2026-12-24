@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-24 · La renovación de la NBA compara antes de instalar (`fix/nba-evaluacion-renovacion`)
+
+- **Por qué:** la evaluación del cron medía siempre 2025-10 a 2026-04 (mismo 0,5980 en cada pasada) y su resultado no impedía instalar. Un fallo a medias dejaba `exportacion_auto.json`, que hacía fallar también la siguiente renovación.
+- **Qué bloquea y qué solo avisa:** se bloquea lo que solo puede ser un artefacto defectuoso. La receta es fija, así que un mal rendimiento lo comparte el modelo activo: bloquear ahí solo lo dejaría caducar (168 h) y pararía los sellos. Por eso se avisa.
+- **Umbral de salto (3 puntos de margen, 8 de total):** en 66 renovaciones semanales simuladas (2023-24 a 2025-26) el máximo fue 1,79 y 4,96.
+- **Límite:** cada renovación trae 20-30 partidos nuevos; la comparación directa con el activo solo detecta fallos graves.
+- **Hallazgo sin corregir:** el entrenamiento descarta los partidos sin estadísticas de equipo. Del 10 al 23-dic usó 66 de 111, y el 24-dic una renovación no aprendería ninguno. PropLine y SofaScore sí traen las de cada jugador, de las que podrían sumarse las de equipo.
+- La clave de la base sale de `motor.env` y ya no está escrita en el guion.
+
 ## 2026-12-24 · Archivo de PropLine por meses en el PC (`ops/archivar-propline`)
 
 - **Decisión del titular:** los meses cerrados se guardan en su PC, en `data/propline_archivo/AAAA-MM/` (ignorado por git). `scripts/archivar_propline.py copiar|verificar|quitar`.
