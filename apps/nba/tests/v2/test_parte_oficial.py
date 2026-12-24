@@ -6,7 +6,7 @@ import pytest
 from nba.v2.fuentes import parte_oficial as po
 
 PDF = (Path(__file__).parent / "fixtures" / "parte_oficial_2025-10-21_06PM.pdf").read_bytes()
-URL = po.BASE + "Injury-Report_2025-10-21_06PM.pdf"
+URL = po.BASE + "Injury-Report_2025-10-21_06_30PM.pdf"
 AHORA = datetime(2025, 10, 21, 23, 0, tzinfo=UTC)          # 19:00 ET
 
 
@@ -35,10 +35,10 @@ def test_extraer_rechaza_lo_que_no_es_un_parte_valido():
         po.extraer(b"%PDF-1.4 roto", AHORA)
 
 
-def test_urls_candidatas_son_las_horas_recientes_del_dia_et():
-    urls = po.urls_candidatas(datetime(2026, 11, 2, 22, 40, tzinfo=UTC))           # 17:40 ET
-    assert [u.rsplit("_", 1)[-1] if u.endswith("_30PM.pdf") else u.rsplit("Report_", 1)[1] for u in urls] == [
-        "2026-11-02_04PM.pdf", "30PM.pdf", "2026-11-02_05PM.pdf", "30PM.pdf"]
+def test_urls_candidatas_son_los_cuartos_de_hora_recientes_del_dia_et():
+    urls = po.urls_candidatas(datetime(2026, 11, 2, 18, 5, tzinfo=UTC))            # 13:05 ET
+    assert [u.removeprefix(po.BASE + "Injury-Report_2026-11-02_") for u in urls] == [
+        "11_15AM.pdf", "11_30AM.pdf", "11_45AM.pdf", "12_00PM.pdf", "12_15PM.pdf", "12_30PM.pdf", "12_45PM.pdf", "01_00PM.pdf"]
     assert po.urls_candidatas(datetime(2026, 11, 2, 12, 0, tzinfo=UTC)) == []        # 07:00 ET: aún no hay partes
 
 
@@ -69,6 +69,13 @@ def test_partes_aun_no_publicados_no_son_error(base_migrada, tmp_path):
     antes = base_migrada.execute("SELECT count(*) FROM nba.captura").fetchone()[0]
     po.capturar(base_migrada, lambda url: (403, b"<Error/>"), tmp_path, AHORA + timedelta(minutes=5))
     assert base_migrada.execute("SELECT count(*) FROM nba.captura").fetchone()[0] == antes
+
+
+def test_un_parte_atrasado_no_pisa_a_otro_mas_nuevo(base_migrada, tmp_path):
+    po.capturar(base_migrada, servir(), tmp_path, AHORA)                             # entra el de las 18:30
+    pedidas = []
+    po.capturar(base_migrada, lambda url: pedidas.append(url) or (403, b""), tmp_path, AHORA + timedelta(minutes=15))
+    assert [u.rsplit("Report_2025-10-21_", 1)[1] for u in pedidas] == ["06_45PM.pdf", "07_00PM.pdf", "07_15PM.pdf"]
 
 
 def test_pdf_con_diseno_distinto_queda_como_captura_fallida_sin_datos(base_migrada, tmp_path):

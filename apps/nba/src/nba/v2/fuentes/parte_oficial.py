@@ -175,30 +175,26 @@ def cargar(db, reporte: ReportePDF, recibido_en: datetime, captura_id: int) -> i
     return carga.guardar_datos(db, filas, solo_cambios=True)
 
 
-def _nombre_pdf(dia: date, hora: int, media: bool) -> str:
-    h12 = hora % 12 or 12
-    return f"Injury-Report_{dia.isoformat()}_{h12:02d}{'_30' if media else ''}{'AM' if hora < 12 else 'PM'}.pdf"
-
-
 def urls_candidatas(ahora: datetime, ventana_min: int = 120) -> list[str]:
-    """Horas (en punto y y media) del día ET que ya pasaron en los últimos `ventana_min` minutos."""
+    """Partes de cada cuarto de hora del día ET, desde las 9:00, ya vencidos en los últimos `ventana_min` minutos."""
     ahora_et = ahora.astimezone(ET)
     urls = []
     for hora in range(9, 24):
-        for media in (False, True):
-            instante = datetime(ahora_et.year, ahora_et.month, ahora_et.day, hora, 30 if media else 0, tzinfo=ET)
+        for minuto in (0, 15, 30, 45):
+            instante = datetime(ahora_et.year, ahora_et.month, ahora_et.day, hora, minuto, tzinfo=ET)
             if timedelta(0) <= ahora_et - instante <= timedelta(minutes=ventana_min):
-                urls.append(BASE + _nombre_pdf(ahora_et.date(), hora, media))
+                urls.append(f"{BASE}Injury-Report_{instante:%Y-%m-%d_%I_%M%p}.pdf")
     return urls
 
 
 def capturar(db, obtener: Callable[[str], tuple[int, bytes]], raiz: Path, ahora: datetime, ventana_min: int = 120,
              espera_min: float = 14) -> dict:
     nuevos, datos, fallidos = 0, 0, 0
-    for url in urls_candidatas(ahora, ventana_min):
-        if db.execute("SELECT EXISTS (SELECT 1 FROM nba.captura WHERE fuente = %s AND objetivo = %s AND ok)",
-                      (FUENTE, url)).fetchone()[0]:
-            continue
+    urls = urls_candidatas(ahora, ventana_min)
+    cargadas = {u for u, in db.execute("SELECT objetivo FROM nba.captura WHERE fuente = %s AND objetivo = ANY(%s) AND ok",
+                                       (FUENTE, urls))}
+    # Solo lo posterior al último parte cargado: uno atrasado entraría como más reciente y pisaría el estado vigente.
+    for url in urls[max((i + 1 for i, u in enumerate(urls) if u in cargadas), default=0):]:
         if db.execute("SELECT EXISTS (SELECT 1 FROM nba.captura WHERE fuente = %s AND objetivo = %s AND NOT ok "
                       "AND solicitado_en > %s)", (FUENTE, url, ahora - timedelta(minutes=espera_min))).fetchone()[0]:
             continue

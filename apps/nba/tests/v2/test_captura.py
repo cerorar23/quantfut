@@ -65,7 +65,7 @@ def test_espn_por_lotes_da_lo_mismo_que_de_golpe(base_nueva, monkeypatch, tmp_pa
 def test_ejecutar_parte_oficial_con_pdf_real(base_migrada_dsn, tmp_path):
     from nba.v2.fuentes import parte_oficial as po
     pdf = (FIX / "parte_oficial_2025-10-21_06PM.pdf").read_bytes()
-    url = po.BASE + "Injury-Report_2025-10-21_06PM.pdf"
+    url = po.BASE + "Injury-Report_2025-10-21_06_30PM.pdf"
     env = {"NBA_DB_DSN": base_migrada_dsn, "NBA_CAPTURA_DIR": str(tmp_path)}
     r = captura.ejecutar("parte", env, datetime(2025, 10, 21, 23, 0, tzinfo=UTC),
                          obtener=lambda u: (200, pdf) if u == url else (403, b""))
