@@ -5,9 +5,10 @@
 
 ## 24-dic-2026 · Tenis v2.3 (rama `tenis/v2-3-sombra`, `docs/tenis_capas_23_20261224.md`)
 - [x] Capa de mercado al corte, corrección de partidos largos, captura de cuotas en `tenis.precio_mercado`, compuertas y artefacto 2.3.
+- [x] Desplegado el 24-dic 22:37 UTC (`tenis-motor:fde73301`, DEPLOYS.md).
 - [ ] Al volver los torneos (principios de enero): comprobar el primer sello 2.3 con `mercado_usado: true` y filas nuevas en `precio_mercado`.
 - [ ] Con 150 sellos 2.3 liquidados: repetir `medir_sellos.py` y revisar terceros sets, total de juegos y WTA.
-- [ ] Próximo despliegue de la API: lleva el texto nuevo de `/tenis/v2/metodologia` (el anterior dice que el mercado nunca entra).
+- [x] API desplegada el 24-dic 22:46 UTC con el texto nuevo de `/tenis/v2/metodologia`.
 
 ## 24-dic-2026 · Ficha de fútbol desde el mercado (rama `futbol/ficha-ancla-mercado`)
 - [x] Ancla congelada con la predicción, lista de mercados y destacado desde ella, 19 mercados derivados en la web.

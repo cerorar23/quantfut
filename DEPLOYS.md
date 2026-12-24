@@ -42,6 +42,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Lo que se pierde:** la fase NBA/tenis sí traía algo con créditos de proxy (32 partidos de NBA y 22 de tenis del 15 al 24-dic). El PC los cubre, pero solo cuando está encendido.
 - **Vuelta atrás:** quitar el `#` de esa línea con `crontab -e`. Copia del crontab anterior: `~/quantfut/scripts/crontab-host.antes-apagar-sofascore-20261224` (no restaurarla entera si otra sesión cambió el crontab después).
 
+### 2026-12-24 22:46 UTC · API: texto de la metodología de tenis v2.3 · SOLO API `fde73301` (PR #580)
+- **Autorización:** «despliega también la API con el texto nuevo» del titular en el chat. CI 12 de 12.
+- **Qué cambia:** solo `src/qf/api/tenis_v2.py`: `/tenis/v2/metodologia` ya no dice que el mercado nunca entra y describe las dos capas de la 2.3.
+- **Método:** `scripts/deploy.sh estado|construir|ensayo|desplegar`, capa sobre `1797055f`. Antes, ese archivo era la única diferencia entre la API en ejecución y `main`; carpeta `frontend` idéntica. El worker no se toca: conserva `1797055f` y su copia de ese archivo, que no usa.
+- **Verificado:** ensayo sin módulos con error (326 rutas), salud 200, texto nuevo en el dominio real, tres redes de la API intactas.
+- **Vuelta atrás:** restaurar `releases/compose-antes-20261224-164612.yml` y recrear solo `api`.
+
 ### 2026-12-24 22:45 UTC · Superliga suiza: dos alias, 4 partidos cerrados, 4 añadidos y 1 aplazado (solo datos, sin despliegue)
 - **Autorización:** «Añádelos» (alias), permiso expreso para el cierre y «Añádelos» (partidos), del titular en el chat.
 - **Causa:** PropLine escribe «FC St. Gallen 1879» y «Servette Geneva», sin alias: esos partidos se descartaban. Además no da marcador de varios partidos suizos (`expired`) y FotMob, el respaldo, vuelve a dar 403.
@@ -52,6 +59,17 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Verificado:** marcadores de Sky; partidos, goles y puntos de los 12 equipos iguales a la tabla de TNT Sports.
 - **Pendiente:** Vaduz-Lausanne (22-nov) está guardado con el local invertido; se jugó en Lausana.
 - **Vuelta atrás:** borrar los 4 `match_id` añadidos (`basel1893-servette:20261206`, `stgallen-vaduz:20261212`, `lausanne-stgallen:20261219`, `servette-bscyoungbo:20261220`) y los 4 alias. La liquidación es inmutable.
+
+### 2026-12-24 22:37 UTC · Tenis v2.3: precio de mercado al corte y partidos largos · SOLO `tenis-motor:fde73301` y `tenis-db` (PR #580)
+- **Autorización:** «Preparar v2.3 en produccion a desplegar» del titular en el chat. CI 12 de 12.
+- **Imagen:** `tenis-motor:fde73301` = `c4920eac` + `src/`, `apps/tenis/src`, `config` y `artefactos` de `main` (hashes iguales; dependencias sin cambios). Contexto en `~/tenis-isolated/build-fde73301`.
+- **Qué cambia:** artefacto `tenis-2.3+fc14f1d37a64`. Con precio de PropLine anterior al corte, el ganador sellado es el del mercado y de él salen los demás mercados; sin precio, π propio. El calendario guarda cuotas en `tenis.precio_mercado`. La web lee v1 y no cambia. `docs/tenis_capas_23_20261224.md`.
+- **Ensayo:** en una base temporal restaurada del respaldo, tres capturas del 5-dic: 1.528 cuotas, 9 de 9 partidos con precio (32 a 36 casas). Registro, pasada del motor y vuelta atrás a la 2.2 probados ahí. Base temporal borrada.
+- **Método:** con los candados del motor y del calendario tomados: respaldo `~/backups/tenis-db/antes-v23-20261224T223714Z.dump`, registro del artefacto, `ejecutar_motor.sh`, `exportar_calendario_propline.py` y `registrar_artefacto.py` (copias `.antes-v23`).
+- **Verificado:** pasadas reales del motor y del calendario sin errores; salud `ok`, 205 sellos con la cadena íntegra.
+- **Sin verificar:** un sello real de la 2.3. No hay partidos ATP, WTA ni Challenger en las 72 h siguientes.
+- **API:** el texto de `/tenis/v2/metodologia` se desplegó a las 22:46 UTC (entrada de arriba).
+- **Vuelta atrás:** en `~/tenis-isolated`, `cp -p ejecutar_motor.sh.antes-v23 ejecutar_motor.sh` y `cp -p exportar_calendario_propline.py.antes-v23 exportar_calendario_propline.py`; después `registrar_artefacto.py reactivar --sha256 b6d243c306a25fa7a44e755e7e57230064685e65e042d6f1359b907c8c1cf081 --imagen tenis-motor:c4920eac --aprobado-en-chat "<OK>" --ejecutar`.
 
 ### 2026-12-24 22:15 UTC · SofaScore: descarga desde el PC del titular y subida al VPS (sin cambiar código en el VPS)
 - **Autorización:** «Descargar desde el PC» y «Sí, cada 6 h» del titular en el chat.
