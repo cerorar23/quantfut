@@ -6,7 +6,8 @@
 ## 24-dic-2026 · Ficha de fútbol desde el mercado (rama `futbol/ficha-ancla-mercado`)
 - [x] Ancla congelada con la predicción, lista de mercados y destacado desde ella, 19 mercados derivados en la web.
 - [ ] Decisión del titular: encender `FICHA_ANCLA_CABECERA` (1X2 público igual al de la lista) o mantener la reserva del 3-oct.
-- [ ] Desplegar worker y API (y `window-i18n.js`, `app.js`, `index.html` desde `main`) con el visto bueno del titular; comprobar la primera ancla en `data_completeness`.
+- [x] Desplegado el 24-dic 21:57 UTC (API y worker `1797055f`, DEPLOYS.md).
+- [ ] El 26-dic después de las 09:00 UTC: comprobar la primera ancla en `data_completeness` y los mercados nuevos en la web.
 - [ ] Finales de febrero de 2027: repetir la medida con partidos nuevos (acierto del destacado y de cada derivado).
 - [ ] Decisión del titular: sustituir el parley v2 por `parley_probabilidad` (sombra 44/70 frente a 25/111 del v2 desde el 20-nov).
 

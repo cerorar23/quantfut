@@ -16,7 +16,7 @@
 - **No esperar más aciertos:** el destacado acertará casi lo mismo; lo que se corrige es el porcentaje prometido.
 - **Mercados nuevos:** solo los que pasan histórico y 2026/27, y solo con lambdas del mercado. No compiten por el destacado: ninguna casa los cotiza.
 - **Descartado al medir:** aplicar el ajuste por alineación (+0,0006 ± 0,0010, n = 526) y recalibrar la temperatura del 1X2 (no se sostiene fuera de muestra).
-- Detalle: `docs/ficha_ancla_mercado_20261224.md`. Sin desplegar.
+- Detalle: `docs/ficha_ancla_mercado_20261224.md`. Desplegado el 24-dic 21:57 UTC (`1797055f`); la primera ancla real se guarda el 26-dic.
 
 ## 2026-12-24 · El entrenamiento NBA recupera los partidos sin caja de equipo (`fix/nba-entrenamiento-cajas-jugador`)
 
