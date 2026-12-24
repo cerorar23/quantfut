@@ -23,12 +23,13 @@ DIAS_ATRAS = 2200                       # el modelo validado usa los últimos 30
 METRICAS = ("minutos", "puntos", "rebotes", "asistencias", "triples_anotados")
 
 Q_PLANTEL = """
-SELECT DISTINCT d.entidad_id FROM nba.dato d JOIN nba.metrica m ON m.metrica_id = d.metrica_id AND m.nombre = 'minutos'
+SELECT d.entidad_id, count(DISTINCT d.partido_id) FROM nba.dato d JOIN nba.metrica m ON m.metrica_id = d.metrica_id AND m.nombre = 'minutos'
 JOIN nba.dato t ON t.partido_id = d.partido_id AND t.entidad_id = d.entidad_id AND t.valor = %(equipo)s
 JOIN nba.metrica mt ON mt.metrica_id = t.metrica_id AND mt.nombre = 'equipo_del_jugador'
 WHERE d.partido_id = ANY(%(pids)s) AND d.fase = 'final' AND d.valor > 0
   AND d.recibido_en <= %(corte)s AND t.recibido_en <= %(corte)s
   AND NOT EXISTS (SELECT 1 FROM nba.captura c WHERE c.captura_id IN (d.captura_id, t.captura_id) AND (c.recibido_en IS NULL OR c.recibido_en > %(corte)s))
+GROUP BY d.entidad_id
 """
 
 Q_PARTE = """
@@ -75,6 +76,7 @@ class JugadorPlantilla:
     estado: str | None
     minutos: tuple                         # de más antiguo a más reciente
     stats: tuple                           # una tupla (puntos, rebotes, asistencias, triples) por partido
+    presencia: float = 0.0                 # parte de los últimos `VENTANA_EQUIPO` partidos de su equipo que jugó
 
 
 @dataclass(frozen=True)
@@ -109,8 +111,8 @@ def plantilla(db, inst: Instantanea) -> Plantilla:
     plantel = {}
     for lado, (eq_id, tri) in por_lado.items():
         pids = [h[1] for h in inst.historia if tri in (h[2], h[3])][-VENTANA_EQUIPO:]
-        ids = {r[0] for r in db.execute(Q_PLANTEL, {"equipo": eq_id, "pids": pids, "corte": corte}).fetchall()} if pids else set()
-        plantel[lado] = ids
+        filas = db.execute(Q_PLANTEL, {"equipo": eq_id, "pids": pids, "corte": corte}).fetchall() if pids else ()
+        plantel[lado] = {jug: n / len(pids) for jug, n in filas}
     candidatos = set().union(*plantel.values(), *homonimos.values(), {f[0] for f in parte})
     if not candidatos:
         return Plantilla(inst.partido_id, corte, {"local": (), "visitante": ()}, hashlib.sha256(b"[]").hexdigest())
@@ -144,8 +146,9 @@ def plantilla(db, inst: Instantanea) -> Plantilla:
             stats = tuple(tuple(float(m[n][1]) if n in m and m[n][1] is not None else float("nan")      # estadística ausente = desconocida, nunca 0
                                 for n in ("puntos", "rebotes", "asistencias", "triples_anotados"))
                           for _, _, m in juegos)
-            jugadores.append(JugadorPlantilla(jug, nombres.get(jug) or str(jug), estados.get(jug), tuple(float(m["minutos"][1]) for _, _, m in juegos), stats))
+            jugadores.append(JugadorPlantilla(jug, nombres.get(jug) or str(jug), estados.get(jug), tuple(float(m["minutos"][1]) for _, _, m in juegos), stats,
+                                              plantel[lado].get(jug, 0.0)))
         lados[lado] = tuple(jugadores)
-    huella = hashlib.sha256(json.dumps([[l, j.id, j.estado, j.minutos, j.stats] for l, js in sorted(lados.items()) for j in js],
+    huella = hashlib.sha256(json.dumps([[l, j.id, j.estado, j.minutos, j.stats, j.presencia] for l, js in sorted(lados.items()) for j in js],
                                        separators=(",", ":")).encode()).hexdigest()
     return Plantilla(inst.partido_id, corte, lados, huella)

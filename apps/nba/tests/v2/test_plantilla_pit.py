@@ -59,6 +59,7 @@ def test_la_plantilla_solo_ve_el_pasado_y_el_parte_visible_en_el_corte(base_migr
     lado_a = p0.lados["local"] if inst.local == a else p0.lados["visitante"]
     assert len(lado_a) == 9 and all(len(j.minutos) >= 5 and len(j.minutos) == len(j.stats) <= 30 for j in lado_a)
     assert all(j.estado is None for j in lado_a)
+    assert all(j.presencia == 1.0 for j in lado_a)                                       # jugaron los diez últimos de su equipo
     # un parte llegado antes del corte se ve; uno llegado después, no
     jug = jugadores[a][0]
     parte(db, pid, jug, "Out", corte - timedelta(hours=2))

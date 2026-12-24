@@ -5,7 +5,8 @@
 Usa todas las temporadas disponibles (2021-22 en adelante) con los mismos archivos que `evaluar_s4.py`: prior de tasa por nivel de rol,
 residuos de minutos por tramo, sobredispersión por estadística y probabilidades de jugar (por estado del parte y, sin parte, por tramo de
 minutos esperados). (k, decaimiento) vienen de la validación del Sprint 4 (30 minutos, 0,97).
-Después hay que ejecutar `entrenar_reparto_minutos.py` sobre la salida: añade el reparto de los ausentes y rehace los residuos.
+Después hay que ejecutar `entrenar_reparto_minutos.py` sobre la salida: añade el reparto de los ausentes y rehace los residuos;
+y después `entrenar_tasa_ausentes.py`, que añade el ajuste de la tasa por minuto cuando falta producción.
 """
 from datetime import date
 import hashlib
