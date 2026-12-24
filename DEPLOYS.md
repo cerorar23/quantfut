@@ -40,6 +40,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Vuelta atrás del modelo:** `cp -p datos/equipo.before-20261224.json datos/equipo.json` en `~/nba-isolated/nba-captura` (caduca el 30-dic 05:00 UTC).
 - **Vuelta atrás de la exportación:** en esa carpeta `ops`, `cp -p exportar_equipo.py.before-20261224 exportar_equipo.py`.
 
+### 2026-12-24 18:53 UTC · Archivo de PropLine: cuotas de fútbol de octubre y noviembre pasan al PC del titular · SOLO datos, sin imágenes ni cron
+- **Autorización:** «Sí, bórralas» del titular en el chat, tras ver el recuento por deporte.
+- **Copia:** `data/propline_archivo/2026-10` y `2026-11` en el PC, con los tres deportes: 21.281 y 60.656 objetos, SHA-256 correcto en todos, ninguno ausente.
+- **Borrado del servidor (`scripts/archivar_propline.py quitar --confirmo`):** 15.959 objetos de octubre (3,24 GiB) y 39.766 de noviembre (8,92 GiB), solo `/v1/sports/soccer_*/odds`. Quedan NBA, tenis, cierres y resultados. El índice conserva los recibos: una lectura de esas cuotas en el servidor dará archivo inexistente.
+- **Disco:** de 18 a 31 GB libres.
+- **Vuelta atrás:** solo desde el PC, extrayendo los `.tar` en la raíz de `propline_shared/`.
+
 ### 2026-12-24 18:34 UTC · NBA: los cuatro partes de lesiones de cada hora · SOLO colector NBA `d8d0c06d` (PR #562)
 - **Autorización:** «Corrígelo y despliega» y «fusiona y despliega cuando el CI esté verde» del titular en el chat. CI verde (12 de 12).
 - **Imagen:** `nba-captura:d8d0c06d` = `f77f852e` + `parte_oficial.py` de `main` (hash igual; el anterior solo difería de `main` en los finales de línea). Contexto en `~/nba-isolated/releases/captura-8a34b251/`.
