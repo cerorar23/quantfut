@@ -40,6 +40,17 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Verificado:** ensayo sin módulos con error (326 rutas), salud 200, texto nuevo en el dominio real, tres redes de la API intactas.
 - **Vuelta atrás:** restaurar `releases/compose-antes-20261224-164612.yml` y recrear solo `api`.
 
+### 2026-12-24 22:45 UTC · Superliga suiza: dos alias, 4 partidos cerrados, 4 añadidos y 1 aplazado (solo datos, sin despliegue)
+- **Autorización:** «Añádelos» (alias), permiso expreso para el cierre y «Añádelos» (partidos), del titular en el chat.
+- **Causa:** PropLine escribe «FC St. Gallen 1879» y «Servette Geneva», sin alias: esos partidos se descartaban. Además no da marcador de varios partidos suizos (`expired`) y FotMob, el respaldo, vuelve a dar 403.
+- **Alias:** los dos nombres, en `odds_api` y `propline`, con `register_alias` (85081 y 85088).
+- **Cerrados:** Luzern-Young Boys 2-3, Vaduz-Sion 0-4 y Grasshoppers-Lausanne 1-1 (7-nov); Vaduz-Lausanne 2-2 (22-nov). Se liquidó un pronóstico de alta probabilidad (`win`).
+- **Añadidos ya terminados, sin predicción:** Basel-Servette 1-1 (6-dic), St. Gallen-Vaduz 1-2 (12-dic), Lausanne-St. Gallen 2-2 (19-dic), Servette-Young Boys 1-2 (20-dic). `result_recorded_at` es la hora real de carga.
+- **Aplazado:** Basel-Zürich (19-dic), suspendido con 1-0 hacia el minuto 15; se reanudará en 2027 desde ese punto. Al conocerse la fecha hay que actualizar `kickoff_utc`: los cierres automáticos no lo encontrarán por la fecha original.
+- **Verificado:** marcadores de Sky; partidos, goles y puntos de los 12 equipos iguales a la tabla de TNT Sports.
+- **Pendiente:** Vaduz-Lausanne (22-nov) está guardado con el local invertido; se jugó en Lausana.
+- **Vuelta atrás:** borrar los 4 `match_id` añadidos (`basel1893-servette:20261206`, `stgallen-vaduz:20261212`, `lausanne-stgallen:20261219`, `servette-bscyoungbo:20261220`) y los 4 alias. La liquidación es inmutable.
+
 ### 2026-12-24 22:37 UTC · Tenis v2.3: precio de mercado al corte y partidos largos · SOLO `tenis-motor:fde73301` y `tenis-db` (PR #580)
 - **Autorización:** «Preparar v2.3 en produccion a desplegar» del titular en el chat. CI 12 de 12.
 - **Imagen:** `tenis-motor:fde73301` = `c4920eac` + `src/`, `apps/tenis/src`, `config` y `artefactos` de `main` (hashes iguales; dependencias sin cambios). Contexto en `~/tenis-isolated/build-fde73301`.
