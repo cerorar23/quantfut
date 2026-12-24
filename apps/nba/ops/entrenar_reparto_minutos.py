@@ -49,7 +49,7 @@ def leer(carpeta: Path):
 
 
 def construir(carpeta: Path, par) -> pd.DataFrame:
-    """Una fila por candidato y partido, con la misma plantilla que ve el motor."""
+    """Una fila por candidato y partido, con la misma plantilla que ve el motor. `evaluable`: el motor lo pronostica y jugó."""
     part, caja, partes, homonimos, inicio = leer(carpeta)
     por_partido = defaultdict(list)
     for p, j, q, m, *s in caja[["partido_id", "entidad_id", "equipo_del_jugador", "minutos", *METRICAS]].itertuples(index=False):
@@ -65,6 +65,7 @@ def construir(carpeta: Path, par) -> pd.DataFrame:
             real = {j: (m, s) for j, _, m, s in por_partido[pid]}
             for q in eqs:
                 plantel = set().union(*recientes[q]) if recientes[q] else set()
+                presencia = {j: sum(j in s for s in recientes[q]) / len(recientes[q]) for j in plantel}
                 cand = {}
                 for j in sorted(j for j, eq in lado_de.items() if eq == q and (j in plantel or j in estados) and len(hm[j]) >= plantilla_pit.MIN_PARTIDOS):
                     jugador = plantilla_pit.JugadorPlantilla(j, "", estados.get(j), tuple(hm[j]), ())
@@ -72,23 +73,21 @@ def construir(carpeta: Path, par) -> pd.DataFrame:
                 total = sum(p * mp for mp, p in cand.values())
                 for j, (mp, p) in cand.items():
                     m, y = real.get(j, (0.0, [np.nan] * 4))
-                    if m > 0 and mp >= motor_jugadores.MINUTOS_MINIMOS and p >= motor_jugadores.P_MINIMA:
-                        mh = np.full((1, plantilla_pit.V), np.nan)
-                        sh = np.full((1, 4, plantilla_pit.V), np.nan)
-                        mh[0, -len(hm[j]):], sh[0, :, -len(hm[j]):] = hm[j], np.array(hs[j], float).T
-                        # (Σ w·s, Σ w·m) por estadística: la tasa se completa después con el prior de cada ajuste
-                        w = par.decaimiento ** np.arange(plantilla_pit.V - 1, -1, -1)
-                        ok = ~np.isnan(sh[0]) & ~np.isnan(mh)
-                        filas.append((pid, temp, mp, minutos.MINUTOS_EQUIPO - (total - p * mp + mp), m, *y,
-                                      *(np.where(ok, sh[0], 0) * w).sum(1), *(np.where(ok, mh, 0) * w).sum(1)))
+                    evaluable = m > 0 and mp >= motor_jugadores.MINUTOS_MINIMOS and p >= motor_jugadores.P_MINIMA and not np.isnan(y).any()
+                    # (Σ w·s, Σ w·m) por estadística: la tasa se completa después con el prior de cada ajuste
+                    mh, sh = np.array(hm[j])[None], np.array(hs[j], float).T
+                    w = par.decaimiento ** np.arange(len(hm[j]) - 1, -1, -1)
+                    ok = ~np.isnan(sh)
+                    filas.append((pid, temp, q, evaluable, p, presencia.get(j, 0.0), mp, minutos.MINUTOS_EQUIPO - (total - p * mp + mp), m, *y,
+                                  *(np.where(ok, sh, 0) * w).sum(1), *(np.where(ok, mh, 0) * w).sum(1)))
         for j, q, m, s in por_partido[pid]:
             hm[j].append(m)
             hs[j].append(s)
             ultimo[j] = q
         for q in eqs:
             recientes[q].append({j for j, eq, _, _ in por_partido[pid] if eq == q})
-    d = pd.DataFrame(filas, columns=["pid", "temp", "mp", "falta", "m", *(f"{a}{i}" for a in "ynd" for i in range(4))])
-    return d.dropna().reset_index(drop=True)
+    d = pd.DataFrame(filas, columns=["pid", "temp", "equipo", "evaluable", "p", "presencia", "mp", "falta", "m", *(f"{a}{i}" for a in "ynd" for i in range(4))])
+    return d
 
 
 def ajustar(d: pd.DataFrame) -> np.ndarray:
@@ -140,6 +139,7 @@ def cumple(j: dict) -> bool:
 def main(carpeta: Path, base: Path, salida: Path):
     par = parametros.cargar_props(base)
     d = construir(carpeta, par)
+    d = d[d.evaluable].reset_index(drop=True)
     informe = {t: evaluar(d, t, par.k_minutos) for t in (JUICIO, CONFIRMACION)}
     print(json.dumps(informe, indent=1))
     if not cumple(informe[JUICIO]) or informe[CONFIRMACION]["puntos"]["dif_logp"][0] >= 0:
