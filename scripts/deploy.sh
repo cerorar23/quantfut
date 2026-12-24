@@ -106,12 +106,30 @@ df -h / | tail -n 1
 REMOTO
 }
 
+# Si las dependencias son las mismas que las de la imagen que corre, se parte de ella y solo se cambia el código
+# (≈ 30 MB). Sin esto, con la caché de Docker vacía cada imagen del worker vuelve a escribir varios GiB.
+imagen_base() {  # $1 = servicio. Imprime la imagen que corre si sirve de base; nada si hay que construir entera.
+  corre=$("${SSH[@]}" "docker inspect quantfut-$1-1 --format '{{.Config.Image}}'") || return 0
+  commit=${corre##*:}
+  git cat-file -e "$commit^{commit}" 2>/dev/null || return 0
+  git diff --quiet "$commit" HEAD -- Dockerfile requirements.txt requirements-fotmob-browser.txt || return 0
+  capas=$("${SSH[@]}" "docker image inspect $corre --format '{{len .RootFS.Layers}}'") || return 0
+  [ "$capas" -lt 90 ] || return 0      # el límite de overlayfs son 128: de vez en cuando, imagen entera
+  echo "$corre"
+}
+
 construir() {  # $1 = servicio. Imagen: quantfut-<servicio>:<commit>. No toca ningún contenedor.
   servicio_valido "${1:-}"; exigir_main_limpio
-  if [ "$1" = worker ]; then exigir_espacio 14; else exigir_espacio 9; fi
+  base=$(imagen_base "$1")
+  if [ -n "$base" ]; then exigir_espacio 7; elif [ "$1" = worker ]; then exigir_espacio 14; else exigir_espacio 9; fi
   sha=$(git rev-parse --short HEAD); dir="releases/$1-$sha"
   git archive HEAD Dockerfile requirements.txt requirements-fotmob-browser.txt src frontend apps/tenis/src apps/tenis/config | "${SSH[@]}" "mkdir -p ~/quantfut/$dir && tar -x -C ~/quantfut/$dir"
-  if [ "$1" = worker ]; then args=(--build-arg ENABLE_FOTMOB_BROWSER=1); else args=(); fi
+  if [ -n "$base" ]; then
+    echo "dependencias sin cambios: se parte de $base"
+    { echo "FROM $base"; echo "RUN rm -rf /app/src /app/frontend /app/apps/tenis/src /app/apps/tenis/config"
+      git show HEAD:Dockerfile | tr -d '\r' | grep '^COPY .*/ /app/'; } | "${SSH[@]}" "cat > ~/quantfut/$dir/Dockerfile.ligero"
+    args=(-f Dockerfile.ligero)
+  elif [ "$1" = worker ]; then args=(--build-arg ENABLE_FOTMOB_BROWSER=1); else args=(); fi
   "${SSH[@]}" "cd ~/quantfut/$dir && docker build -q ${args[*]} -t quantfut-$1:$sha ." && echo "imagen quantfut-$1:$sha lista (ensayo y luego desplegar)"
 }
 
