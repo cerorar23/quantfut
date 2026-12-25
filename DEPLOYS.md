@@ -35,7 +35,7 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ### 2026-12-25 02:31 UTC (hora de la nota) · 29 partidos ya jugados que se perdieron por el nombre (solo datos, sin despliegue)
 - **Autorización:** «Cárgalos», del titular en el chat.
-- **Añadidos ya terminados, sin predicción:** Championship 8, Serie A 1, Ligue 1 1, Eredivisie 1, Portugal 1, Brasil 3, LaLiga 2 1, Serie B italiana 1, Turquía 2, Eliteserien 4 + 2 de la eliminatoria final, Allsvenskan 2 de la eliminatoria final, Liga MX 2 (cuartos Pachuca-Guadalajara). `result_recorded_at` es la hora real de carga; córners solo donde PropLine los da (15).
+- **Añadidos ya terminados, sin predicción:** Championship 8, Serie A 1, Ligue 1 1, Eredivisie 1, Portugal 1, Brasil 3, LaLiga 2 1, Serie B italiana 1, Turquía 2, Eliteserien 4 + 2 de la eliminatoria final, Allsvenskan 2 de la eliminatoria final, Liga MX 2 (cuartos Pachuca-Guadalajara). `result_recorded_at` es la hora real de carga; córners solo donde PropLine los da (16).
 - **Marcadores:** cada uno en dos fuentes o más (PropLine, football-data.org, ESPN, prensa).
 - **Horas corregidas frente a PropLine:** Pachuca-Guadalajara (27-nov 01:00 UTC) y HamKam-Kongsvinger (21-dic 17:00 UTC).
 - **Fuera a propósito:** Odd-Bryne, Stabæk-Odd, Kongsvinger-Stabæk y Östersund-Varberg (ida y vuelta): son entre equipos de segunda. La eliminatoria final sí entra, como en 2023 y 2024.
