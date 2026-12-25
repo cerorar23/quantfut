@@ -37,6 +37,7 @@ def test_resultados_cierra_anula_y_deja_abierto(monkeypatch, sql):
             dict(match_id="m2", league_id=LIGA["league_id"], kickoff_utc=ko, home_team_id=3, away_team_id=4, propline_id="11"),
             dict(match_id="m3", league_id=LIGA["league_id"], kickoff_utc=ko, home_team_id=5, away_team_id=6, propline_id="12"),
             dict(match_id="m4", league_id=LIGA["league_id"], kickoff_utc=ko, home_team_id=7, away_team_id=8, propline_id="99")]
+    monkeypatch.setattr(pp, "equipo", lambda liga, n, registrar=True: None)
     monkeypatch.setattr(pp, "query", lambda q, p=(): [] if "AS pid" in q else pend)
     eventos = [ev("10", "final", hs=2, as_=0), ev("11", "cancelled"), ev("12", "in_progress", hs=1, as_=1)]
     monkeypatch.setattr(pp, "_scores", lambda sport, now: (eventos, {"received_at": "x"}))
@@ -178,3 +179,48 @@ def test_casas_blandas_solo_cerca_y_cada_pocas_horas(monkeypatch):
     assert pi.soft_allowed(obs, obs + timedelta(hours=20)) == {"pinnacle", "1xbet", "coderemx"}
     assert pi.soft_allowed(obs, obs + timedelta(hours=60)) == {"pinnacle"}
     assert pi.soft_allowed(obs + timedelta(hours=1), obs + timedelta(hours=20)) == {"pinnacle"}
+
+
+def _calendario_invertido(monkeypatch, sql, sellado):
+    """Nuestro partido quedó al revés (1 local, 2 visitante) y PropLine ya lo publica bien."""
+    ko = NOW + timedelta(days=3)
+    ids = {"Arsenal": 1, "Chelsea": 2}
+    monkeypatch.setattr(pp, "equipo", lambda liga, n, registrar=True: ids.get(n))
+    monkeypatch.setattr(pp, "exacto", lambda liga, n: ids.get(n))
+    monkeypatch.setattr(pp, "_scores", lambda sport, now: (
+        [ev("7", "upcoming", home="Chelsea", away="Arsenal", ko=ko)], {"received_at": "x"}))
+    monkeypatch.setattr(pp, "_partido", lambda *a: dict(
+        match_id="m1", kickoff_utc=ko, status="scheduled", external_ids={"propline": "7"},
+        home_team_id=1, away_team_id=2))
+    monkeypatch.setattr(pp, "query_one", lambda q, p=(): {"x": 1} if sellado else None)
+    avisos = []
+    monkeypatch.setattr(pp, "avisar_nombres", lambda *a, **k: avisos.append(k.get("invertidos")))
+    return pp.calendario(NOW), avisos
+
+
+def test_calendario_gira_local_y_visitante_si_no_hay_prediccion(monkeypatch, sql):
+    out, _ = _calendario_invertido(monkeypatch, sql, sellado=False)
+    assert out["girados"] == 1 and out["invertidos_sellados"] == []
+    assert ("UPDATE matches SET home_team_id = %s, away_team_id = %s WHERE match_id = %s", (2, 1, "m1")) in sql
+    assert ("DELETE FROM odds_capture_log WHERE match_id = %s", ("m1",)) in sql
+
+
+def test_calendario_no_gira_un_partido_con_prediccion_y_avisa(monkeypatch, sql):
+    out, avisos = _calendario_invertido(monkeypatch, sql, sellado=True)
+    assert out["girados"] == 0 and out["invertidos_sellados"] == ["m1"] and avisos == [["m1"]]
+    assert not [q for q, _ in sql if q.startswith("UPDATE matches")]
+
+
+def test_resultado_de_evento_invertido_da_los_goles_a_quien_los_marco(monkeypatch, sql):
+    pend = [dict(match_id="m1", league_id=LIGA["league_id"], kickoff_utc=NOW - timedelta(hours=4),
+                 home_team_id=1, away_team_id=2, propline_id="10")]
+    monkeypatch.setattr(pp, "query", lambda q, p=(): [] if "AS pid" in q else pend)
+    monkeypatch.setattr(pp, "equipo", lambda liga, n, registrar=True: {"Arsenal": 1, "Chelsea": 2}.get(n))
+    monkeypatch.setattr(pp, "_scores", lambda sport, now: (
+        [ev("10", "final", home="Chelsea", away="Arsenal", hs=3, as_=1)], {"received_at": "x"}))
+    monkeypatch.setattr(pp, "_corners", lambda sport, eid, now: (9, 4))
+    import qf.eval.clv as clv
+    monkeypatch.setattr(clv, "settle_pending", lambda: {})
+    pp.resultados(NOW)
+    cierre = [p for q, p in sql if q.startswith("UPDATE matches SET status = 'finished'")]
+    assert cierre == [(1, 3, 4, 9, "10", "m1")]
