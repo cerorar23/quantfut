@@ -6,6 +6,9 @@
   trae, la mayoría de las demás casas; sin acuerdo no se liquida. En tenis, si PropLine aún no calificó
   y pasaron ≥2 h 30 min desde el inicio, consulta como respaldo SportsAPIPro (``Ended``, ``Canceled`` o
   ``Walkover``; en retiradas espera la calificación por casa o revisión manual).
+* Ganador de tenis: manda el marcador por sets (SportsAPIPro). PropLine lo ha calificado por juegos totales y ha dado
+  «push», imposible en un ganador (auditoría del 24-dic-2026: 2 de 2 comprobados eran falsos). Su «push» se ignora, su
+  calificación sola vale a las ``ESPERA_SETS`` del inicio, y si las dos fuentes se contradicen no se liquida.
 * Pasadas ``MARGEN_SIN_RESULTADO`` sin resultado en ninguna fuente, NO anula silenciosamente: avisa por
   Telegram para evitar convertir por error un parley perdido en ganador.
 * Un ticket se cierra de inmediato como ``perdido`` en cuanto alguna pata pierde (el resto de patas sigue
@@ -28,6 +31,7 @@ from . import picks as pk
 log = logging.getLogger(__name__)
 
 MARGEN_SIN_RESULTADO = timedelta(hours=72)
+ESPERA_SETS = timedelta(hours=12)      # tiempo para que llegue el marcador por sets antes de fiarse solo de PropLine
 RESOLUCION = {"won": "win", "win": "win", "lost": "loss", "loss": "loss", "push": "push", "void": "void",
               "cancelled": "void", "refund": "void"}
 _CLAVE_PROPLINE = {"h2h": "h2h", "spreads": "spreads", "handicap_games": "spreads", "totals": "totals",
@@ -88,12 +92,28 @@ def resultado_pata(pata: dict, now: datetime, filas_propline: list[dict] | None 
                                        line=pata["linea"]), now)
         return None if res is None else (res[0], res[3], "matches")
     outcome = resolver_propline(pata, filas_propline or [])
+    if pata["deporte"] == "tenis" and pata["mercado"] == "h2h":
+        return _ganador_tenis(pata, now, None if outcome == "push" else outcome, resolver_respaldo)
     if outcome:
         return outcome, None, "propline"
     if pata["deporte"] == "tenis" and resolver_respaldo is not None:
         respaldo = resolver_respaldo(pata, now)
         if respaldo:
             return respaldo, None, "sportsapipro"
+    return None
+
+
+def _ganador_tenis(pata: dict, now: datetime, propline: str | None,
+                   resolver_respaldo: Callable[[dict, datetime], str | None] | None) -> tuple[str, None, str] | None:
+    sets = resolver_respaldo(pata, now) if resolver_respaldo is not None else None
+    if sets and propline and sets != propline:
+        log.error("Parley v2: ganador de tenis contradictorio (sets %s, PropLine %s) en %s", sets, propline, pata.get("evento"))
+        return None
+    if sets:
+        return sets, None, "sportsapipro"
+    inicio = pata.get("inicio_utc")
+    if propline and (inicio is None or _utc(now) >= _utc(inicio) + ESPERA_SETS):
+        return propline, None, "propline"
     return None
 
 
@@ -168,7 +188,7 @@ def _alertar_pendientes(sin_calificar: list[dict], respaldo, now: datetime) -> N
         partido = f"{ev[3]} vs {ev[4]}" if len(ev) >= 5 else f"evento {r['evento_id']}"
         lineas.append(f"- {r['deporte']}: {partido} ({r['evento_id']}, inicio {r['inicio_utc']:%Y-%m-%d %H:%M UTC})")
     extra = f"\n(+{len(avisables) - 5} más)" if len(avisables) > 5 else ""
-    tg.alert("Parley v2: patas >72h sin resultado ni en PropLine ni en respaldo (NO anuladas):\n"
+    tg.alert("Parley v2: patas >72h sin resultado o con fuentes que se contradicen (NO anuladas):\n"
              + "\n".join(lineas) + extra)
 
 

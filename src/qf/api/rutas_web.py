@@ -103,10 +103,10 @@ SECCIONES: tuple[Seccion, ...] = (
             "Alta probabilidad"),
     Seccion("parley", "/parley-del-dia/",
             "Parley del día: combinadas de fútbol, tenis y NBA",
-            "Combinadas con objetivos de cuota que mezclan fútbol, tenis y NBA, con el lote sellado antes de jugarse y el "
+            "Combinadas de fútbol, tenis y NBA elegidas por su probabilidad de acertar, con el lote sellado antes de jugarse y el "
             "resultado de cada una.",
             "Parley del día",
-            ("Un parley combina varios pronósticos en una sola apuesta con un objetivo de cuota. La probabilidad de que se "
+            ("Un parley combina varios pronósticos en una sola apuesta. Elegimos primero la probabilidad y después la cuota. La probabilidad de que se "
              "cumplan todas las patas es siempre menor que la de cada una por separado.",
              "Cada lote se sella antes de jugarse y su resultado se publica, también cuando falla. Hay días sin parley."),
             "Parley del día"),

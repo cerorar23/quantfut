@@ -622,7 +622,7 @@
   "parleyNoHistory": "Ainda não há histórico de múltiplas. Aparecerá aqui quando a primeira for liquidada.",
   "parleyNoneBody": "O modelo não publica uma múltipla se não encontrar uma dentro das regras.",
   "parleyNoneTitle": "Hoje não há múltiplas",
-  "parleyNotCertaintyHint": "Uma probabilidade não é uma certeza: a cada 3 parleys como este, espera-se acertar 1.",
+  "parleyNotCertaintyHint": "Uma probabilidade não é uma certeza: 60% falha 4 em cada 10 vezes.",
   "parleyOddsBetween": "Odd entre {min} e {max}",
   "parleyOutcomeLoss": "Errou",
   "parleyOutcomePending": "Pendente",

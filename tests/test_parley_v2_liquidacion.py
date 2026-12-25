@@ -127,7 +127,8 @@ def test_liquidar_pendientes_alerta_sin_anular_cuando_supera_72h_sin_resultado(m
     assert len(avisos) == 1 and "NO anuladas" in avisos[0] and "Local vs Visita" in avisos[0]
 
 
-def test_el_id_de_evento_de_futbol_conserva_el_match_id_completo():
+def test_el_id_de_evento_de_futbol_conserva_el_match_id_completo(monkeypatch):
+    monkeypatch.setattr(datos, "query_one", lambda sql, params=(): None)
     from qf.publish.alta_prob import Candidato
     from qf.publish.parley_ext import OpcionExterna
     from datetime import timezone as tz
@@ -135,3 +136,19 @@ def test_el_id_de_evento_de_futbol_conserva_el_match_id_completo():
                                         odds_source="t", odds_as_of=NOW, deporte=dep)
     assert datos._pata(mk("es.laliga:2425:cadiz-celta:20250225", "futbol"))["evento_id"] == "es.laliga:2425:cadiz-celta:20250225"
     assert datos._pata(mk("tenis:123", "tenis"))["evento_id"] == "123"
+
+
+def test_ganador_de_tenis_manda_el_marcador_por_sets():
+    """PropLine da «push» en ganadores que ganaron por sets y perdieron por juegos (12-nov y 21-nov-2026)."""
+    tenis = pata(inicio_utc=NOW - liq.ESPERA_SETS)
+    push = [fila("h2h", "Local", "push")]
+    assert liq.resultado_pata(tenis, NOW, push, resolver_respaldo=lambda p, n: "win") == ("win", None, "sportsapipro")
+    assert liq.resultado_pata(tenis, NOW, push, resolver_respaldo=lambda p, n: None) is None
+    gano = [fila("h2h", "Local", "won")]
+    assert liq.resultado_pata(tenis, NOW, gano, resolver_respaldo=lambda p, n: "win") == ("win", None, "sportsapipro")
+    assert liq.resultado_pata(tenis, NOW, gano, resolver_respaldo=lambda p, n: "loss") is None        # contradicción: no se liquida
+    assert liq.resultado_pata(tenis, NOW, gano, resolver_respaldo=lambda p, n: None) == ("win", None, "propline")
+    reciente = pata(inicio_utc=NOW - timedelta(hours=3))
+    assert liq.resultado_pata(reciente, NOW, gano, resolver_respaldo=lambda p, n: None) is None       # aún puede llegar el marcador
+    # En hándicap y totales de juegos el «push» sí existe.
+    assert liq.resultado_pata(pata("total_games", "over", 22.0), NOW, [fila("totals", "Over", "push", point=22.0)])[0] == "push"

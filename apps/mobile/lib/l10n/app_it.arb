@@ -622,7 +622,7 @@
   "parleyNoHistory": "Non c'è ancora uno storico delle multiple. Comparirà qui quando la prima sarà liquidata.",
   "parleyNoneBody": "Il modello non pubblica una multipla se non ne trova una entro le regole.",
   "parleyNoneTitle": "Oggi non ci sono multiple",
-  "parleyNotCertaintyHint": "Una probabilità non è una certezza: su ogni 3 multiple di questo tipo si prevede di azzeccarne 1.",
+  "parleyNotCertaintyHint": "Una probabilità non è una certezza: il 60% fallisce 4 volte su 10.",
   "parleyOddsBetween": "Quota tra {min} e {max}",
   "parleyOutcomeLoss": "Perso",
   "parleyOutcomePending": "In sospeso",

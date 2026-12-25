@@ -678,7 +678,7 @@ Resumen alineado con `scripts/crontab` (UTC; además el usuario `qf` del host ej
 | Challenger de XI en sombra | cada 5 min (`1-56/5`) | `qf.model.shadow` |
 | Estado de fuerzas/onces y medición del ajuste XI | `:12` cada hora / 07:30 diario | `qf.model.ajuste_xi --estado` / `--medir --avisar` |
 | Predicciones, picks, sellado y publicación diaria | **09:00 UTC** diario | `qf.publish.daily` (`PUBLISH_PICKS_ENABLED=0` por defecto) |
-| Parley v2 en lote propio (multi-deporte si habilitado) | 09:35–10:00 diario | `qf.publish.parley_v2_datos` |
+| Parley del día en lote propio (fútbol, tenis y NBA) | 09:35–10:00 diario | `qf.publish.parley_v2_datos` |
 | Sello tardío por partido (`LOTE_POR_PARTIDO_DESDE`) | cada 5 min (`*/5`) | `qf.publish.sello_tardio` |
 | Reemplazo intradía de reto escalera si un escalón supera 6 h nulo/aplazado | cada 5 min (`*/5`) | `qf.publish.escalera_datos reemplazar` |
 | Liquidación y CLV de respaldo | 02:30, 10:30, 18:30 | `qf.eval.clv` |
@@ -751,13 +751,12 @@ frente al modelo base a T-60 y evidencia en varias ligas.
 
 ## Parley del día (desde 2026-10-11, apagado hasta el visto bueno)
 
-> **Vigente desde el 6-nov-2026: parley v2.1** (`publish/parley_v2.py`, lote propio en `parley_v2_datos`). Son cuatro
-> cuotas objetivo (2,10 · 3,10 · 8,20 · 12,10) con la probabilidad del consenso de casas; lo de abajo describe el
-> parley legado. **Auditoría del 19-nov-2026** (`docs/parley_auditoria_20261119.md`): 8 de 42 ganados, todos dentro
-> de lo prometido. El diseño por cuota objetivo acierta ≈ 1/cuota, así que 8,20 y 12,10 pierden 9 de cada 10.
-> Corre en sombra el parley por probabilidad mínima (`publish/parley_prob.py`): 2, 3 y 4 patas con p conjunta
-> ≥ 0,60, 0,45 y 0,33. Sustituirá al v2 si 30 días de sombra cumplen lo prometido. La API no enseña el
-> same-game NBA ni la sombra.
+> **Vigente: parley por probabilidad v3.0** (`publish/parley_prob.py`, lote propio en `parley_v2_datos`; auditoría del
+> 24-dic-2026, `docs/parley_auditoria_20261224.md`). Cuatro niveles con p conjunta ≥ 0,60, 0,45, 0,33 y 0,25 y cuota
+> ≥ 1,40, 1,80, 2,40 y 3,10, de 2 a 5 patas de fútbol, tenis y NBA, con la probabilidad del consenso de casas. En 54 días repetidos:
+> 111 de 198 ganados. Sustituye al v2.1 de cuotas fijas (2,10 · 3,10 · 8,20 · 12,10; 34 de 160), que vuelve con
+> `PARLEY_ESTRATEGIA=parley_objetivo`. Lo publicado con el v2.1 sigue en el historial y en la cuenta total. No hay
+> ventaja sobre las casas. Lo de abajo describe el parley legado, anterior a los dos.
 
 Pestaña "Parley" y ruta pública `GET /parley`. Cada día (de 08:00 a 08:00
 UTC, la jornada americana entera) se arman de 1 a 5 parlays, uno por escalón

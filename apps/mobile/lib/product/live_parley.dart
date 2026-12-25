@@ -71,12 +71,19 @@ class _ParleyTabState extends State<ParleyTab> {
       for (final e in (rules['escalones'] as List? ?? const [])) jsonMap(e),
     ];
     final days = [for (final x in (d['dias'] as List? ?? const [])) jsonMap(x)];
-    final latest = days.isEmpty ? null : days.first;
+    // El servidor dice si el último lote es el de hoy; sin ese dato, se enseña el último como antes.
+    final today = jsonMap(d['v2'])['estado_hoy'];
+    final hasToday = today == null || today == 'elegido';
+    final latest = days.isEmpty || !hasToday ? null : days.first;
     final tickets = [
       for (final t in (latest?['tickets'] as List? ?? const [])) jsonMap(t),
     ];
-    final past = _lastParleys(days.skip(1), 7);
-    final v2days = [for (final x in (jsonMap(d['v2'])['dias'] as List? ?? const [])) jsonMap(x)];
+    final past = _lastParleys(days.skip(hasToday ? 1 : 0), 7);
+    // Con `estrategia`, `dias` ya es el parley v2: repetirlo abajo enseñaba cada boleto dos veces.
+    final v2days = [
+      if (d['estrategia'] == null)
+        for (final x in (jsonMap(d['v2'])['dias'] as List? ?? const [])) jsonMap(x),
+    ];
     final v2tickets = [
       for (final t in (v2days.isEmpty ? const [] : (v2days.first['tickets'] as List? ?? const []))) jsonMap(t),
     ];

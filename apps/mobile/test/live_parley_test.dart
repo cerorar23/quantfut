@@ -295,4 +295,24 @@ void main() {
     expect(find.textContaining('juegos'), findsNWidgets(2));
     expect(find.textContaining('Un solo partido · Solo referencia'), findsOneWidget);
   });
+
+  testWidgets('con estrategia en la respuesta no repite boletos ni da por actual un lote viejo', (tester) async {
+    final dia = {
+      'dia': '2026-12-17', 'chain_sha256': 'a' * 64,
+      'tickets': [
+        {'escalon': 1, 'locked': true, 'cuota_min': 1.4, 'cuota_max': 1.55},
+      ],
+    };
+    Map<String, dynamic> cuerpo(String estado) => {
+      'activo': true, 'estrategia': 'parley_probabilidad', 'reglas': rules, 'dias': [dia],
+      'resumen': {'total': {'n': 0}},
+      'v2': {'estado_hoy': estado, 'dias': [dia]},
+    };
+    await open(tester, cuerpo('elegido'));
+    expect(find.text('ESCALÓN 1'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, cuerpo('sin_parley'));
+    expect(find.text('Hoy no hay parlays'), findsOneWidget);
+    expect(find.text('ESCALÓN 1'), findsNothing);
+  });
 }

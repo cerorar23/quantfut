@@ -3417,6 +3417,17 @@ Plan y medición en `docs/tenis_capa_edad_20261117.md`. Rama `tenis/capa-edad`.
 - [x] Avisos a Telegram (19-nov): credenciales por entorno, deduplicacion persistente entre pasadas, sello_tardio solo si era evitable, motivos esperados al log, salud programada cada hora. docs/tenis_avisos_telegram_20261119.md.
 - [x] Fechas de nacimiento desde las edades de TML (17-nov): `carga/nacimientos_tml.py`, `ops/nacimientos_tml.sh` (lunes 12:00), artefacto `tenis-2.2` con la capa reajustada a cobertura ~100 % (ATP −0,0038, WTA −0,0033). `docs/tenis_nacimientos_tml_20261117.md`. Desplegado el 19-nov 03:27 UTC (ver DEPLOYS.md). Cron semanal instalado. Pendiente: comprobar `edad_dif` en el primer sello real.
 
+## Parley: la elección pasa a ser por probabilidad (24-dic-2026)
+Detalle en `docs/parley_auditoria_20261224.md`.
+- [x] `parley_prob` v3.0 como estrategia publicada: patas libres (2 a 5), NBA en el lote diario, sin props.
+- [x] Barrera por deporte, un lote por día, nada después de las 10:15 UTC, mercados bloqueados aplicados.
+- [x] Ganador de tenis por sets; contradicción entre fuentes = no se liquida.
+- [x] Cuarto nivel de cuota 3,10 (25-dic, decisión del titular): hasta 5 patas, p ≥ 0,25, se llena el último.
+- [x] Web y app: un nivel por fila, historial anterior a la vista, un lote viejo ya no sale como el de hoy.
+- [ ] Desplegar (visto bueno del titular): API, worker, `run.sh`/`run_nba.sh` con la imagen del worker y cron a dos horas antes del 28-mar-2027.
+- [ ] 25-ene-2027: `comparar 30`; cada nivel tiene que cumplir lo prometido.
+- [ ] Titular: ¿reintentar después de las 04:00 de México si las cuotas llegan tarde?
+
 ## Parley: auditoría y parley por probabilidad en sombra (19-nov-2026)
 Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] `db/119`: CHECK de ámbito con `nba_dia`, `sombra` y `sombra_nba` (el lote NBA multipartido nunca se había sellado).
@@ -3424,7 +3435,7 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] Tenis no liquidable fuera (ITF, UTR, equipos, dobles); aplazado ≥ 48 h observado = nulo.
 - [x] `parley_prob` (2/3/4 patas, p ≥ 0,60/0,45/0,33) sellado en sombra tras el v2, diario y NBA.
 - [x] Desplegado el 19-nov 13:46 UTC (`quantfut-api:2f7ada81`, `quantfut-worker:c7b283a8`; el cron del parley usa la imagen de `main`, ver DEPLOYS.md). Pendiente: comprobar el primer `nba_dia`/`sombra_nba` y el primer `sombra` diario (20-nov).
-- [ ] Hacia el 20-dic-2026: `python -m qf.publish.parley_v2_datos comparar 30`. Si cada nivel de la sombra acierta lo prometido, proponer al titular sustituir el v2 (o dejar 8,20 y 12,10 como «lotería» VIP).
+- [x] (24-dic: 44 de 70, por encima de lo prometido; propuesto en la sección de arriba.) Hacia el 20-dic-2026: `python -m qf.publish.parley_v2_datos comparar 30`. Si cada nivel de la sombra acierta lo prometido, proponer al titular sustituir el v2 (o dejar 8,20 y 12,10 como «lotería» VIP).
 - [ ] Revisar las 19 patas viejas sin fuente (ITF y NBA del 15-nov) cuando lleguen las alertas de 72 h. No anular a ciegas.
 - [x] Horario efectivo del sellado y motor que no se cae (3-dic): `db/0008_inicio_efectivo.sql` (un aplazamiento solo cuenta si se anuncio antes de que llegara el horario vigente), pendientes con el efectivo, errores de sellado por partido. Hallado en produccion: 226 pasadas caidas y 155 partidos reprogramados sin sello. `docs/tenis_horario_efectivo_20261203.md`. Desplegado el 3-dic 18:02 UTC (ver DEPLOYS.md). Pendiente: ver un sello real de un partido aplazado.
 - [x] Medicion de la precision real de los sellos (3-dic): `ops/extraer_sellos.sql` + `ops/medir_sellos.py`; 78 partidos, acierto 70,5 %, logloss 0,623 [0,548; 0,698]; los mercados de totales sobrestiman partidos largos (a vigilar). `docs/tenis_medicion_sellos_20261203.md`. Repetir cada lunes tras la carga de TML.

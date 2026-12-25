@@ -622,7 +622,7 @@
   "parleyNoHistory": "Noch kein Verlauf. Er erscheint hier, sobald die erste Kombiwette abgerechnet ist.",
   "parleyNoneBody": "Das Modell veröffentlicht keine Kombiwette, wenn es keine innerhalb der Regeln findet.",
   "parleyNoneTitle": "Heute gibt es keine Kombiwetten",
-  "parleyNotCertaintyHint": "Eine Wahrscheinlichkeit ist keine Gewissheit: Bei je 3 solchen Kombis wird erwartet, 1 zu treffen.",
+  "parleyNotCertaintyHint": "Eine Wahrscheinlichkeit ist keine Gewissheit: 60 % verfehlen 4 von 10 Mal.",
   "parleyOddsBetween": "Quote zwischen {min} und {max}",
   "parleyOutcomeLoss": "Verloren",
   "parleyOutcomePending": "Ausstehend",
