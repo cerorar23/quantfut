@@ -7,7 +7,7 @@
 - **Una media por casa, no cada línea por su lado:** mejora más (−0,0050 ± 0,0017 en córners, −0,0084 ± 0,0039 en tarjetas) y evita 23 partidos con porcentajes contradictorios.
 - **Sin demostrar:** el respaldo en Bovada cuando falta Pinnacle (268 partidos de tarjetas, −0,0039 ± 0,0124).
 - **Sin tocar:** alta probabilidad, ampliada, escalera y parley. Córners «menos de 10,5» sigue prometiendo de más ahí.
-- Detalle: `docs/ficha_ancla_conteos_20261224.md`. Sin desplegar; apagado con `FICHA_ANCLA_CONTEOS=0`.
+- Detalle: `docs/ficha_ancla_conteos_20261224.md`. Desplegado el 25-dic 03:11 UTC; se apaga con `FICHA_ANCLA_CONTEOS=0`.
 
 ## 2026-12-24 — Nombres nuevos de PropLine: se aprende lo inequívoco y lo demás se avisa con su partido
 
