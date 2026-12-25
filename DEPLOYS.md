@@ -33,13 +33,20 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 02:58 UTC (hora de la nota) · 8 partidos de Allsvenskan de octubre, cerrados (solo datos, sin despliegue)
+- **Autorización:** «Ciérralos», del titular en el chat. Ninguno tenía picks.
+- **Resultados:** AIK-Elfsborg 2-2 (27-oct); IFK Göteborg-Djurgården 1-1, Degerfors-Västerås 0-3, Brommapojkarna-Häcken 0-0, Halmstad-Malmö 0-3 (28-oct); Hammarby-Sirius 2-0, Kalmar-GAIS 0-1, Örgryte-Mjällby 1-2 (29-oct).
+- **Marcadores:** PropLine y ESPN coinciden en los ocho. `result_recorded_at` es la hora real de carga. Sin córners.
+- **Verificado:** tabla final de 2026 igual a la de ESPN en los 16 equipos (30 partidos cada uno).
+- **Vuelta atrás:** en esas 8 filas, `status` a `scheduled`, y marcador y `result_recorded_at` a NULL.
+
 ### 2026-12-25 02:56 UTC (hora de la nota) · 14 partidos jugados que seguían abiertos, cerrados (solo datos, sin despliegue)
 - **Autorización:** «Ciérralos», del titular en el chat. Ninguno tenía picks.
 - **Serie B:** Benevento-Catanzaro 1-1, Cesena-Empoli 2-1, Ascoli-Sampdoria 2-0, Padova-Südtirol 2-0, Entella-Avellino 1-1, Vicenza-Modena 1-2, Mantova-Cremonese 0-2 (27-oct); Pisa-Palermo 3-3, Carrarese-Arezzo 2-1, Juve Stabia-Verona 0-1 (28-oct); Vicenza-Südtirol 0-1 (19-dic).
 - **Otros:** Andorra-Burgos 2-3 (26-oct), Burgos-Celta B 2-1 (7-nov), Nacional-Académico de Viseu 1-0. Este último figuraba aplazado el 7-nov; `kickoff_utc` pasa a 2026-11-08 15:30.
 - **Marcadores:** dos fuentes o más cada uno (PropLine, ESPN, football-data.org, prensa). `result_recorded_at` es la hora real de carga. Sin córners.
 - **Verificado:** Portugal y LaLiga 2 iguales a ESPN; en la Serie B solo difieren los puntos de Juve Stabia (mismos partidos y goles).
-- **Siguen abiertos en ligas activas:** 8 de Allsvenskan del 27 al 29-oct; Defensa-Independiente (31-oct), LAFC-New York City (5-nov), Pumas-América (12-dic), Monterrey-América (19-dic) y River-Belgrano (19-dic), sin comprobar si se jugaron. Los de Eredivisie y Turquía no cuentan como jugados en ESPN.
+- **Siguen abiertos en ligas activas:** 8 de Allsvenskan del 27 al 29-oct (cerrados después, ver la entrada de arriba); Defensa-Independiente (31-oct), LAFC-New York City (5-nov), Pumas-América (12-dic), Monterrey-América (19-dic) y River-Belgrano (19-dic), sin comprobar si se jugaron. Los de Eredivisie y Turquía no cuentan como jugados en ESPN.
 - **Vuelta atrás:** en esas 14 filas, `status` a `scheduled` (Nacional: `postponed` y saque 2026-11-07 15:30), y marcador y `result_recorded_at` a NULL.
 
 ### 2026-12-25 02:31 UTC (hora de la nota) · 29 partidos ya jugados que se perdieron por el nombre (solo datos, sin despliegue)
