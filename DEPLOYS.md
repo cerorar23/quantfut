@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 03:18 UTC · Partidos con el local invertido: corrección automática · SOLO worker `fde0f3bb` (PR #588)
+- **Autorización:** «Fusiona y despliega» del titular en el chat. CI del PR 12 de 12.
+- **Imagen:** `quantfut-worker:fde0f3bb`, sobre `fd2a240c` con `scripts/deploy.sh`; en `src` solo cambia `ingest/propline_partidos.py`. La API no se tocó (`fd2a240c`, desplegada por otra sesión).
+- **Verificado:** módulos sin errores, archivo igual a `main`, 0 reinicios. Calendario lanzado a mano: 12 partidos nuevos, 0 girados, 0 sellados invertidos, sin problemas.
+- **Sin ver todavía:** un giro o un aviso reales en producción; solo en pruebas.
+- **Vuelta atrás:** restaurar `~/quantfut/releases/compose-antes-20261224-211846.yml` (worker y API en `fd2a240c`) y `docker compose up -d --no-deps --no-build --force-recreate worker`.
+
 ### 2026-12-25 03:11 UTC · Córners y tarjetas de la ficha desde el mercado · worker y API `fd2a240c` (PR #587)
 - **Autorización:** «fusiona el PR 587 y despliega en el servidor», del titular en el chat. CI 12 de 12.
 - **Qué cambia:** ficha y destacado usan la media de Pinnacle, la de otra casa si falta y el modelo al final (`docs/ficha_ancla_conteos_20261224.md`). Alta probabilidad, escalera y parley no cambian. Sin migración ni cron.
@@ -41,6 +48,48 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Verificado:** `estado` con 0 diferencias en los dos, `/health` 200, tres redes de la API intactas, 33 líneas de cron, 0 reinicios y sin errores en el registro.
 - **Sin ver todavía:** el primer `ancla_conteos` guardado en `predictions`. El cálculo corre a las 09:00 UTC; el primer partido es el 26-dic a las 12:30 UTC.
 - **Vuelta atrás:** sin imagen nueva, `FICHA_ANCLA_CONTEOS=0` en `.env` y recrear worker y API. Entera: worker `releases/compose-antes-20261224-211137.yml`, API `releases/compose-antes-20261224-211155.yml` (esta conserva el worker nuevo), y recrear cada servicio.
+
+### 2026-12-25 03:08 UTC (hora de la nota) · 23 partidos con el local invertido, corregidos (solo datos, sin despliegue)
+- **Autorización:** «Corrígelos», del titular en el chat. Ninguno tenía picks.
+- **18 jugados:** como el Vasco: fila nueva con los equipos bien (mismo marcador y córners, que ya eran los reales) y la antigua a `postponed`, sin marcador ni evento. Predicciones y cuotas selladas quedan en la antigua, sin evaluar (cuotas: River-Rosario y Toluca-Atlas).
+- **5 próximos** (Premier 29 y 30-dic, sin sello ni cuotas): `match_id`, local y visitante girados en la misma fila.
+- **Verificado:** 0 invertidos en 1.689 partidos; Premier, LaLiga, Serie A, Bundesliga, Ligue 1 y Brasileirão iguales a ESPN en todos los equipos; cadena de sellos íntegra (1.133 lotes).
+- **Código:** PR #588, desplegado después (entrada de arriba).
+- **Vuelta atrás:** por cada pareja, borrar la fila nueva y devolver a la antigua `finished` con su marcador y evento (los de la nueva); en los 5 próximos, volver a girar.
+
+### 2026-12-25 03:02 UTC (hora de la nota) · Atlético-MG 0-2 Vasco (29-nov), estaba con el local invertido (solo datos, sin despliegue)
+- **Autorización:** «Corrígelo», del titular en el chat. Sin picks.
+- **Cambio:** alta de `br.serie_a:2627:atleticomg-vasco:20261129` (0-2, córners 10-4, evento 803570). `vasco-atleticomg:20261129` pasa a `postponed`, sin marcador ni evento. No se giró en su sitio: sus dos predicciones selladas se leerían al revés y el `match_id` va en el sello. Quedan intactas y sin evaluar.
+- **Fuentes:** PropLine, football-data.org y ESPN (marcador y córners). Tabla del Brasileirão igual a la de ESPN en los 20 equipos; cadena de sellos íntegra (1.133 lotes).
+- **Causa:** PropLine publica a veces el cruce al revés y luego lo corrige con el mismo número de evento. `_partido()` reconoce el evento por el número y no vuelve a mirar quién es local.
+- **Mismo fallo, SIN corregir (23 de 1.689 revisados, todos contrastados):** 18 ya jugados (Premier 7; Liga MX 4; Brasil, Argentina, LaLiga, Serie A, Bundesliga, Ligue 1 y Champions 1 cada una) y 5 próximos: Hull-Leeds y Everton-Manchester City (29-dic); Newcastle-Nottingham Forest, Manchester United-Sunderland y Aston Villa-Liverpool (30-dic). Ninguno tiene picks; los jugados tienen dos predicciones cada uno.
+- **Vuelta atrás:** borrar la fila nueva y devolver a la antigua `finished`, 0-2, córners 10-4 y el evento 803570.
+
+### 2026-12-25 02:58 UTC (hora de la nota) · 8 partidos de Allsvenskan de octubre, cerrados (solo datos, sin despliegue)
+- **Autorización:** «Ciérralos», del titular en el chat. Ninguno tenía picks.
+- **Resultados:** AIK-Elfsborg 2-2 (27-oct); IFK Göteborg-Djurgården 1-1, Degerfors-Västerås 0-3, Brommapojkarna-Häcken 0-0, Halmstad-Malmö 0-3 (28-oct); Hammarby-Sirius 2-0, Kalmar-GAIS 0-1, Örgryte-Mjällby 1-2 (29-oct).
+- **Marcadores:** PropLine y ESPN coinciden en los ocho. `result_recorded_at` es la hora real de carga. Sin córners.
+- **Verificado:** tabla final de 2026 igual a la de ESPN en los 16 equipos (30 partidos cada uno).
+- **Vuelta atrás:** en esas 8 filas, `status` a `scheduled`, y marcador y `result_recorded_at` a NULL.
+
+### 2026-12-25 02:56 UTC (hora de la nota) · 14 partidos jugados que seguían abiertos, cerrados (solo datos, sin despliegue)
+- **Autorización:** «Ciérralos», del titular en el chat. Ninguno tenía picks.
+- **Serie B:** Benevento-Catanzaro 1-1, Cesena-Empoli 2-1, Ascoli-Sampdoria 2-0, Padova-Südtirol 2-0, Entella-Avellino 1-1, Vicenza-Modena 1-2, Mantova-Cremonese 0-2 (27-oct); Pisa-Palermo 3-3, Carrarese-Arezzo 2-1, Juve Stabia-Verona 0-1 (28-oct); Vicenza-Südtirol 0-1 (19-dic).
+- **Otros:** Andorra-Burgos 2-3 (26-oct), Burgos-Celta B 2-1 (7-nov), Nacional-Académico de Viseu 1-0. Este último figuraba aplazado el 7-nov; `kickoff_utc` pasa a 2026-11-08 15:30.
+- **Marcadores:** dos fuentes o más cada uno (PropLine, ESPN, football-data.org, prensa). `result_recorded_at` es la hora real de carga. Sin córners.
+- **Verificado:** Portugal y LaLiga 2 iguales a ESPN; en la Serie B solo difieren los puntos de Juve Stabia (mismos partidos y goles).
+- **Siguen abiertos en ligas activas:** 8 de Allsvenskan del 27 al 29-oct (cerrados después, ver la entrada de arriba); Defensa-Independiente (31-oct), LAFC-New York City (5-nov), Pumas-América (12-dic), Monterrey-América (19-dic) y River-Belgrano (19-dic), sin comprobar si se jugaron. Los de Eredivisie y Turquía no cuentan como jugados en ESPN.
+- **Vuelta atrás:** en esas 14 filas, `status` a `scheduled` (Nacional: `postponed` y saque 2026-11-07 15:30), y marcador y `result_recorded_at` a NULL.
+
+### 2026-12-25 02:31 UTC (hora de la nota) · 29 partidos ya jugados que se perdieron por el nombre (solo datos, sin despliegue)
+- **Autorización:** «Cárgalos», del titular en el chat.
+- **Añadidos ya terminados, sin predicción:** Championship 8, Serie A 1, Ligue 1 1, Eredivisie 1, Portugal 1, Brasil 3, LaLiga 2 1, Serie B italiana 1, Turquía 2, Eliteserien 4 + 2 de la eliminatoria final, Allsvenskan 2 de la eliminatoria final, Liga MX 2 (cuartos Pachuca-Guadalajara). `result_recorded_at` es la hora real de carga; córners solo donde PropLine los da (16).
+- **Marcadores:** cada uno en dos fuentes o más (PropLine, football-data.org, ESPN, prensa).
+- **Horas corregidas frente a PropLine:** Pachuca-Guadalajara (27-nov 01:00 UTC) y HamKam-Kongsvinger (21-dic 17:00 UTC).
+- **Fuera a propósito:** Odd-Bryne, Stabæk-Odd, Kongsvinger-Stabæk y Östersund-Varberg (ida y vuelta): son entre equipos de segunda. La eliminatoria final sí entra, como en 2023 y 2024.
+- **Verificado:** tabla igual a la de ESPN en Serie A, Ligue 1, Eredivisie, Turquía y Eliteserien. En Championship solo difieren los puntos de Southampton (mismos partidos y goles).
+- **Encontrado al comparar, sin tocar:** 14 partidos jugados siguen sin cerrar (10 de la Serie B del 27/28-oct, Vicenza-Südtirol 19-dic, Andorra-Burgos 26-oct, Burgos-Celta B 7-nov, Nacional-Académico de Viseu 8-nov). `br.serie_a:2627:vasco-atleticomg:20261129` tiene el local invertido: fue Atlético-MG 0-2 Vasco, y la base da ganador a Atlético-MG.
+- **Vuelta atrás:** borrar de `matches` las 29 filas `finished` con `ingested_at` del 2026-12-25 y `external_ids` solo con `propline`.
 
 ### 2026-12-24 23:53 UTC · Nombres nuevos de PropLine: aprender lo inequívoco y avisar del partido perdido · SOLO worker `49a420a5` (PR #584)
 - **Autorización:** «Fusiona y despliega» del titular en el chat. CI del PR 12 de 12.
