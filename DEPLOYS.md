@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 17:21 UTC · Cron del parley a dos horas (solo crontab del host, sin imagen nueva)
+- **Autorización:** «Cámbialo ya» del titular, a la pregunta de si cambiar el cron para que aguante el cambio de hora de marzo.
+- **Qué cambia:** las dos líneas `# parley-v2-sellado` pasan a `35,40,45,50,55 10,11 * * *` y `0 11,12 * * *` (hora de Berlín). Las otras 60 líneas, idénticas.
+- **Por qué:** desde el 28-mar-2027 las 10:35 de Berlín son las 08:35 UTC y todas las pasadas responderían `antes_de_hora`.
+- **Verificado:** con la hora simulada, el 26-dic y el 31-oct-2027 elige la primera hora y la segunda da `fuera_de_hora`; el 28-mar es al revés.
+- **Vuelta atrás:** `crontab releases/parley-v2-20261106/crontab.antes-dos-horas-20261225-172151` (si otro cambió el crontab después, editar solo esas dos líneas).
+
 ### 2026-12-25 15:56 UTC · Parley del día por probabilidad, cuatro niveles · worker y API `b7098eaa` (PR #591)
 - **Autorización:** «Añádelo antes» del titular, a la pregunta de si añadir el nivel de 3,10 antes de fusionar y desplegar el PR. CI 12 de 12.
 - **Qué cambia:** `parley_prob` v3.0 sustituye a los objetivos fijos del v2.1 (`docs/parley_auditoria_20261224.md`). Sin migración.
@@ -41,7 +48,7 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Verificado:** 0 diferencias con `main` en los dos, `/health` 200, `/parley` con los cuatro niveles y la cuenta anterior a la vista. Sellado lanzado a mano: `fuera_de_hora`, sin escribir nada.
 - **Sin ver todavía:** el primer lote sellado, el 26-dic desde las 09:35 UTC.
 - **Al recrear el worker** se cortó la pasada de las 15:55 de algunas tareas periódicas; se repiten solas.
-- **Sin tocar:** el cron del host del parley sigue a una sola hora (10:35-11:00 de Berlín). Hay que pasarlo a dos antes del 28-mar-2027.
+- **Cron del host:** quedó a una sola hora en este despliegue; pasado a dos a las 17:21 UTC (entrada de arriba).
 - **Vuelta atrás:** sin imagen nueva, `PARLEY_ESTRATEGIA=parley_objetivo` en `.env` y recrear la API. Entera: worker `releases/compose-antes-20261225-095526.yml`, API `releases/compose-antes-20261225-095548.yml` (conserva el worker nuevo), recrear cada servicio y `cp -p run.sh.antes-b7098eaa run.sh` (igual con `run_nba.sh`).
 
 ### 2026-12-25 03:42 UTC · Fútbol: carga única de SofaScore desde el 1-nov en `futbol.dato` (752 partidos)

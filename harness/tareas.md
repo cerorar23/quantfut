@@ -3426,7 +3426,7 @@ Detalle en `docs/parley_auditoria_20261224.md`.
 - [x] Web y app: un nivel por fila, historial anterior a la vista, un lote viejo ya no sale como el de hoy.
 - [x] Desplegado el 25-dic 15:56 UTC (`b7098eaa`); `run.sh`/`run_nba.sh` usan la imagen del worker.
 - [ ] Comprobar el primer lote sellado (26-dic, 09:35-10:00 UTC).
-- [ ] Cron del host a dos horas (`35,40,45,50,55 10,11 * * *` y `0 11,12 * * *`) antes del 28-mar-2027.
+- [x] Cron del host a dos horas (`35,40,45,50,55 10,11 * * *` y `0 11,12 * * *`): hecho el 25-dic 17:21 UTC.
 - [ ] 25-ene-2027: `comparar 30`; cada nivel tiene que cumplir lo prometido.
 - [ ] Titular: ¿reintentar después de las 04:00 de México si las cuotas llegan tarde?
 
