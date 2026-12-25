@@ -33,12 +33,19 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 03:18 UTC · Partidos con el local invertido: corrección automática · SOLO worker `fde0f3bb` (PR #588)
+- **Autorización:** «Fusiona y despliega» del titular en el chat. CI del PR 12 de 12.
+- **Imagen:** `quantfut-worker:fde0f3bb`, sobre `fd2a240c` con `scripts/deploy.sh`; en `src` solo cambia `ingest/propline_partidos.py`. La API no se tocó (`fd2a240c`, desplegada por otra sesión).
+- **Verificado:** módulos sin errores, archivo igual a `main`, 0 reinicios. Calendario lanzado a mano: 12 partidos nuevos, 0 girados, 0 sellados invertidos, sin problemas.
+- **Sin ver todavía:** un giro o un aviso reales en producción; solo en pruebas.
+- **Vuelta atrás:** restaurar `~/quantfut/releases/compose-antes-20261224-211846.yml` (worker y API en `fd2a240c`) y `docker compose up -d --no-deps --no-build --force-recreate worker`.
+
 ### 2026-12-25 03:08 UTC (hora de la nota) · 23 partidos con el local invertido, corregidos (solo datos, sin despliegue)
 - **Autorización:** «Corrígelos», del titular en el chat. Ninguno tenía picks.
 - **18 jugados:** como el Vasco: fila nueva con los equipos bien (mismo marcador y córners, que ya eran los reales) y la antigua a `postponed`, sin marcador ni evento. Predicciones y cuotas selladas quedan en la antigua, sin evaluar (cuotas: River-Rosario y Toluca-Atlas).
 - **5 próximos** (Premier 29 y 30-dic, sin sello ni cuotas): `match_id`, local y visitante girados en la misma fila.
 - **Verificado:** 0 invertidos en 1.689 partidos; Premier, LaLiga, Serie A, Bundesliga, Ligue 1 y Brasileirão iguales a ESPN en todos los equipos; cadena de sellos íntegra (1.133 lotes).
-- **Código:** arreglo en la rama `fix/propline-local-invertido`, sin fusionar ni desplegar.
+- **Código:** PR #588, desplegado después (entrada de arriba).
 - **Vuelta atrás:** por cada pareja, borrar la fila nueva y devolver a la antigua `finished` con su marcador y evento (los de la nueva); en los 5 próximos, volver a girar.
 
 ### 2026-12-25 03:02 UTC (hora de la nota) · Atlético-MG 0-2 Vasco (29-nov), estaba con el local invertido (solo datos, sin despliegue)
