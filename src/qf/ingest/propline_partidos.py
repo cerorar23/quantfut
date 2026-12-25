@@ -111,9 +111,20 @@ def aprender(evento: dict, partido: dict) -> None:
     register_alias(evento["away_team"], APRENDIDO, partido["away_team_id"])
 
 
+def al_reves(liga: dict, ev: dict, home_id: int, away_id: int) -> bool:
+    """¿El evento tiene de local a nuestro visitante? PropLine publica cruces al revés y luego los corrige."""
+    return (equipo(liga, ev.get("home_team"), False), equipo(liga, ev.get("away_team"), False)) == (away_id, home_id)
+
+
+def _sellado(match_id: str) -> bool:
+    return query_one("""SELECT 1 AS x FROM predictions WHERE match_id = %s
+                        UNION ALL SELECT 1 FROM shadow_predictions WHERE match_id = %s LIMIT 1""",
+                     (match_id, match_id)) is not None
+
+
 def _partido(liga: dict, evento: dict, home: int, away: int, ko: datetime) -> dict | None:
     """El partido nuestro de ese evento: por id de PropLine, o mismos equipos en ±36 h."""
-    row = query_one("""SELECT match_id, kickoff_utc, status, external_ids FROM matches
+    row = query_one("""SELECT match_id, kickoff_utc, status, external_ids, home_team_id, away_team_id FROM matches
                        WHERE league_id = %s AND external_ids ->> 'propline' = %s""",
                     (liga["league_id"], str(evento["id"])))
     if row:
@@ -263,7 +274,8 @@ def _perdido(liga: dict, ev: dict, ko: datetime) -> dict | None:
                 nombres=[n for n in (ev.get("home_team"), ev.get("away_team")) if exacto(liga, n) is None])
 
 
-def avisar_nombres(aprendidos: list[dict], perdidos: list[dict], now: datetime) -> str | None:
+def avisar_nombres(aprendidos: list[dict], perdidos: list[dict], now: datetime,
+                   invertidos: list[str] = ()) -> str | None:
     """Aviso operativo con el partido concreto. «25 nombres sin emparejar» no decía qué se perdía."""
     cerca = sorted((p for p in perdidos if parse_time(p["saque"]) - now <= AVISAR_HASTA), key=lambda p: p["saque"])
     partes = []
@@ -277,6 +289,9 @@ def avisar_nombres(aprendidos: list[dict], perdidos: list[dict], now: datetime) 
     if aprendidos:
         partes.append("Nombres nuevos aprendidos solos (revisar que sean correctos):")
         partes += [f"• {a['liga']}: «{a['nombre']}» = {a['equipo']} ({a['team_id']})" for a in aprendidos[:15]]
+    if invertidos:
+        partes.append("⚠️ PropLine tiene el local y el visitante al revés de partidos ya sellados (no se tocan):")
+        partes += [f"• {m}" for m in invertidos[:15]]
     if not partes:
         return None
     texto = "\n".join(partes)
@@ -292,6 +307,7 @@ def calendario(now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     out = {"insertados": 0, "reprogramados": 0, "enlazados": 0, "sin_resolver": 0,
            "altas_rechazadas": {}, "nombres_aprendidos": [], "perdidos_por_nombre": [],
+           "girados": 0, "invertidos_sellados": [],
            "reprogramados_detalle": [], "sin_archivo": [], "problemas": []}
     planteles: dict = {}
     for liga in _ligas():
@@ -319,6 +335,17 @@ def calendario(now: datetime | None = None) -> dict:
                 out["enlazados"] += int("propline" not in (existente["external_ids"] or {}))
                 if existente["status"] == "finished":
                     continue
+                if ((existente.get("home_team_id"), existente.get("away_team_id")) == (away, home)
+                        and exacto(liga, ev.get("home_team")) == home
+                        and exacto(liga, ev.get("away_team")) == away):
+                    # El mismo evento, corregido por PropLine. Con sello no se toca: se leería al revés.
+                    if _sellado(existente["match_id"]):
+                        out["invertidos_sellados"].append(existente["match_id"])
+                    else:
+                        execute("UPDATE matches SET home_team_id = %s, away_team_id = %s WHERE match_id = %s",
+                                (home, away, existente["match_id"]))
+                        execute("DELETE FROM odds_capture_log WHERE match_id = %s", (existente["match_id"],))
+                        out["girados"] += 1
                 if (abs((existente["kickoff_utc"] - ko).total_seconds()) > 300
                         or existente["status"] != "scheduled"):
                     execute("UPDATE matches SET kickoff_utc = %s, status = 'scheduled' WHERE match_id = %s",
@@ -347,7 +374,8 @@ def calendario(now: datetime | None = None) -> dict:
                 (match_id, liga["league_id"], _season_label(liga, ko), ko, home, away, str(ev["id"])))
     record_health("fixtures_propline", out["insertados"] + out["reprogramados"],
                      not out["problemas"], out)
-    avisar_nombres(out["nombres_aprendidos"], out["perdidos_por_nombre"], now)
+    avisar_nombres(out["nombres_aprendidos"], out["perdidos_por_nombre"], now,
+                   invertidos=out["invertidos_sellados"])
     log.info("Calendario PropLine: %s", out)
     return out
 
@@ -423,6 +451,10 @@ def resultados(now: datetime | None = None, hours_back: int = 72) -> dict:
                 continue
             hc, ac = _corners(liga["sport"], str(ev["id"]), now)
             out["corners"] += hc is not None
+            if al_reves(liga, ev, p["home_team_id"], p["away_team_id"]):
+                # Los goles van con quien los marcó, aunque nuestro local esté al revés.
+                marcador, hc, ac = marcador[::-1], ac, hc
+                log.warning("Evento invertido respecto a %s", p["match_id"])
             execute(
                 """UPDATE matches SET status = 'finished', home_goals = %s, away_goals = %s,
                           home_corners = COALESCE(%s, home_corners),
