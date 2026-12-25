@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 03:11 UTC · Córners y tarjetas de la ficha desde el mercado · worker y API `fd2a240c` (PR #587)
+- **Autorización:** «fusiona el PR 587 y despliega en el servidor», del titular en el chat. CI 12 de 12.
+- **Qué cambia:** ficha y destacado usan la media de Pinnacle, la de otra casa si falta y el modelo al final (`docs/ficha_ancla_conteos_20261224.md`). Alta probabilidad, escalera y parley no cambian. Sin migración ni cron.
+- **Método:** `scripts/deploy.sh construir|ensayo|desplegar`, capa sobre `49a420a5` (worker) y `fde73301` (API). Antes, el worker solo difería de `main` en los 7 archivos del PR; la API, además, en los 2 del PR #584, que se había desplegado solo al worker.
+- **Ensayo (solo lectura, cuotas reales):** sin módulos con error, 326 rutas. De 33 partidos en 72 h, córners con Pinnacle 10 y Bovada 1; tarjetas con Pinnacle 10 y Bovada 13; ninguna línea incoherente.
+- **Verificado:** `estado` con 0 diferencias en los dos, `/health` 200, tres redes de la API intactas, 33 líneas de cron, 0 reinicios y sin errores en el registro.
+- **Sin ver todavía:** el primer `ancla_conteos` guardado en `predictions`. El cálculo corre a las 09:00 UTC; el primer partido es el 26-dic a las 12:30 UTC.
+- **Vuelta atrás:** sin imagen nueva, `FICHA_ANCLA_CONTEOS=0` en `.env` y recrear worker y API. Entera: worker `releases/compose-antes-20261224-211137.yml`, API `releases/compose-antes-20261224-211155.yml` (esta conserva el worker nuevo), y recrear cada servicio.
+
 ### 2026-12-24 23:53 UTC · Nombres nuevos de PropLine: aprender lo inequívoco y avisar del partido perdido · SOLO worker `49a420a5` (PR #584)
 - **Autorización:** «Fusiona y despliega» del titular en el chat. CI del PR 12 de 12.
 - **Imagen:** `quantfut-worker:49a420a5`, construida sobre `1797055f` con `scripts/deploy.sh`. En `src/qf` cambian `ingest/propline_partidos.py`, `ingest/nombres_nuevos.py` (nuevo) y un texto de `api/tenis_v2.py`. La API no se tocó.

@@ -12,7 +12,8 @@
 
 ## 24-dic-2026 · Córners y tarjetas desde el mercado (rama `futbol/conteos-desde-mercado`, `docs/ficha_ancla_conteos_20261224.md`)
 - [x] Ficha y destacado: Pinnacle, otra casa si falta y el modelo al final; pruebas y medición.
-- [ ] Desplegar worker y API, y comprobar el primer `ancla_conteos` guardado.
+- [x] Worker y API desplegados el 25-dic 03:11 UTC (`fd2a240c`, DEPLOYS.md).
+- [ ] El 26-dic después de las 09:00 UTC: comprobar el primer `ancla_conteos` guardado y la ficha en la web.
 - [ ] Respaldo de otra casa en goles y 1X2 (hoy pasan de Pinnacle al modelo).
 - [ ] Finales de febrero: repetir la medida, sobre todo Bovada en tarjetas.
 
