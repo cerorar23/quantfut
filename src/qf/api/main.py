@@ -575,7 +575,7 @@ def match_public(match_id: str):
     if pred:
         # El ancla de mercado es ese mismo precio justo: tampoco sale (`publish.ancla_mercado`).
         if isinstance(pred.get("data_completeness"), dict):
-            pred["data_completeness"] = {k: v for k, v in pred["data_completeness"].items() if k != "ancla_mercado"}
+            pred["data_completeness"] = {k: v for k, v in pred["data_completeness"].items() if k not in ("ancla_mercado", "ancla_conteos")}
         pred["markets"] = {
             "1x2": pred["markets"].get("1x2"),
             "totals": {"2.5": pred["markets"].get("totals", {}).get("2.5")},
