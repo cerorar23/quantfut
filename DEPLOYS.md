@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 03:02 UTC (hora de la nota) · Atlético-MG 0-2 Vasco (29-nov), estaba con el local invertido (solo datos, sin despliegue)
+- **Autorización:** «Corrígelo», del titular en el chat. Sin picks.
+- **Cambio:** alta de `br.serie_a:2627:atleticomg-vasco:20261129` (0-2, córners 10-4, evento 803570). `vasco-atleticomg:20261129` pasa a `postponed`, sin marcador ni evento. No se giró en su sitio: sus dos predicciones selladas se leerían al revés y el `match_id` va en el sello. Quedan intactas y sin evaluar.
+- **Fuentes:** PropLine, football-data.org y ESPN (marcador y córners). Tabla del Brasileirão igual a la de ESPN en los 20 equipos; cadena de sellos íntegra (1.133 lotes).
+- **Causa:** PropLine publica a veces el cruce al revés y luego lo corrige con el mismo número de evento. `_partido()` reconoce el evento por el número y no vuelve a mirar quién es local.
+- **Mismo fallo, SIN corregir (23 de 1.689 revisados, todos contrastados):** 18 ya jugados (Premier 7; Liga MX 4; Brasil, Argentina, LaLiga, Serie A, Bundesliga, Ligue 1 y Champions 1 cada una) y 5 próximos: Hull-Leeds y Everton-Manchester City (29-dic); Newcastle-Nottingham Forest, Manchester United-Sunderland y Aston Villa-Liverpool (30-dic). Ninguno tiene picks; los jugados tienen dos predicciones cada uno.
+- **Vuelta atrás:** borrar la fila nueva y devolver a la antigua `finished`, 0-2, córners 10-4 y el evento 803570.
+
 ### 2026-12-25 02:58 UTC (hora de la nota) · 8 partidos de Allsvenskan de octubre, cerrados (solo datos, sin despliegue)
 - **Autorización:** «Ciérralos», del titular en el chat. Ninguno tenía picks.
 - **Resultados:** AIK-Elfsborg 2-2 (27-oct); IFK Göteborg-Djurgården 1-1, Degerfors-Västerås 0-3, Brommapojkarna-Häcken 0-0, Halmstad-Malmö 0-3 (28-oct); Hammarby-Sirius 2-0, Kalmar-GAIS 0-1, Örgryte-Mjällby 1-2 (29-oct).
