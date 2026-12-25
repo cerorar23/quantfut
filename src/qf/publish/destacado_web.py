@@ -29,7 +29,7 @@ def obtener(match_id: str, sellado: bool = True, consulta=None) -> dict | None:
     return snapshot
 
 
-def congelar(partido: dict, lam: tuple[float, float, float], ahora=None) -> dict | None:
+def congelar(partido: dict, lam: tuple[float, float, float], ahora=None, medias: dict | None = None) -> dict | None:
     from ..api import partido_mercados as pm
     reloj_explicito = ahora is not None
     ahora = ahora or datetime.now(timezone.utc)
@@ -41,7 +41,7 @@ def congelar(partido: dict, lam: tuple[float, float, float], ahora=None) -> dict
     filas, marcadores = pm.filas_goles(*lam, partido['home_team'], partido['away_team'])
     filas += pm.filas_primer_tiempo(lam[0], lam[1], partido.get('league_id') or pm.liga_de_partido(partido['match_id']))
     corners, cards = pm.lambdas_estadisticas(partido['match_id'])
-    filas += pm.filas_estadisticas(corners, cards)
+    filas += pm.filas_estadisticas(corners, cards, medias)
     filas += pm.filas_complementarias(*lam, partido['home_team'], partido['away_team'], {f['id'] for f in filas})
     filas = pm.con_cuotas_casas(filas, pm.cuotas_casas(partido['match_id'], con_respaldo=False))
     _, _, destacado = pm.aplicar_acceso_web(filas, marcadores, {}, False)

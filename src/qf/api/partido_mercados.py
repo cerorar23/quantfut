@@ -5,7 +5,8 @@ Todo sale de (lambda, mu, rho). Desde el 2026-12-24 son las del mercado (Pinnacl
 cuando la predicción las trae; si no, las del modelo, con las que `pricing` reproduce EXACTAMENTE lo que
 el modelo guarda en `predictions.markets` (comprobado: diferencia 0,0 en 40
 predicciones), y para las ligas solo sharp los saca del ajuste a Pinnacle del
-pick. Córners y tarjetas usan el modelo estadístico y SOLO sus líneas validadas
+pick. Córners y tarjetas usan la media esperada del mercado (`ancla_mercado.calcular_conteos`) y, sin ella, el modelo
+estadístico; SOLO en sus líneas validadas
 (`estadisticas_mercado.LINEAS_HABILITADAS`): cambiar líneas exige repetir su prueba.
 
 No son picks sellados: es análisis. Lo que el usuario puede ver abierto sale de
@@ -254,16 +255,18 @@ def filas_primer_tiempo(lam: float, mu: float, liga: str | None = None) -> list[
 
 
 def filas_estadisticas(corners: tuple[float, float] | None,
-                       tarjetas: tuple[float, float] | None) -> list[dict]:
-    """Córners y tarjetas: solo las líneas validadas, por el lado que validó."""
+                       tarjetas: tuple[float, float] | None, medias: dict[str, float] | None = None) -> list[dict]:
+    """Córners y tarjetas: solo las líneas validadas, por el lado que validó. `medias` (`medias_mercado`) manda sobre el modelo."""
     filas: list[dict] = []
     for mercado, lam, grupo, cosa in (('corners', corners, 'CÓRNERS', 'córners'),
                                       ('cards', tarjetas, 'TARJETAS', 'tarjetas')):
-        if lam is None:
-            continue
-        media = lam[0] + lam[1]
+        media = (medias or {}).get(mercado)
+        if media is None:
+            if lam is None:
+                continue
+            media = lam[0] + lam[1]
         for lado, ln in em.LINEAS_HABILITADAS[mercado]:
-            p = em.prob(mercado, lam, lado, ln)
+            p = em.prob_total(media, em.PARAMETROS[mercado]['phi'], ln)[lado]
             filas.append(_fila(grupo, f'{cosa.capitalize()} totales', mercado, lado, ln,
                                f"{'Más' if lado == 'over' else 'Menos'} de {_fmt(ln)} {cosa}", p,
                                nota=f'Media esperada: {media:.1f}'.replace('.', ',')))
@@ -683,6 +686,14 @@ def lambdas_estadisticas(match_id: str) -> tuple[tuple[float, float] | None, tup
     return out[0], out[1]
 
 
+def medias_mercado(match_id: str) -> dict[str, float]:
+    """Medias de córners y tarjetas del mercado guardadas con la predicción más reciente que las traiga."""
+    from ..publish import ancla_mercado
+    row = query_one("SELECT data_completeness->'ancla_conteos' AS conteos FROM predictions WHERE match_id=%s "
+                    "AND data_completeness ? 'ancla_conteos' ORDER BY generated_at DESC LIMIT 1", (match_id,))
+    return ancla_mercado.leer_conteos(row.get('conteos')) if row else {}
+
+
 _gratis_dia: dict[tuple, tuple[float, set[str]]] = {}
 
 
@@ -732,7 +743,7 @@ def construir(match_id: str, local: str, visitante: str, abiertas: dict[str, dic
     filas, marcadores = filas_goles(*lam, local, visitante)
     filas += filas_primer_tiempo(lam[0], lam[1], liga_de_partido(match_id))
     corners, tarjetas = lambdas_estadisticas(match_id)
-    filas += filas_estadisticas(corners, tarjetas)
+    filas += filas_estadisticas(corners, tarjetas, medias_mercado(match_id))
     if web:
         filas += filas_complementarias(*lam, local, visitante, {f['id'] for f in filas})
         if getattr(lam, 'fuente', 'modelo') == 'mercado':

@@ -512,13 +512,19 @@ def generate_predictions(model_path: str | None = None, solo_partido: str | None
         except Exception:
             log.exception('Sin ancla de mercado para %s; la ficha usa el modelo', m['match_id'])
             ancla = None
+        try:
+            conteos = ancla_mercado.calcular_conteos(m['match_id'], m['kickoff_utc'], datetime.now(timezone.utc))
+        except Exception:
+            log.exception('Sin córners ni tarjetas de mercado para %s; la ficha usa el modelo', m['match_id'])
+            conteos = None
 
         destacado_web = None
         if ancla or meta_pred['both_teams_known']:
             from .destacado_web import congelar
             try:
                 destacado_web = congelar(m, (ancla['lambda'], ancla['mu'], ancla['rho']) if ancla else
-                                         (meta_pred['home_lambda'], meta_pred['away_lambda'], meta_pred['rho']))
+                                         (meta_pred['home_lambda'], meta_pred['away_lambda'], meta_pred['rho']),
+                                         medias=ancla_mercado.leer_conteos(conteos))
             except Exception:
                 log.exception('Destacado sin registro previo para %s; no entrará en el historial', m['match_id'])
         with conn() as c, c.cursor() as cur:
@@ -543,6 +549,7 @@ def generate_predictions(model_path: str | None = None, solo_partido: str | None
                                                                False),
                              "ajuste_altitud": info_altitud,
                              **({'ancla_mercado': ancla} if ancla else {}),
+                             **({'ancla_conteos': conteos} if conteos else {}),
                              **({'web_destacado': destacado_web} if destacado_web else {}),
                              **({"sello_tardio": info_final} if info_final else {})}),
                  etapa),
