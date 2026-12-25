@@ -15,7 +15,9 @@ import math
 from datetime import datetime
 
 from ..config import settings
+from ..model import estadisticas_mercado as em
 from ..model import pricing
+from ..model.devig import two_way_devig
 from . import alta_prob as ap
 from . import alta_prob_datos as apd
 
@@ -60,3 +62,60 @@ def leer(ancla) -> dict | None:
     if not all(math.isfinite(x) for x in (lam, mu, rho, *p.values())) or not (0 < lam < 10 and 0 < mu < 10):
         return None
     return {'lambda': lam, 'mu': mu, 'rho': rho, 'p1x2': p}
+
+
+# --- Córners y tarjetas ---------------------------------------------------------------------------------------------------
+# De la casa se toma UNA media esperada (la de su línea más equilibrada) y con ella se calculan todas las líneas de la ficha.
+# Leer cada línea de una fuente distinta mejora menos y se contradice en 23 partidos (docs/ficha_ancla_conteos_20261224.md).
+CONTEOS = ('corners', 'cards')
+MARGEN_MAX = 1.20      # suma de 1/cuota de los dos lados: por encima (o por debajo de 1) el par no es de fiar
+
+
+def _media_casa(filas: list[dict], mercado: str, casa: str) -> dict | None:
+    pares: dict[float, dict[str, float]] = {}
+    for f in filas:
+        if f['market'] == mercado and f['line'] is not None and apd.pk.canonical_book(f['bookmaker']) == casa:
+            pares.setdefault(float(f['line']), {})[f['selection']] = float(f['price'])
+    mejores = []
+    for linea, q in pares.items():
+        if linea * 2 != round(linea * 2) or not {'over', 'under'} <= set(q) or min(q.values()) <= 1.0:
+            continue
+        if not 1.0 <= 1 / q['over'] + 1 / q['under'] <= MARGEN_MAX:
+            continue
+        p = two_way_devig(q['over'], q['under'], settings.devig_method)[0]
+        mejores.append((abs(p - .5), linea, p))
+    if not mejores:
+        return None
+    _, linea, p = min(mejores)
+    media = em.media_de_linea(mercado, p, linea)
+    return None if media is None else {'media': round(media, 4), 'linea': linea, 'p_mas': round(p, 6), 'casa': casa}
+
+
+def calcular_conteos(match_id: str, kickoff: datetime, ahora: datetime) -> dict | None:
+    """{mercado: media esperada} de córners y tarjetas: Pinnacle; si no cotiza los dos lados, la primera casa de `soft_books`
+    que sí. Lo que falta no aparece y la ficha usa el modelo. Se guarda en `data_completeness.ancla_conteos` al predecir."""
+    if not settings.ficha_ancla_conteos or ahora >= kickoff:
+        return None
+    from . import escalera_datos                  # importa el camino de la escalera, que a su vez importa alta_prob
+    filas = escalera_datos._cuotas_mercados(match_id, ahora)
+    out = {}
+    for mercado in CONTEOS:
+        hallado = next((m for casa in (settings.sharp_book, *settings.soft_books) if (m := _media_casa(filas, mercado, casa))), None)
+        if hallado:
+            out[mercado] = hallado
+    return {**out, 'as_of': ahora.isoformat()} if out else None
+
+
+def leer_conteos(guardado) -> dict[str, float]:
+    """{mercado: media} de lo guardado, solo lo válido; vacío si está apagado."""
+    if not settings.ficha_ancla_conteos or not isinstance(guardado, dict):
+        return {}
+    out = {}
+    for mercado in CONTEOS:
+        try:
+            media = float(guardado[mercado]['media'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if em.MEDIA_MIN <= media <= em.MEDIA_MAX:
+            out[mercado] = media
+    return out

@@ -274,6 +274,9 @@ class Settings:
     # Lista de mercados y destacado de fútbol desde Pinnacle sin margen (`publish/ancla_mercado.py`); sin cuota
     # válida, el modelo. A 0 (en worker y API) todo vuelve al modelo sin tocar lo ya guardado.
     ficha_ancla_mercado: bool = os.getenv("FICHA_ANCLA_MERCADO", "1") in ("1", "true", "True")
+    # Córners y tarjetas de la ficha desde la media esperada del mercado: Pinnacle, otra casa si falta y el modelo al final
+    # (decisión del titular, 24-dic-2026). A 0 (en worker y API) vuelven al modelo estadístico.
+    ficha_ancla_conteos: bool = os.getenv("FICHA_ANCLA_CONTEOS", "1") in ("1", "true", "True")
     # El 1X2 PÚBLICO de todos los partidos (cabecera, agenda, páginas SEO) desde el ancla. Apagado: desde el 3-oct-2026 no se
     # publica el precio justo de Pinnacle de cada partido; encenderlo es decisión del titular.
     ficha_ancla_cabecera: bool = os.getenv("FICHA_ANCLA_CABECERA", "0") in ("1", "true", "True")

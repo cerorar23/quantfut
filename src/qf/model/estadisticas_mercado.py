@@ -30,6 +30,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 
+from scipy.optimize import brentq
 from scipy.stats import nbinom, poisson
 
 MEDIA_VIDA_DIAS = 180.0
@@ -138,6 +139,27 @@ def prob_total(media: float, phi: float, linea: float) -> dict[str, float]:
         r = media / (phi - 1.0)                    # varianza = media + media²/r = φ·media
         p_under = float(nbinom.cdf(k, r, r / (r + media)))
     return {"over": 1.0 - p_under, "under": p_under}
+
+
+def prob_mas_sin_devolucion(media: float, phi: float, linea: float) -> float:
+    """P(total > línea) descontando la devolución: sirve para líneas medias y enteras, como la cotiza la casa sin margen."""
+    if linea != round(linea):
+        return prob_total(media, phi, linea)["over"]
+    mas = prob_total(media, phi, linea + .5)["over"]
+    menos = prob_total(media, phi, linea - .5)["under"]
+    return mas / (mas + menos)
+
+
+MEDIA_MIN, MEDIA_MAX = .3, 40.0
+
+
+def media_de_linea(mercado: str, p_mas: float, linea: float) -> float | None:
+    """El total esperado que reproduce `p_mas` (sin margen) en `linea` con el φ del mercado; None si no existe."""
+    phi = PARAMETROS[mercado]["phi"]
+    try:
+        return float(brentq(lambda x: prob_mas_sin_devolucion(x, phi, linea) - p_mas, MEDIA_MIN, MEDIA_MAX))
+    except ValueError:
+        return None
 
 
 # Parámetros y líneas que pasaron la prueba histórica del 2026-10-08
