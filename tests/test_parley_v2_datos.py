@@ -228,7 +228,7 @@ def test_informe_publico_v2_forma_acceso_y_textos(monkeypatch):
     inf = pd_.informe_publico_v2()
     # Lo publicado de las dos estrategias, sin same-game ni sombra.
     assert all(p[1] == ["diario", "nba_dia"] for p in vistos)
-    assert inf["estrategia"] == "parley_probabilidad" and [e["nivel"] for e in inf["reglas"]["escalones"]] == ["probable", "medio", "arriesgado"]
+    assert inf["estrategia"] == "parley_probabilidad" and [e["nivel"] for e in inf["reglas"]["escalones"]] == ["probable", "medio", "arriesgado", "alto"]
     nuevo = aplicar_acceso(inf, plus=False)["dias"][0]["tickets"]
     assert nuevo[0]["gratis"] and nuevo[0]["nivel"] == "probable"
     assert nuevo[1] == {"escalon": 2, "locked": True, "cuota_min": 1.8, "cuota_max": 1.95, "nivel": "medio"}

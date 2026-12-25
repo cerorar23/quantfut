@@ -4,8 +4,9 @@
 ## 2026-12-24 · Parley del día: primero la probabilidad, después la cuota (`parley/auditoria-20261224`)
 
 - **Por qué:** el v2.1 perseguía cuotas fijas y acertó 34 de 160; los objetivos de 8,20 y 12,10, 4 de 79. Las patas estaban bien calculadas: fallaba el objetivo.
-- **Decisión técnica (pendiente del visto bueno para desplegar):** se publica `parley_prob` v3.0. En 54 días repetidos, 94 de 153. La sombra sellada de verdad iba 44 de 70.
-- **No es ventaja sobre las casas:** el +8,4 % ± 7,4 de la repetición es compatible con el azar. No anunciar ganancia.
+- **Decisión técnica (pendiente del visto bueno para desplegar):** se publica `parley_prob` v3.0. En 54 días repetidos, 111 de 198. La sombra sellada de verdad iba 44 de 70.
+- **No es ventaja sobre las casas:** el +6,4 % ± 7,3 de la repetición es compatible con el azar. No anunciar ganancia.
+- **Cuarto nivel de 3,10 (decisión del titular, 25-dic):** 17 de 45 en la repetición, 30,5 % prometido. Se llena el último para no quitar partidos a los otros tres. Más patas solo compensan en cuotas altas; con 6 no mejora.
 - **Menos patas, no más probables:** cada pata paga su margen; dos de 1,55 aciertan más que cuatro de 1,25.
 - **Los modelos propios no intervienen:** recalibrarlos no cambia el parley.
 - **No ocultar lo anterior:** los boletos del v2.1 siguen en el historial y en el total.

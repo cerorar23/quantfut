@@ -5,7 +5,7 @@ probabilidad del mercado sin margen, así que cada boleto acierta ≈ 1 / cuota:
 escalones altos están hechos para perder 9 de cada 10 veces (medido: 4 de 79). Este
 selector invierte la regla: primero la PROBABILIDAD del boleto y después la cuota.
 
-* Tres niveles (``NIVELES``) con probabilidad conjunta mínima, cuota total mínima y un máximo
+* Cuatro niveles (``NIVELES``) con probabilidad conjunta mínima, cuota total mínima y un máximo
   de patas. Dentro de cada nivel se maximiza la probabilidad conjunta. El número de patas es
   libre (2 o más): cada pata paga su margen (≈ 2-5 %), así que a igual cuota suelen ganar menos.
 * Solo patas con ``P_PATA`` en los mercados que cumplen lo que prometen (``MERCADOS``): fuera
@@ -46,6 +46,7 @@ NIVELES: tuple[Nivel, ...] = (
     Nivel(1, "probable", 2, 0.60, 1.40, 1.55),
     Nivel(2, "medio", 3, 0.45, 1.80, 1.95),
     Nivel(3, "arriesgado", 4, 0.33, 2.40, 2.70),
+    Nivel(4, "alto", 5, 0.25, 3.10, 3.40),      # el último: solo usa los partidos que dejan los otros tres
 )
 
 MIN_PATAS = 2
@@ -138,7 +139,7 @@ def _buscar(grupos: dict[str, list[Opcion]], nivel: Nivel) -> Boleto | None:
 
 
 def armar(ops: list[Opcion]) -> tuple[list[Boleto], list[tuple[Nivel, str]]]:
-    """Boletos de los tres niveles sin repetir eventos, y los niveles sin boleto con su motivo."""
+    """Boletos de los cuatro niveles sin repetir eventos, y los niveles sin boleto con su motivo."""
     usados: set[str] = set()
     boletos, sin = [], []
     for nivel in NIVELES:

@@ -30,10 +30,10 @@ def test_filtro_de_patas_por_probabilidad_cuota_y_mercado():
     assert pp.elegible(op(1, .78, 1.25, deporte="tenis"))
 
 
-def test_tres_niveles_sin_repetir_eventos_y_maxima_probabilidad():
+def test_cuatro_niveles_sin_repetir_eventos_y_maxima_probabilidad():
     ops = [op(i, p, c) for i, (p, c) in enumerate(
         [(.90, 1.20), (.88, 1.22), (.86, 1.25), (.84, 1.28), (.82, 1.30), (.80, 1.33), (.79, 1.35),
-         (.78, 1.38), (.77, 1.40), (.76, 1.42), (.75, 1.45)])]
+         (.78, 1.38), (.77, 1.40), (.76, 1.42), (.75, 1.45), (.74, 1.47), (.73, 1.48), (.72, 1.49)])]
     plan = pp.a_plan(ops)
     assert [t.target for t in plan.tickets] == [n.cuota_min for n in pp.NIVELES]
     usados = [o.match_id for t in plan.tickets for o in t.legs]
@@ -53,7 +53,7 @@ def test_se_abstiene_si_no_llega_a_la_probabilidad_minima_o_faltan_eventos():
     plan = pp.a_plan([op(1, .75, 1.20), op(2, .74, 1.20)])
     assert [t.target for t in plan.tickets] == []      # .75 × .74 = .555 < .60, 1,44 < 1,80 y no hay más eventos
     motivos = {a.target: a.motivo for a in plan.abstenciones}
-    assert set(motivos) == {1.40, 1.80, 2.40} and "p ≥ 0.60" in motivos[1.40]
+    assert set(motivos) == {1.40, 1.80, 2.40, 3.10} and "p ≥ 0.60" in motivos[1.40]
 
 
 def test_una_pata_por_evento_aunque_el_evento_tenga_varias():
@@ -75,6 +75,15 @@ def test_con_la_misma_cuota_prefiere_menos_patas_y_no_las_mas_probables_sueltas(
     ops = [op(i, .625, 1.55) for i in range(2)] + [op(10 + i, .77, 1.245) for i in range(4)]
     boleto = pp._buscar({o.match_id: [o] for o in ops}, pp.NIVELES[2])
     assert len(boleto.legs) == 2 and boleto.p > .77 ** 4
+
+
+def test_el_nivel_de_cuota_alta_se_llena_el_ultimo_y_no_quita_partidos_a_los_demas():
+    # 2 + 3 + 4 patas de 1,26 llenan los tres primeros niveles (9 partidos); el de 3,10 necesita otras 5.
+    todos, justos = (pp.a_plan([op(i, .79, 1.26) for i in range(n)]) for n in (14, 13))
+    assert [(t.target, len(t.legs)) for t in todos.tickets] == [(1.40, 2), (1.80, 3), (2.40, 4), (3.10, 5)]
+    assert todos.tickets[-1].p_prudente >= .25
+    assert [(t.target, len(t.legs)) for t in justos.tickets] == [(1.40, 2), (1.80, 3), (2.40, 4)]
+    assert [a.target for a in justos.abstenciones] == [3.10]
 
 
 def test_podar_deja_la_pata_de_menos_margen_de_cada_tramo():

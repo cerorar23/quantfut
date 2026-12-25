@@ -752,9 +752,9 @@ frente al modelo base a T-60 y evidencia en varias ligas.
 ## Parley del día (desde 2026-10-11, apagado hasta el visto bueno)
 
 > **Vigente: parley por probabilidad v3.0** (`publish/parley_prob.py`, lote propio en `parley_v2_datos`; auditoría del
-> 24-dic-2026, `docs/parley_auditoria_20261224.md`). Tres niveles con p conjunta ≥ 0,60, 0,45 y 0,33 y cuota ≥ 1,40,
-> 1,80 y 2,40, de 2 a 4 patas de fútbol, tenis y NBA, con la probabilidad del consenso de casas. En 54 días repetidos:
-> 94 de 153 ganados. Sustituye al v2.1 de cuotas fijas (2,10 · 3,10 · 8,20 · 12,10; 34 de 160), que vuelve con
+> 24-dic-2026, `docs/parley_auditoria_20261224.md`). Cuatro niveles con p conjunta ≥ 0,60, 0,45, 0,33 y 0,25 y cuota
+> ≥ 1,40, 1,80, 2,40 y 3,10, de 2 a 5 patas de fútbol, tenis y NBA, con la probabilidad del consenso de casas. En 54 días repetidos:
+> 111 de 198 ganados. Sustituye al v2.1 de cuotas fijas (2,10 · 3,10 · 8,20 · 12,10; 34 de 160), que vuelve con
 > `PARLEY_ESTRATEGIA=parley_objetivo`. Lo publicado con el v2.1 sigue en el historial y en la cuenta total. No hay
 > ventaja sobre las casas. Lo de abajo describe el parley legado, anterior a los dos.
 

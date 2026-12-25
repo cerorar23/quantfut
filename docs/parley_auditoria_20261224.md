@@ -51,6 +51,7 @@ Las patas más usadas eran monedas al aire bien calculadas: ganador de tenis 52,
 | Más probable (gratis) | 2 | 60 % | 1,40 |
 | Intermedio | 2 o 3 | 45 % | 1,80 |
 | Más cuota | 2 a 4 | 33 % | 2,40 |
+| Cuota alta | 2 a 5 | 25 % | 3,10 |
 
 - Fútbol, tenis y NBA en el mismo lote. Un evento no se repite entre niveles.
 - Cada pata, entre 60 % y 93 %. Ganador de tenis, desde 75 %.
@@ -67,23 +68,43 @@ Las patas más usadas eran monedas al aire bien calculadas: ganador de tenis 52,
 |---|---|---|
 | v2.1 (49 días) | 42 de 183 (23 %) | −20 % |
 | Sombra (53 días) | 76 de 134 (57 %) | −1,5 % |
-| **v3.0** | **94 de 153 (61 %)** | +8,4 % ± 7,4 |
+| v3.0 con tres niveles | 94 de 153 (61 %) | +8,4 % ± 7,4 |
+| **v3.0 con cuatro niveles** | **111 de 198 (56 %)** | +6,4 % ± 7,3 |
 
 | Nivel v3.0 | Ganados | Real | Prometido |
 |---|---|---|---|
 | Más probable | 41 de 50 | 82 % | 69 % |
 | Intermedio | 31 de 53 | 58 % | 54 % |
 | Más cuota | 22 de 50 | 44 % | 40 % |
+| Cuota alta | 17 de 45 | 38 % | 30 % |
 
-Por mitades: 44 de 76 antes del 20-nov y 50 de 77 después.
+Por mitades, los tres primeros niveles: 44 de 76 antes del 20-nov y 50 de 77 después.
 
 **Qué no demuestra:**
 - El rendimiento positivo es compatible con el azar. Por pata, el rendimiento medido es −2,0 % en fútbol, −2,4 % en
-  tenis y −6,4 % en NBA. Hay que esperar lo prometido (≈ 69, 54 y 40 %) y una pérdida pequeña a la larga.
+  tenis y −6,4 % en NBA. Hay que esperar lo prometido (≈ 69, 54, 40 y 30 %) y una pérdida pequeña a la larga.
 - La regla se eligió con estos mismos días, así que la cifra es algo optimista. Lo que la respalda fuera de ellos es
   la sombra sellada antes de jugarse: 44 de 70.
-- 7 boletos quedaron sin resultado localizado.
+- 8 boletos quedaron sin resultado localizado.
 - La NBA promete algo de más (−3,4 ± 3,9 puntos); no es concluyente.
+
+## Más patas para llegar a la cuota (25-dic-2026)
+
+Los mismos 54 días, obligando a un número fijo de patas: probabilidad del boleto y valor esperado según el mercado.
+
+| Cuota mínima | 2 patas | 3 patas | 4 patas | 5 patas | 6 patas |
+|---|---|---|---|---|---|
+| 1,40 | 69 % (−2 %) | 59 % (−5 %) | 49 % (−7 %) | 40 % (−10 %) | 33 % (−13 %) |
+| 1,80 | 54 % (−1 %) | 54 % (−3 %) | 49 % (−7 %) | 40 % (−10 %) | 33 % (−13 %) |
+| 2,40 | 41 % (0 %) | 41 % (−1 %) | 40 % (−3 %) | 38 % (−7 %) | 33 % (−13 %) |
+| 3,10 | casi nunca llega | 32 % (0 %) | 31 % (−1 %) | 30 % (−4 %) | 29 % (−8 %) |
+
+Más patas solo ayudan cuando la cuota pedida es alta. El titular añadió el nivel de 3,10:
+
+- **Se llena el último**, con los partidos que dejan los otros tres, que salen igual que antes.
+- **Hasta 5 patas:** sale 46 días de 54. Con 4 saldría 41 y con 6, 47: la sexta no aporta.
+- **Es el más caro:** valor esperado de −4,9 %, frente a −2 % a −3 % en los otros. Antes del 20-nov ganó 10 de 22 y
+  después 7 de 23.
 
 ## Otros cambios
 

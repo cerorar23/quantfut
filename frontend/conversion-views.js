@@ -242,7 +242,7 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
   }
 
   // Parley por probabilidad (24-dic-2026): el nivel dice qué se busca. Los del v2.1 siguen con su objetivo de cuota.
-  const NIVEL = { probable: 'Más probable', medio: 'Intermedio', arriesgado: 'Más cuota' };
+  const NIVEL = { probable: 'Más probable', medio: 'Intermedio', arriesgado: 'Más cuota', alto: 'Cuota alta' };
   const nivelDe = t => NIVEL[t.nivel] ?? null;
   const etiquetaParley = t => nivelDe(t) ?? (t.target ? `Objetivo ${realNumber(t.target, 2)}` : `Escalón ${realNumber(t.escalon)}`);
 
@@ -379,7 +379,7 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
       ${ctaBand(bloqueados, 'Ves el rango de cuota. Las patas del parley se abren con VIP.')}
       ${planCompare(
         [porProbabilidad ? 'El parley más probable de cada día' : 'El objetivo 2,10 gratis de cada día', 'Todos los parlays ya liquidados, con sus patas y deportes', 'El historial completo y la comprobación en la cadena'],
-        [porProbabilidad ? `Los tres niveles de cada día${niveles.length ? ` (cuota desde ${niveles.map(e => realNumber(e.cuota_min, 2)).join(' · ')})` : ''}` : 'Los 4 objetivos de cada día (2,10 · 3,10 · 8,20 · 12,10)', 'Fútbol, tenis y NBA combinados con menos patas', 'Todas las patas con cuota, probabilidad y casa', 'Todo sellado antes de los partidos']
+        [porProbabilidad ? `Todos los niveles de cada día${niveles.length ? ` (cuota desde ${niveles.map(e => realNumber(e.cuota_min, 2)).join(' · ')})` : ''}` : 'Los 4 objetivos de cada día (2,10 · 3,10 · 8,20 · 12,10)', 'Fútbol, tenis y NBA combinados con menos patas', 'Todas las patas con cuota, probabilidad y casa', 'Todo sellado antes de los partidos']
       )}
       ${faq([
         porProbabilidad ? ['¿Cómo se eligen los partidos?', `De todos los partidos del día se toman solo las patas que las casas ven con un 60 % o más, quitando su margen. En cada nivel se elige la combinación con más probabilidad de acertar entera${niveles.length ? ` (como mínimo ${niveles.map(e => `${realNumber(e.p_min * 100, 0)} %`).join(', ')})` : ''} y ningún partido se repite. Si ninguna llega, ese nivel no sale.`] : ['¿Por qué cuatro objetivos de cuota en vez de escalones fijos?', 'Porque fijar objetivos (2,10 · 3,10 · 8,20 · 12,10) permite buscar la combinación con el menor número de patas que alcance la cuota deseada entre fútbol, tenis y NBA, reduciendo el riesgo.'],

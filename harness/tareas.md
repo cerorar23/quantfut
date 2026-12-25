@@ -3419,10 +3419,11 @@ Plan y medición en `docs/tenis_capa_edad_20261117.md`. Rama `tenis/capa-edad`.
 
 ## Parley: la elección pasa a ser por probabilidad (24-dic-2026)
 Detalle en `docs/parley_auditoria_20261224.md`.
-- [x] `parley_prob` v3.0 como estrategia publicada: patas libres (2 a 4), NBA en el lote diario, sin props.
+- [x] `parley_prob` v3.0 como estrategia publicada: patas libres (2 a 5), NBA en el lote diario, sin props.
 - [x] Barrera por deporte, un lote por día, nada después de las 10:15 UTC, mercados bloqueados aplicados.
 - [x] Ganador de tenis por sets; contradicción entre fuentes = no se liquida.
-- [x] Web y app: tres niveles, historial anterior a la vista, un lote viejo ya no sale como el de hoy.
+- [x] Cuarto nivel de cuota 3,10 (25-dic, decisión del titular): hasta 5 patas, p ≥ 0,25, se llena el último.
+- [x] Web y app: un nivel por fila, historial anterior a la vista, un lote viejo ya no sale como el de hoy.
 - [ ] Desplegar (visto bueno del titular): API, worker, `run.sh`/`run_nba.sh` con la imagen del worker y cron a dos horas antes del 28-mar-2027.
 - [ ] 25-ene-2027: `comparar 30`; cada nivel tiene que cumplir lo prometido.
 - [ ] Titular: ¿reintentar después de las 04:00 de México si las cuotas llegan tarde?
