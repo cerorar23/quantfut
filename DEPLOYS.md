@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-25 03:42 UTC · Fútbol: carga única de SofaScore desde el 1-nov en `futbol.dato` (752 partidos)
+- **Autorización:** «carga a la base los partidos de fútbol cuando termine la descarga» del titular en el chat.
+- **Qué se hizo:** identidad, cargador por liga con `--since 2026-11-01 --aplicar`, clima, estadio, previo y derbis (los pasos de `futbol_diario.sh`), bajo `diario.lock`. Sin cambios de código ni de imagen.
+- **Resultado:** 752 partidos cargados; 52 sin partido en `matches` y 3 con marcador o estado en conflicto quedan fuera (Liga MX 17, Premier 7, Champions 6, Brasileirao 5). Frente a la copia previa, ningún grupo partido-tipo perdió filas (145.711 → 286.494 en esos partidos).
+- **Incidencia:** la sesión SSH se cortó durante la carga; el proceso siguió en el VPS y los pasos finales se repitieron después (son idempotentes).
+- **Vuelta atrás:** en `~/backups/futbol_antes_carga_20261224` están las filas previas de `futbol.dato`, `partido_fuente` y `original` (`*.copy.gz`) y `match_ids.txt`: en una transacción, borrar esos `match_id` y restaurar con `COPY ... FROM STDIN`.
+
 ### 2026-12-25 03:11 UTC · Córners y tarjetas de la ficha desde el mercado · worker y API `fd2a240c` (PR #587)
 - **Autorización:** «fusiona el PR 587 y despliega en el servidor», del titular en el chat. CI 12 de 12.
 - **Qué cambia:** ficha y destacado usan la media de Pinnacle, la de otra casa si falta y el modelo al final (`docs/ficha_ancla_conteos_20261224.md`). Alta probabilidad, escalera y parley no cambian. Sin migración ni cron.
