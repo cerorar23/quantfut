@@ -316,7 +316,7 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
       eyebrow: 'COMBINADAS · PARLEY DEL DÍA',
       title: n ? `<em>${realNumber(ganados)} de ${realNumber(n)}</em> parlays ganados, todos a la vista` : 'Parley del día · Multideporte',
       lead: porProbabilidad
-        ? `Hasta tres combinadas al día de fútbol, tenis y NBA, de la más probable a la de más cuota. Primero se busca la probabilidad de acertar y después la cuota. Cada una se sella antes de los partidos y las perdidas se quedan en el historial.${desglose}`
+        ? `${niveles.length ? `Hasta ${realNumber(niveles.length)} combinadas` : 'Combinadas'} al día de fútbol, tenis y NBA, de la más probable a la de más cuota. Primero se busca la probabilidad de acertar y después la cuota. Cada una se sella antes de los partidos y las perdidas se quedan en el historial.${desglose}`
         : `Cuatro objetivos de cuota al día (${targets.map(t => realNumber(t, 2)).join(' · ')}) combinando fútbol, tenis y NBA con la menor cantidad de patas posible. Cada combinada se sella antes de los partidos y las perdidas se quedan en el historial.`,
       big: conPatas ? conSigno(patas.neto) : n ? unidades(totalGanancia) : '—',
       bigLabel: conPatas ? 'patas acertadas menos falladas' : 'ganancia acumulada',

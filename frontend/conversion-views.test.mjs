@@ -463,6 +463,7 @@ test('parley por probabilidad: cuatro niveles, y la cuenta anterior sigue a la v
   assert.match(view, /Con la regla actual, por probabilidad: todavía ninguno liquidado\. Con la anterior, por objetivos de cuota: 1 de 2/);
   assert.match(view, /como mínimo 60 %, 45 %, 33 %, 25 %/);
   assert.match(view, /Cuota alta/);
+  assert.match(view, /Hasta 4 combinadas al día/);
   assert.match(view, /Todos los niveles de cada día \(cuota desde 1\.40 · 1\.80 · 2\.40 · 3\.10\)/);
   assert.match(view, /Objetivo 12\.10/, 'el historial conserva los objetivos antiguos');
   assert.doesNotMatch(view, /v2\.1|Cuatro objetivos/);
