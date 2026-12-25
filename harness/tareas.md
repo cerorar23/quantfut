@@ -10,6 +10,12 @@
 - [ ] Con 150 sellos 2.3 liquidados: repetir `medir_sellos.py` y revisar terceros sets, total de juegos y WTA.
 - [x] API desplegada el 24-dic 22:46 UTC con el texto nuevo de `/tenis/v2/metodologia`.
 
+## 24-dic-2026 · Córners y tarjetas desde el mercado (rama `futbol/conteos-desde-mercado`, `docs/ficha_ancla_conteos_20261224.md`)
+- [x] Ficha y destacado: Pinnacle, otra casa si falta y el modelo al final; pruebas y medición.
+- [ ] Desplegar worker y API, y comprobar el primer `ancla_conteos` guardado.
+- [ ] Respaldo de otra casa en goles y 1X2 (hoy pasan de Pinnacle al modelo).
+- [ ] Finales de febrero: repetir la medida, sobre todo Bovada en tarjetas.
+
 ## 24-dic-2026 · Ficha de fútbol desde el mercado (rama `futbol/ficha-ancla-mercado`)
 - [x] Ancla congelada con la predicción, lista de mercados y destacado desde ella, 19 mercados derivados en la web.
 - [ ] Decisión del titular: encender `FICHA_ANCLA_CABECERA` (1X2 público igual al de la lista) o mantener la reserva del 3-oct.
