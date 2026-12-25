@@ -165,3 +165,84 @@ def test_un_homonimo_de_otro_equipo_no_recibe_el_parte_y_en_los_dos_lados_es_amb
     assert plantilla_pit.cruzar_parte([(9, "Out", corte)], {9: {1, 2}}, {1: "local", 2: "visitante"}) == {}
     assert plantilla_pit.cruzar_parte([(1, "Out", corte)], {1: {1, 2}}, {1: "local", 2: "visitante"}) == {1: "Out"}
     assert plantilla_pit.cruzar_parte([(9, "Out", corte)], {9: {1, 2}}, {1: "local", 2: "local"}) == {1: "Out", 2: "Out"}
+
+
+def segunda_identidad(db, ids, partidos, equipo, original, posiciones, desfase=0.0, fuente="sofascore", nombre=None):
+    """La misma caja de `original` escrita por otra fuente bajo otra identidad canónica, como pasó con Gillespie (SofaScore y NBA oficial)."""
+    nombre = nombre or db.execute("SELECT nombre FROM nba.entidad WHERE entidad_id = %s", (original,)).fetchone()[0]
+    norma = identidad.normalizar_nombre(nombre)
+    otra = db.execute("INSERT INTO nba.entidad (tipo, fuente, id_en_fuente, nombre, atributos) VALUES ('jugador', %s, %s, %s, "
+                      "jsonb_build_object('nombre_norm', %s::text, 'ambiguo', true)) RETURNING entidad_id",
+                      (fuente, f"doble-{original}", nombre, norma)).fetchone()[0]
+    filas = []
+    for pos in posiciones:
+        pid, fecha, a, b = partidos[pos]
+        if equipo not in (a, b):
+            continue
+        recibido = datetime.combine(fecha + timedelta(days=1), datetime.min.time(), UTC) + timedelta(hours=8)
+        for metrica, valor in db.execute(
+                "SELECT m.nombre, d.valor FROM nba.dato d JOIN nba.metrica m USING (metrica_id) WHERE d.partido_id = %s AND d.entidad_id = %s "
+                "AND d.fase = 'final'", (pid, original)).fetchall():
+            filas.append(DatoNuevo(partido_id=pid, entidad_id=otra, metrica=metrica, fase="final", fuente=fuente, recibido_en=recibido,
+                                   pit="reconstruido", valor=float(valor) + (desfase if metrica == "minutos" else 0.0)))
+    guardar_datos(db, filas)
+    db.commit()
+    return otra
+
+
+def _escena(db):
+    ids, partidos, jugadores = con_jugadores(db)
+    pid, fecha, a, b = partidos[25]
+    corte = datetime(fecha.year, fecha.month, fecha.day, 12, tzinfo=UTC)
+    return ids, partidos, jugadores, pid, a, b, corte, pit.instantanea(db, pid, corte)
+
+
+def _de(pl):
+    return {j.id: j for js in pl.lados.values() for j in js}
+
+
+def test_una_persona_con_dos_identidades_sale_una_sola_vez(base_migrada):
+    db = base_migrada
+    ids, partidos, jugadores, pid, a, b, corte, inst = _escena(db)
+    antes = plantilla(db, inst)
+    real = jugadores[a][2]
+    doble = segunda_identidad(db, ids, partidos, a, real, range(25))
+    pl = plantilla(db, inst)
+    assert doble not in _de(pl) and _de(pl)[real] == _de(antes)[real]            # manda la fuente de más prioridad y nada se cuenta dos veces
+    assert pl.version_datos == antes.version_datos
+    par = parametros.cargar_props()
+    assert motor_jugadores.pronosticar(pl, par) == motor_jugadores.pronosticar(antes, par)
+
+
+def test_la_union_junta_los_partidos_que_solo_vio_una_fuente(base_migrada):
+    db = base_migrada
+    ids, partidos, jugadores, pid, a, b, corte, inst = _escena(db)
+    suyos = [i for i in range(25) if a in partidos[i][2:4]]
+    modelo = _de(plantilla(db, inst))[jugadores[a][3]]
+    # NBA oficial solo trae 4 partidos de este jugador (menos del mínimo); SofaScore los trae todos bajo otra identidad
+    oficial = segunda_identidad(db, ids, partidos, a, jugadores[a][3], suyos[-4:], fuente="nba_oficial", nombre="Novato Nuevo")
+    sofa = segunda_identidad(db, ids, partidos, a, jugadores[a][3], suyos, fuente="sofascore", nombre="Novato Nuevo")
+    parte_por_nombre(db, pid, "Novato Nuevo", "Questionable", corte - timedelta(hours=1))
+    unido = _de(plantilla(db, inst))
+    assert sofa not in unido and unido[oficial].estado == "Questionable"
+    assert (unido[oficial].minutos, unido[oficial].stats, unido[oficial].presencia) == (modelo.minutos, modelo.stats, modelo.presencia)
+
+
+def test_no_se_unen_homonimos_sin_prueba_de_ser_la_misma_persona(base_migrada):
+    db = base_migrada
+    ids, partidos, jugadores, pid, a, b, corte, inst = _escena(db)
+    distinto = segunda_identidad(db, ids, partidos, a, jugadores[a][1], range(25), desfase=5.0)      # mismos partidos, otros minutos
+    gemelo = segunda_identidad(db, ids, partidos, a, jugadores[a][4], range(25), fuente="nba_oficial")   # una fuente con dos ids: dos personas
+    otro_nombre = segunda_identidad(db, ids, partidos, a, jugadores[a][5], range(25), nombre="Otro Nombre")
+    pl = _de(plantilla(db, inst))
+    assert {distinto, gemelo, otro_nombre, jugadores[a][1], jugadores[a][4], jugadores[a][5]} <= set(pl)
+
+
+def test_sin_partidos_en_comun_no_se_adivina():
+    from nba.v2.plantilla_pit import unir_identidades
+    cajas = {1: {10: (30.0, {"nba_oficial"})}, 2: {11: (30.0, {"sofascore"})}}
+    assert unir_identidades({1: "ana", 2: "ana"}, {1: "local", 2: "local"}, cajas, {1: 1, 2: 2}) == {}
+    cajas[2][10] = (30.0, {"sofascore"})
+    assert unir_identidades({1: "ana", 2: "ana"}, {1: "local", 2: "local"}, cajas, {1: 1, 2: 2}) == {2: 1}
+    assert unir_identidades({1: "ana", 2: "ana"}, {1: "local", 2: "local"}, cajas, {1: 2, 2: 1}) == {1: 2}       # manda la mejor fuente
+    assert unir_identidades({1: "ana", 2: "ana"}, {1: "local", 2: "visitante"}, cajas, {1: 1, 2: 2}) == {}
