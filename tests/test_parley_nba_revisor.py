@@ -56,6 +56,7 @@ def test_multipartido_toca_con_tres_o_en_el_ultimo_momento():
 def entorno(monkeypatch):
     guardados = []
     monkeypatch.setenv("PARLEY_V2_ENABLED", "1")
+    monkeypatch.setenv("PARLEY_ESTRATEGIA", "parley_objetivo")
     monkeypatch.setattr(base, "_existe", lambda clave: False)
     monkeypatch.setattr(base, "_prev", lambda: "0" * 64)
     monkeypatch.setattr(base, "_guardar", lambda lote: guardados.append(lote) or True)
@@ -76,10 +77,21 @@ def test_revisa_sella_por_partido_y_un_multipartido_por_dia(entorno):
     assert r["multi"]["estado"] == "elegido" and r["multi"]["partidos"] == 3
     claves = [l["clave"] for l in entorno]
     assert "parley_objetivo|v2.1|nba_dia|2026-11-07" in claves and len(claves) == 5
-    assert "parley_probabilidad|v3-sombra|sombra_nba|2026-11-07" in claves      # la sombra va después, en su lote
+    assert "parley_probabilidad|v3.0|sombra_nba|2026-11-07" in claves      # la sombra va después, en su lote
     multi = next(l for l in entorno if l["ambito"] == "nba_dia")
     legs = [p for t in multi["payload"]["tickets"] for p in t["patas"]]
     assert len({p["evento_id"] for p in legs}) >= 2
+
+
+def test_con_el_parley_por_probabilidad_no_hay_lote_multipartido_aparte(monkeypatch, entorno):
+    monkeypatch.delenv("PARLEY_ESTRATEGIA")
+    sello = INICIO - timedelta(hours=3)
+    juegos = [(i, f"L{i}", f"V{i}", INICIO, sello) for i in (1, 2, 3)]
+    r = rv.revisar(AHORA, lambda d: cartelera(*juegos) if d == AHORA.date() else {"partidos": []},
+                   lambda: [evento_pl(f"p{i}", f"L{i}", f"V{i}", INICIO) for i in (1, 2, 3)],
+                   lambda n, ids: [o for e in ids for o in ops_de(e)], contexto)
+    assert len(r["partidos"]) == 3 and r["multi"] is None
+    assert {l["ambito"] for l in entorno} == {"partido"}
 
 
 def test_sin_sello_no_hay_parley_y_la_revalidacion_saca_patas_malas(entorno):

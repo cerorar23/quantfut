@@ -7,7 +7,8 @@ Un partido es elegible cuando su pronóstico NBA ya está sellado (``nba-api /nb
   paquete y modelo conjunto), ``parley_nba_datos.ejecutar_partido``;
 * de varios partidos: los cuatro targets del selector v2 con patas de varios partidos y mercados
   (ganador, hándicap, totales y props), una sola vez por día de la cartelera, cuando hay ``MIN_PARTIDOS``
-  elegibles o al llegar al último momento del primer partido (inicio − 31 min).
+  elegibles o al llegar al último momento del primer partido (inicio − 31 min). Solo con el v2.1 publicado: en el
+  parley por probabilidad la NBA ya entra en el lote diario (auditoría del 24-dic-2026).
 Antes de sellar se revalidan jugadores, horario y cuota con ``parley_nba.revalidar``; las patas que fallan se
 sacan y se recalcula una vez. Las fuentes llegan por parámetro (pruebas) o por ``main`` (producción).
 """
@@ -123,7 +124,7 @@ def ejecutar_multipartido(now: datetime, dia: date, ids_evento: list[str], carga
     if not base._guardar(lote):
         return {"estado": "ya_elegido", "dia": dia.isoformat()}
     return {**resumen, "chain": lote["chain_sha256"][:16],
-            "sombra": base.sellar_sombra(todas, calibracion, now, dia, br, None, "sombra_nba")}
+            "sombra": base.sellar_sombra(todas, now, dia, br, None, "sombra_nba")}
 
 
 def base_clave(o) -> str:
@@ -142,7 +143,7 @@ def revisar(now: datetime, cartelera: Callable[[date], dict], eventos_propline: 
     for j in listos:
         out["partidos"].append(nd.ejecutar_partido(
             now, mapa[j.id], j.inicio, j.sellado, lambda n, e: cargar_ops(n, [e]), leer_contexto, dry_run=dry_run))
-    if toca_multipartido(now, listos):
+    if base.estrategia_publica() == v2.ESTRATEGIA and toca_multipartido(now, listos):
         dia = min(j.inicio for j in listos).date()
         out["multi"] = ejecutar_multipartido(now, dia, [mapa[j.id] for j in listos], cargar_ops, leer_contexto, dry_run=dry_run,
                                        artefacto=artefacto)

@@ -3855,7 +3855,7 @@ abstract class AppLocalizations {
   /// No description provided for @parleyNotCertaintyHint.
   ///
   /// In es, this message translates to:
-  /// **'Una probabilidad no es una certeza: de cada 3 parleys como este se espera acertar 1.'**
+  /// **'Una probabilidad no es una certeza: un 60 % falla 4 de cada 10 veces.'**
   String get parleyNotCertaintyHint;
 
   /// No description provided for @parleyOddsBetween.

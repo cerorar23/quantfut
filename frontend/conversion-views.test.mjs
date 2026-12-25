@@ -428,3 +428,46 @@ test('escalera y parley: la cifra grande y la curva cuentan aciertos menos fallo
   assert.match(p, /ganancia -2[.,]00 u sobre 2 u/, 'dos parlays perdidos: la pérdida real sigue a la vista');
   assert.match(p, /Cuenta patas, no dinero/);
 });
+
+const parleyPorProbabilidad = extra => ({
+  status: 'ready',
+  data: { activo: true, dias: [], v2: {
+    activo: true, estrategia: 'parley_probabilidad', version: 'v3.0', estado_hoy: 'elegido',
+    reglas: { escalones: [
+      { escalon: 1, nivel: 'probable', cuota_min: 1.4, cuota_max: 1.55, target: 1.4, p_min: 0.6 },
+      { escalon: 2, nivel: 'medio', cuota_min: 1.8, cuota_max: 1.95, target: 1.8, p_min: 0.45 },
+      { escalon: 3, nivel: 'arriesgado', cuota_min: 2.4, cuota_max: 2.7, target: 2.4, p_min: 0.33 },
+    ] },
+    dias: [
+      { dia: '2026-12-26', ambito: 'diario', chain_sha256: 'a'.repeat(64), tickets: [
+        { escalon: 1, nivel: 'probable', estrategia: 'parley_probabilidad', target: 1.4, estado: 'publicado', n_patas: 2, cuota_total: 1.42, prob_total: 0.69, gratis: true, patas: [] },
+        { escalon: 2, nivel: 'medio', locked: true, cuota_min: 1.8, cuota_max: 1.95 },
+      ] },
+      { dia: '2026-12-17', ambito: 'diario', chain_sha256: 'b'.repeat(64), tickets: [
+        { escalon: 1, estrategia: 'parley_objetivo', target: 2.1, estado: 'publicado', outcome: 'ganado', factor_pago: 2.1, n_patas: 2, cuota_total: 2.1, patas: [] },
+        { escalon: 4, estrategia: 'parley_objetivo', target: 12.1, estado: 'publicado', outcome: 'perdido', factor_pago: 0, n_patas: 4, cuota_total: 12.1, patas: [] },
+      ] },
+    ],
+    ...extra,
+  } },
+});
+
+test('parley por probabilidad: tres niveles, y la cuenta anterior sigue a la vista', () => {
+  const view = createConversionViews(helpers({ parley: parleyPorProbabilidad() })).parleyView();
+  assert.match(view, /Primero la probabilidad, después la cuota/);
+  assert.match(view, /Más probable · 2 patas/);
+  assert.match(view, /Parley de cuota desde 1\.80/);
+  assert.match(view, /<em>1 de 2<\/em> parlays ganados/, 'las perdidas de la regla anterior no desaparecen');
+  assert.match(view, /Con la regla actual, por probabilidad: todavía ninguno liquidado\. Con la anterior, por objetivos de cuota: 1 de 2/);
+  assert.match(view, /como mínimo 60 %, 45 %, 33 %/);
+  assert.match(view, /Objetivo 12\.10/, 'el historial conserva los objetivos antiguos');
+  assert.doesNotMatch(view, /v2\.1|Cuatro objetivos/);
+});
+
+test('parley: un lote de hace días no se enseña como el de hoy', () => {
+  const sin = createConversionViews(helpers({ parley: parleyPorProbabilidad({ estado_hoy: 'sin_parley' }) })).parleyView();
+  assert.match(sin, /Hoy no hay combinaciones que cumplan la regla/);
+  assert.equal((sin.match(/<details class="cv-day">/g) ?? []).length, 2, 'los dos días pasan al historial');
+  const pendiente = createConversionViews(helpers({ parley: parleyPorProbabilidad({ estado_hoy: 'pendiente' }) })).parleyView();
+  assert.match(pendiente, /El parley de hoy aún no se ha elegido/);
+});

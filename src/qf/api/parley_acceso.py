@@ -26,9 +26,9 @@ def aplicar_acceso(informe: dict, plus: bool) -> dict:
             if plus or escalon == gratis or t.get("outcome") is not None:
                 salida.append({**t, "locked": False, "gratis": escalon == gratis})
             else:
-                lo, hi = rangos.get(escalon, (None, None))
-                salida.append({"escalon": escalon, "locked": True,
-                               "cuota_min": lo, "cuota_max": hi})
+                lo, hi = t.get("rango") or rangos.get(escalon, (None, None))
+                fila = {"escalon": escalon, "locked": True, "cuota_min": lo, "cuota_max": hi}
+                salida.append({**fila, "nivel": t["nivel"]} if t.get("nivel") else fila)
         dias.append({**dia, "tickets": salida})
     return {**informe, "dias": dias,
             "acceso": {"plus": bool(plus),

@@ -2311,7 +2311,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get parleyNotCertaintyHint =>
-      'Eine Wahrscheinlichkeit ist keine Gewissheit: Bei je 3 solchen Kombis wird erwartet, 1 zu treffen.';
+      'Eine Wahrscheinlichkeit ist keine Gewissheit: 60 % verfehlen 4 von 10 Mal.';
 
   @override
   String parleyOddsBetween(String min, String max) {

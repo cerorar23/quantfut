@@ -2131,7 +2131,7 @@
   },
   "parleyNoneBody": "El modelo no publica un parley si no encuentra uno dentro de las reglas.",
   "parleyNoneTitle": "Hoy no hay parlays",
-  "parleyNotCertaintyHint": "Una probabilidad no es una certeza: de cada 3 parleys como este se espera acertar 1.",
+  "parleyNotCertaintyHint": "Una probabilidad no es una certeza: un 60 % falla 4 de cada 10 veces.",
   "parleyOddsBetween": "Cuota entre {min} y {max}",
   "@parleyOddsBetween": {
     "placeholders": {

@@ -2323,7 +2323,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get parleyNotCertaintyHint =>
-      'Una probabilità non è una certezza: su ogni 3 multiple di questo tipo si prevede di azzeccarne 1.';
+      'Una probabilità non è una certezza: il 60% fallisce 4 volte su 10.';
 
   @override
   String parleyOddsBetween(String min, String max) {

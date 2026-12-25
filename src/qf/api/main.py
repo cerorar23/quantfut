@@ -297,7 +297,8 @@ def alta_probabilidad(response: Response, plus: bool = Depends(member)):
 @publico.get("/parley")
 def parley(response: Response, plus: bool = Depends(member)):
     """
-    Parley del día: 4 objetivos de cuota (v2.1: fútbol, tenis y NBA, lote propio sellado).
+    Parley del día: tres niveles por probabilidad (fútbol, tenis y NBA, lote propio sellado); lo publicado con la
+    regla anterior (4 objetivos de cuota, v2.1) sigue en `dias` y en `resumen.anterior`.
     Si v2 está activo se devuelve como informe principal y también en la clave `v2`; el informe
     del parley anterior solo sale si v2 no estuviera disponible. Uno gratis al día (el de menor
     escalón); el resto es VIP y los ya liquidados se ven siempre (`parley_acceso`).

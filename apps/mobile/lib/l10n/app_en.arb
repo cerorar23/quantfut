@@ -622,7 +622,7 @@
   "parleyNoHistory": "There is no parlay history yet. It will appear here once the first one settles.",
   "parleyNoneBody": "The model does not publish a parlay if it cannot find one within the rules.",
   "parleyNoneTitle": "No parlays today",
-  "parleyNotCertaintyHint": "A probability is not a certainty: out of every 3 parleys like this, 1 is expected to hit.",
+  "parleyNotCertaintyHint": "A probability is not a certainty: 60% still fails 4 times out of 10.",
   "parleyOddsBetween": "Odds between {min} and {max}",
   "parleyOutcomeLoss": "Lost",
   "parleyOutcomePending": "Pending",

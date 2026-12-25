@@ -622,7 +622,7 @@
   "parleyNoHistory": "Il n'y a pas encore d'historique de combinés. Il apparaîtra ici dès que le premier sera réglé.",
   "parleyNoneBody": "Le modèle ne publie pas de combiné s'il n'en trouve pas dans le respect des règles.",
   "parleyNoneTitle": "Pas de combinés aujourd'hui",
-  "parleyNotCertaintyHint": "Une probabilité n'est pas une certitude : sur 3 combinés de ce type, on s'attend à en réussir 1.",
+  "parleyNotCertaintyHint": "Une probabilité n’est pas une certitude : 60 % échoue 4 fois sur 10.",
   "parleyOddsBetween": "Cote entre {min} et {max}",
   "parleyOutcomeLoss": "Perdu",
   "parleyOutcomePending": "En attente",
