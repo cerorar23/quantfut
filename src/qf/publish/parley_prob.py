@@ -39,14 +39,14 @@ class Nivel:
     patas_max: int
     p_min: float          # probabilidad conjunta mínima del boleto
     cuota_min: float      # cuota total mínima: por debajo no compensa combinar
-    cuota_max: float      # rango que se enseña: buscar lo más probable deja la cuota pegada a la mínima
+    cuota_max: float      # tope del rango que se enseña: un boleto VIP bloqueado nunca puede pagar otra cosa
 
 
 NIVELES: tuple[Nivel, ...] = (
-    Nivel(1, "probable", 2, 0.60, 1.40, 1.55),
-    Nivel(2, "medio", 3, 0.45, 1.80, 1.95),
-    Nivel(3, "arriesgado", 4, 0.33, 2.40, 2.70),
-    Nivel(4, "alto", 5, 0.25, 3.10, 3.40),      # el último: solo usa los partidos que dejan los otros tres
+    Nivel(1, "probable", 2, 0.60, 1.40, 1.60),
+    Nivel(2, "medio", 3, 0.45, 1.80, 2.10),
+    Nivel(3, "arriesgado", 4, 0.33, 2.40, 2.80),
+    Nivel(4, "alto", 5, 0.25, 3.10, 3.60),      # el último: solo usa los partidos que dejan los otros tres
 )
 
 MIN_PATAS = 2
@@ -105,13 +105,13 @@ def _podar(lista: list[Opcion]) -> list[Opcion]:
 
 
 def _buscar(grupos: dict[str, list[Opcion]], nivel: Nivel) -> Boleto | None:
-    """Máxima probabilidad conjunta con ``MIN_PATAS`` a ``nivel.patas_max`` eventos y cuota ≥ ``cuota_min``.
+    """Máxima probabilidad conjunta con ``MIN_PATAS`` a ``nivel.patas_max`` eventos y cuota dentro del rango del nivel.
 
     Programación dinámica por evento: estado = (patas, cuota acumulada discretizada y topada en
     la mínima). Topar la cuota hace la búsqueda casi exacta y barata; la cuota real se comprueba
-    al final contra el mínimo.
+    al final contra el mínimo y el máximo (solo se pasa en días con muy pocos partidos).
     """
-    qmin = math.log(nivel.cuota_min)
+    qmin, qmax = math.log(nivel.cuota_min), math.log(nivel.cuota_max) + 1e-12
     tope = int(qmin / _PASO) + 1
     estados: dict[tuple[int, int], list[tuple[float, tuple, float]]] = {(0, 0): [(0.0, (), 0.0)]}
     for opts in grupos.values():
@@ -127,7 +127,7 @@ def _buscar(grupos: dict[str, list[Opcion]], nivel: Nivel) -> Boleto | None:
                     celda.sort(key=lambda e: (-e[0], tuple(x.match_id for x in e[1])))
                     del celda[_HAZ:]
         estados = nuevos
-    finales = [e for (n, _), lista in estados.items() if n >= MIN_PATAS for e in lista if e[2] >= qmin - 1e-12]
+    finales = [e for (n, _), lista in estados.items() if n >= MIN_PATAS for e in lista if qmin - 1e-12 <= e[2] <= qmax]
     if not finales:
         return None
     # Más probable; a igualdad, menos patas y mejor cuota (la entrada es determinista: eventos ordenados).
@@ -153,7 +153,7 @@ def armar(ops: list[Opcion]) -> tuple[list[Boleto], list[tuple[Nivel, str]]]:
             continue
         b = _buscar(grupos, nivel)
         if b is None:
-            sin.append((nivel, f"ninguna combinación llega a p ≥ {nivel.p_min:.2f} con cuota ≥ {nivel.cuota_min:.2f}"))
+            sin.append((nivel, f"ninguna combinación llega a p ≥ {nivel.p_min:.2f} con cuota {nivel.cuota_min:.2f}-{nivel.cuota_max:.2f}"))
             continue
         boletos.append(b)
         usados |= {o.match_id for o in b.legs}

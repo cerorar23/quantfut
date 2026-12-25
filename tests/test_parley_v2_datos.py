@@ -231,7 +231,7 @@ def test_informe_publico_v2_forma_acceso_y_textos(monkeypatch):
     assert inf["estrategia"] == "parley_probabilidad" and [e["nivel"] for e in inf["reglas"]["escalones"]] == ["probable", "medio", "arriesgado", "alto"]
     nuevo = aplicar_acceso(inf, plus=False)["dias"][0]["tickets"]
     assert nuevo[0]["gratis"] and nuevo[0]["nivel"] == "probable"
-    assert nuevo[1] == {"escalon": 2, "locked": True, "cuota_min": 1.8, "cuota_max": 1.95, "nivel": "medio"}
+    assert nuevo[1] == {"escalon": 2, "locked": True, "cuota_min": 1.8, "cuota_max": 2.1, "nivel": "medio"}
     d = inf["dias"][1]
     assert d["chain_sha256"] == "c" * 64 and [x["escalon"] for x in d["tickets"]] == [1, 2, 3]
     pa = d["tickets"][0]["patas"]

@@ -86,6 +86,17 @@ def test_el_nivel_de_cuota_alta_se_llena_el_ultimo_y_no_quita_partidos_a_los_dem
     assert [a.target for a in justos.abstenciones] == [3.10]
 
 
+def test_ningun_boleto_se_sale_del_rango_de_cuota_que_ensena_la_web():
+    """25-dic-2026: con solo 3 partidos la única combinación pagaba 3,80, fuera del rango enseñado."""
+    plan = pp.a_plan([op(i, .632, 1.56) for i in range(3)])      # dos: 2,43; las tres: 3,80 con p = .252
+    assert [t.target for t in plan.tickets] == [2.40]
+    assert pp._buscar({str(i): [op(i, .632, 1.56)] for i in range(3)}, pp.NIVELES[3]) is None
+    for n in range(2, 12):
+        for t, nivel in ((t, next(x for x in pp.NIVELES if x.cuota_min == t.target))
+                         for t in pp.a_plan([op(i, .62 + .02 * i, 1.58 - .035 * i) for i in range(n)]).tickets):
+            assert nivel.cuota_min <= t.quote <= nivel.cuota_max
+
+
 def test_podar_deja_la_pata_de_menos_margen_de_cada_tramo():
     a, b = op(1, .82, 1.18), op(1, .80, 1.24, mercado="double_chance", sel="1X")       # mismo tramo: 0,968 y 0,992
     c = op(1, .64, 1.52, mercado="totals", sel="over", linea=2.5)

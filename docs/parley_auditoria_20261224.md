@@ -59,6 +59,8 @@ Las patas más usadas eran monedas al aire bien calculadas: ganador de tenis 52,
 - Pocas patas: cada una paga su margen (2-5 %), así que a igual cuota aciertan más dos patas que cuatro. La sombra
   obligaba a 2, 3 y 4.
 - Si ninguna combinación llega, el nivel no sale.
+- Tope de cuota 1,60 · 2,10 · 2,80 · 3,60: es el rango que se enseña en un boleto bloqueado y ninguno se sale de él.
+  Solo actúa con muy pocos partidos; en los 54 días repetidos, nunca.
 
 ## Medición
 
