@@ -3424,7 +3424,9 @@ Detalle en `docs/parley_auditoria_20261224.md`.
 - [x] Ganador de tenis por sets; contradicción entre fuentes = no se liquida.
 - [x] Cuarto nivel de cuota 3,10 (25-dic, decisión del titular): hasta 5 patas, p ≥ 0,25, se llena el último.
 - [x] Web y app: un nivel por fila, historial anterior a la vista, un lote viejo ya no sale como el de hoy.
-- [ ] Desplegar (visto bueno del titular): API, worker, `run.sh`/`run_nba.sh` con la imagen del worker y cron a dos horas antes del 28-mar-2027.
+- [x] Desplegado el 25-dic 15:56 UTC (`b7098eaa`); `run.sh`/`run_nba.sh` usan la imagen del worker.
+- [ ] Comprobar el primer lote sellado (26-dic, 09:35-10:00 UTC).
+- [ ] Cron del host a dos horas (`35,40,45,50,55 10,11 * * *` y `0 11,12 * * *`) antes del 28-mar-2027.
 - [ ] 25-ene-2027: `comparar 30`; cada nivel tiene que cumplir lo prometido.
 - [ ] Titular: ¿reintentar después de las 04:00 de México si las cuotas llegan tarde?
 
