@@ -33,6 +33,11 @@ UTC = timezone.utc
 DIARIO = 15                                 # peticiones propias/día (del plan gratuito compartido de 100/día)
 MIN_EDAD = timedelta(hours=2, minutes=30)   # antes de esto un partido suele seguir en juego o esperando a PropLine
 COOLDOWN_FECHA = timedelta(minutes=45)      # evita repetir la misma fecha en crons seguidos (:05/:20)
+# Una pata que nunca tendrá resultado repetía sus 3-4 fechas cada 45 min: el 26-dic-2026 las 15 peticiones del día se
+# gastaron a las 00:24 UTC en partidos del 2 al 17-dic y no quedó ninguna para los de hoy.
+API_HASTA = timedelta(days=4)               # después solo se lee lo archivado
+ESPACIAR_TRAS = timedelta(hours=12)         # pasado este tiempo desde el inicio, cada fecha se repite cada 6 h
+COOLDOWN_TARDE = timedelta(hours=6)
 VENTANA = timedelta(hours=36)               # tolera aplazamientos/lluvia frecuentes en torneos ITF/Challenger
 APLAZADO_NULO = timedelta(hours=48)        # aplazado y aún sin jugar 48 h después: nulo (regla habitual de las casas)
 MERCADOS_SOPORTADOS = ("h2h", "totals", "total_games", "spreads", "handicap_games")
@@ -331,9 +336,9 @@ class RespaldoTenis:
             return self.peticiones
         return max(_sp().usadas_hoy(self._db, _utc(ahora)), self.peticiones)
 
-    def _consultar_fecha(self, fecha: str, ahora: datetime) -> bool:
+    def _consultar_fecha(self, fecha: str, ahora: datetime, espera: timedelta = COOLDOWN_FECHA) -> bool:
         ultimo = self._ultimas_fechas.get(fecha)
-        if ultimo and (_utc(ahora) - ultimo) < COOLDOWN_FECHA:
+        if ultimo and (_utc(ahora) - ultimo) < espera:
             return False
         if self.agotado or self.solo_archivo or not self.key:
             return False
@@ -374,12 +379,14 @@ class RespaldoTenis:
             if res:
                 self.hits_archivo += 1
             return res
-        if self.solo_archivo or not self.key or self.agotado or ahora < inicio + MIN_EDAD:
+        if (self.solo_archivo or not self.key or self.agotado
+                or not inicio + MIN_EDAD <= ahora <= inicio + API_HASTA):
             return None
+        espera = COOLDOWN_FECHA if ahora < inicio + ESPACIAR_TRAS else COOLDOWN_TARDE
         vista = hallado[2] if hallado else None
         estado_tipo = str(((hallado[0].get("status") or {}).get("type") or "")).lower() if hallado else None
         for fecha in _fechas_objetivo(inicio, ahora, vista, estado_tipo):
-            self._consultar_fecha(fecha, ahora)
+            self._consultar_fecha(fecha, ahora, espera)
             hallado = buscar_evento(self._eventos, local, visitante, inicio)
             if hallado:
                 if self._aplazado_vencido(hallado[0], inicio):

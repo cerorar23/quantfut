@@ -145,12 +145,13 @@ def select_and_persist(now: datetime | None = None, dry_run: bool = False) -> di
 def settle_pending(now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     rows = query(
-        """SELECT a.ext_id, a.market, a.selection, a.line, m.home_goals, m.away_goals,
+        f"""SELECT a.ext_id, a.market, a.selection, a.line, m.status, m.home_goals, m.away_goals,
                   m.home_corners, m.away_corners, m.kickoff_utc
            FROM alta_prob_ext a
            JOIN matches m ON m.match_id = a.match_id
            LEFT JOIN alta_prob_ext_results r ON r.ext_id = a.ext_id
-           WHERE r.ext_id IS NULL AND m.status = 'finished' AND m.home_goals IS NOT NULL""")
+           WHERE r.ext_id IS NULL
+             AND ((m.status = 'finished' AND m.home_goals IS NOT NULL) OR {ad.SQL_APLAZADO_VENCIDO})""")
     n = 0
     for r in rows:
         res = ad.resultado(r, now)
@@ -159,7 +160,7 @@ def settle_pending(now: datetime | None = None) -> dict:
         n += execute(
             """INSERT INTO alta_prob_ext_results (ext_id, outcome, home_goals, away_goals, valor)
                VALUES (%s,%s,%s,%s,%s) ON CONFLICT (ext_id) DO NOTHING""",
-            (r["ext_id"], res[0], int(r["home_goals"]), int(r["away_goals"]), res[1])) or 0
+            (r["ext_id"], res[0], *ad.goles(r), res[1])) or 0
     return {"settled": n}
 
 
