@@ -6,7 +6,7 @@
 - **Decisión:** todo módulo tiene ahora un plazo en el que se cierra. Informe: `docs/cierres_auditoria_20261226.md`.
 - **Sin resultado no es ganado:** a los 5 días la pata del parley se cierra nula y el boleto entero queda nulo. Tratarla como devuelta (cuota 1) habría dado por ganados boletos de los que no se sabe qué pasó.
 - **El marcador de PropLine son juegos, no sets:** el ganador de tenis solo se deduce sin duda; el resto espera a los sets.
-- **«No jugado» exige pruebas:** que un partido falte en el calendario no basta si uno de los dos equipos sí jugó esos días.
+- **«No jugado» exige pruebas:** solo el calendario mundial, con todos los nombres de esos días reconocidos. La primera versión confundía Alanyaspor con Antalyaspor; se corrigió antes de escribir.
 - **El plazo de 6 h de la escalera no se toca:** depende de lo que el titular decida en el PR #595.
 
 ## 2026-12-25 · NBA: un jugador sellado dos veces por identidad partida (`nba/identidad-duplicada`)

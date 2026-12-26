@@ -2,8 +2,8 @@
 
 `propline_partidos.resultados` solo mira 72 h atrás. Un partido que en ese tiempo no recibió marcador quedaba abierto
 para siempre: casi siempre un cruce que PropLine publicó y nunca se jugó (River–Belgrano, 19-dic-2026). Aquí se cierra
-solo con pruebas: el calendario mundial de SportsAPIPro ya archivado (o pedido, dos al día como mucho) o, si no hay, que
-PropLine lo dé por expirado o anulado. Sin pruebas sigue abierto y lo avisa el chequeo diario. «Aplazado» no es definitivo.
+solo con el calendario mundial de SportsAPIPro, ya archivado o pedido (dos al día como mucho): cada equipo del calendario
+se asigna al más parecido de toda la liga. Que PropLine lo dé por expirado no basta. Sin pruebas sigue abierto y lo avisa el chequeo diario. «Aplazado» no es definitivo.
 """
 from __future__ import annotations
 
@@ -28,7 +28,8 @@ VENTANA_CORNERS = timedelta(hours=72)      # `alta_prob_datos.MARGEN_SIN_CORNERS
 DESDE, HASTA = timedelta(hours=72), timedelta(days=60)
 CALENDARIO_TRAS = timedelta(hours=24)      # un calendario pedido antes puede no traer aún el resultado
 CALENDARIO_MIN = 50                        # eventos: por debajo el recibo está incompleto y su silencio no prueba nada
-EXPIRADO_TRAS = timedelta(days=7)
+RECONOCE_MIN = 85                          # para afirmar «no se jugó», todos los nombres de esos días deben quedar claros
+PLANTEL_DIAS = timedelta(days=400)
 PEDIR_HORA, PEDIR = 4, 2                   # sin calendario archivado se piden como mucho 2 al día, de madrugada
 RESERVA = 30                               # del plan de 100 al día, compartido con onces, xG y tenis
 NO_JUGADO = {"canceled", "cancelled", "postponed", "suspended", "interrupted"}
@@ -93,44 +94,55 @@ def pedir_calendario(dia) -> int | None:
     return quedan
 
 
-def buscar(partido: dict, eventos: list[dict], nombres: dict, torneos: dict = LIGA_DE_TORNEO,
-           basta=all) -> list[dict]:
-    """Eventos de la misma liga, a ±36 h, con los dos nombres parecidos (o alguno, con `basta=any`)."""
+def plantel(league_id: str, desde: datetime) -> dict[int, set[str]]:
+    """Nombres y alias de todos los equipos con partidos recientes en esa competición."""
+    ids = [r["t"] for r in query("""SELECT DISTINCT unnest(ARRAY[home_team_id, away_team_id]) AS t FROM matches
+                                    WHERE league_id = %s AND kickoff_utc > %s""", (league_id, desde - PLANTEL_DIAS))]
+    return _nombres(ids)
+
+
+def quien_es(nombre: str, equipos: dict[int, set[str]]) -> tuple[int | None, float]:
+    """(equipo más parecido de TODA la liga, parecido). Empate: nadie. «Alanyaspor» se parece un 76 % a Antalyaspor."""
+    orden = sorted(((parecido(nombre, alias), t) for t, alias in equipos.items()), reverse=True)
+    if not orden or (len(orden) > 1 and orden[0][0] == orden[1][0]):
+        return None, orden[0][0] if orden else 0.0
+    return orden[0][1], orden[0][0]
+
+
+def de_la_liga(partido: dict, eventos: list[dict], torneos: dict = LIGA_DE_TORNEO) -> list[dict]:
+    """Eventos de la misma competición a ±36 h."""
     out = {}
     for e in eventos:
         torneo = ((e.get("tournament") or {}).get("uniqueTournament") or {}).get("id")
-        if torneos.get(torneo) != partido["league_id"] or not e.get("startTimestamp"):
-            continue
-        if abs(datetime.fromtimestamp(int(e["startTimestamp"]), UTC) - partido["kickoff_utc"]) > VENTANA:
-            continue
-        if basta(parecido((e.get(lado) or {}).get("name") or "", nombres[partido[eq]]) >= PARECIDO_MIN
-                 for lado, eq in (("homeTeam", "home_team_id"), ("awayTeam", "away_team_id"))):
+        if torneos.get(torneo) == partido["league_id"] and e.get("startTimestamp") and abs(
+                datetime.fromtimestamp(int(e["startTimestamp"]), UTC) - partido["kickoff_utc"]) <= VENTANA:
             out[e["id"]] = e
     return list(out.values())
 
 
-def veredicto(partido: dict, calendario: list[dict] | None, estado_propline: str | None, nombres: dict,
-              now: datetime, torneos: dict = LIGA_DE_TORNEO) -> tuple[str, tuple[int, int] | None] | None:
+def veredicto(partido: dict, calendario: list[dict] | None, estado_propline: str | None, equipos: dict,
+              torneos: dict = LIGA_DE_TORNEO) -> tuple[str, tuple[int, int] | None] | None:
     """('finished', goles de los 90 min), ('postponed', None) o None si no hay pruebas."""
-    expirado = estado_propline in pp.ANULADOS | {"expired"} and partido["kickoff_utc"] < now - EXPIRADO_TRAS
-    if calendario is not None:
-        hallados = buscar(partido, calendario, nombres, torneos)
-        if len(hallados) > 1:
-            return None
-        if not hallados:
-            # Si uno de los dos sí jugó esos días, el otro puede estar escrito de una forma que no reconocemos.
-            dudoso = estado_propline in pp.FINAL or (
-                buscar(partido, calendario, nombres, torneos, any) and not expirado)
-            return None if dudoso else ("postponed", None)
-        e = hallados[0]
-        estado = e.get("status") or {}
-        if estado.get("type") in NO_JUGADO or "abandon" in str(estado.get("description") or "").lower():
-            return "postponed", None
-        goles = tuple((e.get(k) or {}).get("normaltime", (e.get(k) or {}).get("current")) for k in ("homeScore", "awayScore"))
-        if estado.get("type") == "finished" and all(isinstance(g, int) and not isinstance(g, bool) for g in goles):
-            return "finished", goles
+    if calendario is None:
         return None
-    return ("postponed", None) if expirado else None
+    hallados, dudoso = [], estado_propline in pp.FINAL
+    for e in de_la_liga(partido, calendario, torneos):
+        (h, ph), (a, pa) = (quien_es((e.get(lado) or {}).get("name") or "", equipos) for lado in ("homeTeam", "awayTeam"))
+        if (h, a) == (partido["home_team_id"], partido["away_team_id"]) and min(ph, pa) >= PARECIDO_MIN:
+            hallados.append(e)
+        # Un nombre que no se reconoce con claridad, o el cruce al revés, puede ser este partido: no se afirma nada.
+        elif None in (h, a) or min(ph, pa) < RECONOCE_MIN or (h, a) == (partido["away_team_id"], partido["home_team_id"]):
+            dudoso = True
+    if len(hallados) != 1:
+        return None if hallados or dudoso else ("postponed", None)
+    e = hallados[0]
+    estado = e.get("status") or {}
+    if estado.get("type") in NO_JUGADO or "abandon" in str(estado.get("description") or "").lower():
+        return "postponed", None
+    goles = tuple((e.get(k) or {}).get("normaltime", (e.get(k) or {}).get("current")) for k in ("homeScore", "awayScore"))
+    if estado.get("type") == "finished" and all(isinstance(g, int) and not isinstance(g, bool) for g in goles):
+        return "finished", goles
+    return None
 
 
 def cerrar(partido: dict, veredicto_: tuple) -> int:
@@ -158,7 +170,7 @@ def cerrar_no_jugados(now: datetime, pedir: int = 0, ligas: dict | None = None, 
     out = {"jugados": 0, "no_jugados": 0, "sin_pruebas": 0}
     if not abiertos:
         return out
-    nombres = _nombres(list({p[k] for p in abiertos for k in ("home_team_id", "away_team_id")}))
+    equipos = {l: plantel(l, now) for l in {p["league_id"] for p in abiertos}}
     for p in abiertos:
         dia, tras = p["kickoff_utc"].astimezone(NUEVA_YORK).date(), p["kickoff_utc"] + CALENDARIO_TRAS
         calendario = leer_calendario(dia, tras)
@@ -172,7 +184,7 @@ def cerrar_no_jugados(now: datetime, pedir: int = 0, ligas: dict | None = None, 
             calendario = calendario + (leer_calendario(dia + timedelta(days=1), tras) or [])
         ev = p["propline_id"] and pm.leer(pp._archivo(), ligas[p["league_id"]]["sport"], p["propline_id"],
                                           p["kickoff_utc"], now)
-        v = veredicto(p, calendario, (ev or {}).get("status"), nombres, now, torneos)
+        v = veredicto(p, calendario, (ev or {}).get("status"), equipos[p["league_id"]], torneos)
         if v is None:
             out["sin_pruebas"] += 1
         elif cerrar(p, v):
@@ -183,7 +195,7 @@ def cerrar_no_jugados(now: datetime, pedir: int = 0, ligas: dict | None = None, 
 
 def correr(now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
-    out = {"corners": completar_corners(now), 
+    out = {"corners": completar_corners(now),
            **cerrar_no_jugados(now, PEDIR if settings.sportsapipro_key and now.hour == PEDIR_HORA and now.minute < 30 else 0)}
     if out["corners"] or out["jugados"] or out["no_jugados"]:
         from ..eval.clv import settle_pending

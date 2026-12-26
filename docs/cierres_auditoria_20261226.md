@@ -27,7 +27,8 @@ NBA (web y API): 247 de 249 partidos sellados con resultado; los otros 2 eran de
 2. Escalera: ese marcador va antes del respaldo de pago. El plazo de 6 h no cambia. De los 51 nulos, 22 se habrían cerrado con resultado; no se tocan, son inmutables.
 3. Parley: a los 5 días sin resultado la pata se cierra nula (`sin_resultado`) y el boleto sin fallos queda **nulo**, nunca ganado. Avisa por Telegram.
 4. Respaldo de tenis: pasadas 12 h, cada fecha se repite cada 6 h; pasados 4 días, solo se lee lo archivado.
-5. `ingest/rezagados.py`: córners tardíos y partidos no jugados. Se cierran solo con pruebas (calendario mundial de SportsAPIPro o PropLine expirado); si uno de los dos equipos sí jugó esos días, el calendario solo no basta.
+5. `ingest/rezagados.py`: córners tardíos y partidos no jugados. Se cierran solo con el calendario mundial de SportsAPIPro. Cada
+   nombre se asigna al equipo más parecido de toda la liga, y «no se jugó» exige reconocer todos los nombres de esos días.
 6. Aplazados: alta probabilidad y sombras se anulan a las 48 h (`db/123`). Sombra sin cierre de Pinnacle: se guarda el resultado y el CLV queda vacío.
 7. Resultados cada media hora. Las cuatro ligas entran en la captura horaria y en el box score de PropLine (el sábado 12-dic se usaron 3.416 de 4.500 peticiones).
 8. Salud: aviso nuevo «cierres de todos los módulos».
@@ -37,3 +38,9 @@ NBA (web y API): 247 de 249 partidos sellados con resultado; los otros 2 eran de
 - FotMob sigue bloqueado: el cierre pasa a ≈1 h tras el final, no al pitido.
 - 29 de los 51 nulos de tenis no tenían marcador válido a las 6 h (sin empezar, en juego o dudoso). Alargar el plazo es decisión del titular (PR #595).
 - El motor de tenis v2 se mide con la carga semanal de TML; sus pronósticos se cierran los lunes.
+
+## Corrección del mismo día, antes de escribir nada
+
+La primera versión aceptaba cualquier nombre parecido: tomaba Kasımpaşa–Alanyaspor (2-1) por el cruce inexistente
+Kasımpaşa–Antalyaspor y daba por no jugado Sønderjyske–København. Se vio en la simulación previa a la limpieza y se frenó
+la pasada automática antes de que escribiera. La regla «PropLine lo da por expirado» se quitó: por sí sola no prueba nada.
