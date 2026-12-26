@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-26 22:53 UTC · Aviso de pronósticos sin cerrar también en tarjetas, NBA y tenis · worker y API `5444642a` y cron del host (PR #601)
+- **Autorización:** «si hazlo» del titular, a la oferta de ampliar el aviso a tarjetas, NBA y tenis. CI 12 de 12.
+- **Qué cambia:** `health.check_open_settlements` suma las tarjetas (worker, y API por el panel `/control`). Capa sobre `522e463f`; solo cambia `ingest/health.py`.
+- **Cron del host:** `~/quantfut/scripts/vigilar_cierres.py` (hash igual a `main`) y la línea `5 7 * * * … # vigilar-cierres`. Solo lee `nba-db` y `tenis-db`.
+- **Verificado:** simulacro con el entorno del cron, sin fallos: 82 partidos de NBA con marcador y caja; tenis, 25 de 98 sin resultado (rondas previas que TML no trae). 0 diferencias con `main`, 0 reinicios, `/health` 200 y las tres redes de la API.
+- **Sin ver todavía:** la primera pasada del cron, el 27-dic a las 07:05 UTC. No se ha enviado ningún aviso de prueba.
+- **Vuelta atrás:** `crontab ~/backups/cierres_20261226/crontab-host.antes-vigilar-cierres` (o quitar esa línea); worker `releases/compose-antes-20261226-165206.yml`, API `releases/compose-antes-20261226-165227.yml` (conserva el worker nuevo) y recrear.
+
 ### 2026-12-26 22:35 UTC · Escalera: cobros ×2 a ×9 con cuotas de 1,30 a 1,40 · worker y API `522e463f` (PR #597, incluye el #595)
 - **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 597 y desplegar la escalera nueva en el worker y la API. CI 12 de 12.
 - **Qué cambia:** `docs/escalera_cobros_20261226.md`. Sin migración ni cambios de cron.
