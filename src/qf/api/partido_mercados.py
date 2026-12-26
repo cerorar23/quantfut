@@ -625,7 +625,8 @@ class Lambdas(tuple):
 
 def lambdas_goles(match_id: str) -> Lambdas | None:
     """El ancla de mercado guardada con la predicción (`publish.ancla_mercado`); sin ella, la predicción propia; y si la liga
-    no tiene modelo o este no conoce a alguno de los equipos (`both_teams_known=false`), el ajuste a Pinnacle del pick."""
+    no tiene modelo o este no conoce a alguno de los equipos (`both_teams_known=false`), el ancla guardada con su destacado
+    (`destacado_mercado`, db/124) o, si falta, el ajuste a Pinnacle del pick."""
     from ..publish import ancla_mercado
     row = query_one("SELECT home_lambda, away_lambda, rho, "
                     "data_completeness->>'both_teams_known' AS conocido, data_completeness->'ancla_mercado' AS ancla "
@@ -637,6 +638,10 @@ def lambdas_goles(match_id: str) -> Lambdas | None:
     if row and str(row.get('conocido')).lower() != 'false':
         vals = (float(row['home_lambda']), float(row['away_lambda']), float(row['rho'] or 0))
     else:
+        row = query_one('SELECT ancla FROM destacado_mercado WHERE match_id=%s', (match_id,))
+        ancla = ancla_mercado.leer(row.get('ancla')) if row else None
+        if ancla:
+            return Lambdas((ancla['lambda'], ancla['mu'], ancla['rho']), 'mercado')
         row = query_one('SELECT fit FROM alta_prob_picks WHERE match_id=%s AND fit IS NOT NULL '
                         'ORDER BY decided_at DESC LIMIT 1', (match_id,))
         fit = row['fit'] if row else None
@@ -687,10 +692,12 @@ def lambdas_estadisticas(match_id: str) -> tuple[tuple[float, float] | None, tup
 
 
 def medias_mercado(match_id: str) -> dict[str, float]:
-    """Medias de córners y tarjetas del mercado guardadas con la predicción más reciente que las traiga."""
+    """Medias de córners y tarjetas del mercado guardadas con la predicción más reciente que las traiga (o con el destacado
+    de un partido sin modelo)."""
     from ..publish import ancla_mercado
     row = query_one("SELECT data_completeness->'ancla_conteos' AS conteos FROM predictions WHERE match_id=%s "
                     "AND data_completeness ? 'ancla_conteos' ORDER BY generated_at DESC LIMIT 1", (match_id,))
+    row = row or query_one('SELECT conteos FROM destacado_mercado WHERE match_id=%s', (match_id,))
     return ancla_mercado.leer_conteos(row.get('conteos')) if row else {}
 
 
@@ -707,12 +714,17 @@ def destacados_gratis_del_dia(kickoff: datetime, limite: int) -> set[str]:
     if hit and ahora - hit[0] < 60.0:
         return hit[1]
     inicio = datetime(dia.year, dia.month, dia.day, tzinfo=MEXICO)
-    filas = query("""SELECT DISTINCT ON (p.match_id) p.match_id,
+    filas = query("""(SELECT DISTINCT ON (p.match_id) p.match_id,
                p.data_completeness->'web_destacado'->'fila'->>'prob' AS prob
         FROM predictions p JOIN matches m USING(match_id)
         WHERE m.kickoff_utc >= %s AND m.kickoff_utc < %s AND p.generated_at < m.kickoff_utc
           AND jsonb_typeof(p.data_completeness->'web_destacado'->'fila')='object'
-        ORDER BY p.match_id, p.generated_at, p.prediction_id""", (inicio, inicio + timedelta(days=1)))
+        ORDER BY p.match_id, p.generated_at, p.prediction_id)
+        UNION ALL
+        SELECT d.match_id, d.web_destacado->'fila'->>'prob'
+        FROM destacado_mercado d JOIN matches m USING(match_id)
+        WHERE m.kickoff_utc >= %s AND m.kickoff_utc < %s AND d.decided_at < m.kickoff_utc
+          AND jsonb_typeof(d.web_destacado->'fila')='object'""", (inicio, inicio + timedelta(days=1)) * 2)
     candidatos = []
     for f in filas:
         try:

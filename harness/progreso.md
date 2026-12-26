@@ -1,6 +1,13 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 · Destacado sellado de las ligas sin modelo (`futbol/destacado-sin-modelo`)
+
+- **Decisión del titular:** sellar con las cuotas el destacado de Championship, 2. Bundesliga, Suiza y Noruega, sin encender el modelo.
+- **Por qué una tabla propia (`db/124`) y no `predictions`:** una fila ahí contaría como pronóstico del motor en métricas, sello por partido y picks.
+- **El ancla no va en el lote:** es el precio justo de Pinnacle, que no se publica desde el 3-oct.
+- **Orden de despliegue:** `db/124` antes que el worker; sin la tabla fallaría el sello diario. Sin desplegar. Detalle: `docs/destacado_sin_modelo_20261226.md`.
+
 ## 2026-12-26 — El aviso de «sin cerrar» cubre todos los deportes
 - **Petición del titular:** que ningún módulo quede sin vigilar. `health.check_open_settlements` suma las tarjetas; NBA y tenis viven en
   bases que el worker no ve y los vigila `scripts/vigilar_cierres.py` (cron del host, una vez al día, solo lectura).

@@ -613,6 +613,20 @@ def _tarjetas_seg() -> dict:
         return {"guardados": 0, "error": str(exc)}
 
 
+def _destacados_sin_modelo() -> dict:
+    """Destacado de las ligas sin modelo, con las cuotas: se guarda ANTES de sellar. Nunca rompe el job."""
+    from . import destacado_web
+    try:
+        out = destacado_web.elegir_sin_modelo()
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Fallo en los destacados de ligas sin modelo")
+        tg.alert(f"DESTACADOS SIN MODELO: fallo al elegir ({exc}). Las predicciones se sellan igual.")
+        return {"guardados": 0, "estado": "error", "error": str(exc)[:300]}
+    if out["fallos"]:
+        tg.alert(f"DESTACADOS SIN MODELO: {len(out['fallos'])} partidos sin destacado por un error: {', '.join(out['fallos'][:5])}")
+    return out
+
+
 def _alerta_sin_sellar(alta: dict, receipt: dict, escalera: dict | None = None,
                        parley: dict | None = None) -> None:
     if not receipt and alta.get("elegidos"):
@@ -652,14 +666,15 @@ def _parley() -> dict:
 def _solo_escalera(resultado: dict) -> dict:
     """Sin predicciones de fútbol (parón de ligas) el reto escalera sigue con NBA y tenis.
 
-    Se elige el escalón y, si hay uno, se sella el lote del día (el sello admite cero
-    predicciones cuando lleva escalones: `hashchain.seal`). Mismo orden que siempre:
-    elegir antes de sellar. Nunca rompe el job.
+    Se eligen el escalón y los destacados de las ligas sin modelo y, si hay alguno, se sella
+    el lote del día (el sello admite cero predicciones cuando los lleva: `hashchain.seal`).
+    Mismo orden que siempre: elegir antes de sellar. Nunca rompe el job.
     """
+    destacados = _destacados_sin_modelo()
     escalera = _escalera()
-    receipt = seal() if (escalera or {}).get("plan") else {}
+    receipt = seal() if (escalera or {}).get("plan") or destacados.get("guardados") else {}
     _alerta_sin_sellar({}, receipt, escalera)
-    resultado = dict(resultado, escalera=escalera, sealed=bool(receipt),
+    resultado = dict(resultado, escalera=escalera, destacados_sin_modelo=destacados, sealed=bool(receipt),
                      chain=receipt["chain_sha256"][:16] if receipt else None)
     log.info("Job diario sin predicciones de fútbol: %s", resultado)
     return resultado
@@ -695,6 +710,7 @@ def run() -> dict:
         alta = _alta()
         _alta_ext()
         _tarjetas_seg()
+        destacados = _destacados_sin_modelo()
         escalera = _escalera()
         parley = _parley()
         receipt = seal()
@@ -711,6 +727,7 @@ def run() -> dict:
                   "alta_prob": alta,
                   "escalera": escalera,
                   "parley": parley,
+                  "destacados_sin_modelo": destacados,
                   "sealed": bool(receipt),
                   "chain": receipt["chain_sha256"][:16] if receipt else None}
         log.info("Job diario sin picks: %s", result)
@@ -727,6 +744,7 @@ def run() -> dict:
     alta = _alta()
     _alta_ext()
     _tarjetas_seg()
+    destacados = _destacados_sin_modelo()
     escalera = _escalera()
     parley = _parley()
     receipt = seal()
@@ -749,7 +767,7 @@ def run() -> dict:
     result = {"predictions": len(preds),
               "picks": len(selected), "free": n_free, "paid": len(selected) - n_free,
               "chain": receipt["chain_sha256"][:16], "alta_prob": alta, "escalera": escalera,
-              "parley": parley,
+              "parley": parley, "destacados_sin_modelo": destacados,
               **published}
     log.info("Job diario: %s", result)
     return result
