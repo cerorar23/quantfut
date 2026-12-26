@@ -1,6 +1,14 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 · Auditoría del reto escalera (`auditoria/escalera-20261226`)
+
+- **Medido:** 14 de 54 retos cerrados completados (26 %). Los escalones aciertan lo prometido (≈ 80 %); falla el objetivo: hasta 6 aciertos seguidos.
+- **El cobro manda:** ×1,30 ≈ 73 %, ×1,50 ≈ 64 %, ×2 ≈ 47 %. Deporte, mercado y días mueven 1-4 puntos. Valor esperado siempre negativo.
+- **Objetivos ×4,5 a ×20 inalcanzables:** 6 pasos a 1,25 pagan ×3,9 y se marcan completados.
+- **Tenis:** 77 de 86 escalones anulados a las 6 h; 53 tienen resultado después. Arreglarlo no sube los completados.
+- **Sin decidir:** la regla nueva la elige el titular. Detalle: `docs/escalera_auditoria_20261226.md`.
+
 ## 2026-12-25 · NBA: un jugador sellado dos veces por identidad partida (`nba/identidad-duplicada`)
 
 - **Qué pasaba:** Ja'Kobi Gillespie salió dos veces en el sello del 20173, y también el 19-dic; Kingston Flemings, el 18 y el 19-dic. SofaScore escribía

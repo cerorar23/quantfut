@@ -3480,3 +3480,9 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [ ] Que `identidad._persona` no cree la identidad partida cuando el único id `nba_oficial` de la canónica es el `nombre:` del PDF.
 - [ ] Medir por versión (`parte=nombre`) cuando haya ≥ 100 partidos sellados.
 - [ ] Destacado NBA: todavía puede elegir props de jugador, que la regla de publicación excluye.
+
+## Reto escalera: regla nueva tras la auditoría (2026-12-26)
+
+- [x] Auditoría: `docs/escalera_auditoria_20261226.md`.
+- [ ] El titular elige los cobros (propuesta: ×1,30 · ×1,50 · ×2,00, 7 días).
+- [ ] Tenis: solo circuitos liquidables y más de 6 h de espera antes de anular.
