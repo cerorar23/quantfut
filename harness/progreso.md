@@ -1,6 +1,13 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 · Championship: segunda medición, sigue sin modelo (`medicion/championship-20261226`)
+
+- **No se activa:** 802 partidos, mejora del 1,25 % sobre la frecuencia de la liga con un intervalo que incluye 0 (C2). Igual que en noviembre.
+- **Riesgo para la Premier:** añadirla la empeora 0,0142 de log-loss, IC95 [−0,0007, +0,0290], sobre todo por tres recién ascendidos.
+- **Mercados:** las cuatro familias cumplen lo prometido, pero solo córners por equipo y tarjetas altas distinguen partidos; en más/menos goles y ambos marcan no aporta.
+- **No repetir cada pocas semanas:** solo había 96 partidos nuevos. Detalle: `docs/backtest_championship_20261226.md`.
+
 ## 2026-12-26 · Escalera: cobros ×2 a ×9 en 10 días (`escalera/cobros-nuevos-20261226`)
 
 - **Decisión del titular:** cobros ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, la mayor probabilidad posible y hasta 10 días.
