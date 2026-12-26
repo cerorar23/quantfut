@@ -46,7 +46,7 @@ import pandas as pd
 from ..config import settings
 from ..db import execute, executemany, query
 from ..eval import clv
-from ..eval.cierre import cierre_o_vencido, es_cierre_real
+from ..eval.cierre import aplazado_vencido, cierre_o_vencido, es_cierre_real
 from ..eval.soft_vs_sharp import _weekly_ci
 from . import picks as pk
 
@@ -162,16 +162,21 @@ def settle_row(selection: str, price: float, close_quotes: dict,
 def settle_pending() -> dict:
     rows = query(
         f"""SELECT o.offer_id, o.match_id, o.selection, o.price,
-                  m.home_goals, m.away_goals
+                  m.status, m.home_goals, m.away_goals
            FROM sharp_shadow_offers o
            JOIN matches m USING (match_id)
            LEFT JOIN sharp_shadow_results r USING (offer_id)
-           WHERE r.offer_id IS NULL AND m.status = 'finished'
-             AND m.home_goals IS NOT NULL AND {cierre_o_vencido()}"""
+           WHERE r.offer_id IS NULL
+             AND ((m.status = 'finished' AND m.home_goals IS NOT NULL AND {cierre_o_vencido()})
+                  OR {aplazado_vencido()})"""
     )
     closes: dict[str, dict] = {}
     with_ev = 0
     for r in rows:
+        if r["status"] == "postponed":
+            execute("""INSERT INTO sharp_shadow_results (offer_id, outcome, profit_units) VALUES (%s, 'void', 0)
+                       ON CONFLICT (offer_id) DO NOTHING""", (r["offer_id"],))
+            continue
         if r["match_id"] not in closes:
             closes[r["match_id"]] = clv._sharp_close_quotes(r["match_id"], "h2h")
         out = settle_row(r["selection"], float(r["price"]), closes[r["match_id"]],

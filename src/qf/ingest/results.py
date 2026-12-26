@@ -68,6 +68,8 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s %(message)s")
     print(close_recent())
+    from .rezagados import correr
+    print("rezagados", correr())
     orphans = find_orphans()
     if orphans:
         print(f"\nATENCIÓN: {len(orphans)} partidos huérfanos (pasaron hace "

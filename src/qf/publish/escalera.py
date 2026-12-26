@@ -90,10 +90,12 @@ LA REGLA DESDE EL 2026-12-26 (decisión del usuario): ×2 · ×3,50 · ×4,50 ·
 Los objetivos anteriores (×2 a ×20) se jugaban con hasta 6 escalones de ≈ 1,25: se completó el
 26 % y los de ×4,5 a ×20 no podían pagar más de ×3,9. Ahora (`docs/escalera_cobros_20261226.md`):
 
-- **Pocos pasos** (`PASOS`: 2 a 4). Probabilidad × cobro ≈ (1 − margen)^pasos, así que cada paso de
-  más resta. El máximo posible es 1/cobro; con esta regla se queda a 1-3 puntos.
+- **Cuotas de 1,30 a 1,40** (`CUOTA_PASO`, decisión del usuario del mismo día): de 4 a 7 pasos que se
+  aciertan ≈ 73 % cada uno. Probabilidad × cobro ≈ (1 − margen)^pasos: con 2-4 pasos de más cuota se
+  completaba 0,2 puntos más, pero cada paso se acertaba el 58 %. El ×2 va en 2 pasos de ≈ 1,42.
 - **La cuota que falta se reparte** entre los pasos que quedan (`cuota_por_paso`) y se toma el MÁS
-  PROBABLE que la da: el último paso siempre alcanza el objetivo.
+  PROBABLE que la da: el último paso siempre alcanza el objetivo. Si un aplazamiento deja menos días
+  que pasos, se reparte entre los días y la cuota puede pasar de 1,40.
 - **Precio casi justo** (`EV_MIN`): probabilidad × cuota ≥ 0,98. Si hoy no hay ninguno y sobran
   días, se espera; sin días de sobra vale el más probable.
 - **Sin freeroll:** retirar la inversión a ×2,5 obligaba a recuperarla después y alejaba el objetivo.
@@ -118,14 +120,16 @@ from .alta_prob import Candidato
 # probabilidad mínima por escalón `PROB_MIN`. Los retos abiertos con la regla del 80 %
 # (`prob_objetivo` = 0,80, sin `target_cuota`) terminan con la suya.
 # Desde el 2026-12-26: cobro → pasos previstos.
-PASOS: dict[float, int] = {2.0: 2, 3.5: 2, 4.5: 3, 6.0: 3, 7.0: 3, 9.0: 4}
+PASOS: dict[float, int] = {2.0: 2, 3.5: 4, 4.5: 5, 6.0: 6, 7.0: 6, 9.0: 7}
 TARGETS: tuple[float, ...] = tuple(PASOS)
 MAX_ESCALONES: int = max(PASOS.values())
-# Rango de un escalón. El mínimo solo se usa cuando un paso anterior pagó de más.
+# Cuota de cada escalón en la regla de cobros. Solo se pasa del máximo si lo que falta no cabe (`_elegir_cobro`).
+CUOTA_PASO: tuple[float, float] = (1.30, 1.40)
+# Límites absolutos (y rango por defecto de los retos anteriores).
 CUOTA_MIN = 1.15
 CUOTA_MAX = 2.50
-# Un escalón puede pagar hasta esto por encima de la cuota que le toca.
-HOLGURA_CUOTA = 1.30
+# Lo que un escalón puede pagar de más cuando la cuota que le toca no cabe en `CUOTA_PASO`.
+HOLGURA_CUOTA = 1.05
 # Probabilidad mínima por escalón con la regla de cobros.
 PROB_MIN_PASO = 0.45
 # Probabilidad mínima por escalón de los retos ya abiertos con la regla del 2026-11-08.
@@ -271,10 +275,16 @@ class Abierto:
     dias_restantes: int | None = None  # días en los que aún se puede elegir, contando hoy
 
 
+def _faltan(reto: Abierto) -> int:
+    """Escalones que quedan, o los días que quedan si son menos (uno por día)."""
+    pasos = reto.objetivo - reto.ganados
+    return max(1, pasos if reto.dias_restantes is None else min(pasos, reto.dias_restantes))
+
+
 def cuota_por_paso(reto: Abierto) -> float:
     """La cuota que le toca al siguiente escalón: lo que falta para el objetivo, a partes iguales."""
     falta = float(STAKE) * float(reto.target_cuota) / float(reto.saldo_actual)
-    return falta ** (1.0 / max(1, reto.objetivo - reto.ganados))
+    return falta ** (1.0 / _faltan(reto))
 
 
 def prob_completar(target: float, pasos: int, ganados: int = 0, saldo: Decimal = STAKE) -> float:
@@ -291,17 +301,17 @@ def apta(o: Opcion) -> bool:
     if o.deporte == "nba" and o.cand.market != "h2h" and o.ev > EV_MAX_CONSENSO:
         return False
     return (o.cand.market in MERCADOS_COBRO.get(o.deporte, frozenset())
-            and CUOTA_MIN <= o.price <= CUOTA_MAX
+            and CUOTA_PASO[0] <= o.price <= CUOTA_MAX
             and PROB_MIN_PASO <= o.cand.prob <= PROB_MAX_DEPORTE.get(o.deporte, PROB_MAX))
 
 
 def _elegir_cobro(opciones: list[Opcion], reto: Abierto, usados: set[str]) -> Opcion | None:
     toca = cuota_por_paso(reto)
+    maxima = CUOTA_PASO[1] if toca <= CUOTA_PASO[1] else toca * HOLGURA_CUOTA
     dentro = [o for o in opciones if o.match_id not in usados and apta(o)
-              and toca - 1e-9 <= o.price <= toca * HOLGURA_CUOTA]
+              and toca - 1e-9 <= o.price <= maxima]
     justas = [o for o in dentro if o.ev >= reto.ev_min]
-    faltan = max(1, reto.objetivo - reto.ganados)
-    if not justas and reto.dias_restantes is not None and reto.dias_restantes > faltan:
+    if not justas and reto.dias_restantes is not None and reto.dias_restantes > _faltan(reto):
         return None                    # sobran días: mejor esperar un precio justo
     return max(justas or dentro, key=_orden, default=None)
 

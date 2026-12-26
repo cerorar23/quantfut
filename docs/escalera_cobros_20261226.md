@@ -1,63 +1,76 @@
 # Reto escalera: cobros ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9 en 10 días (2026-12-26)
 
-Decisión del titular: seis cobros nuevos, con la mayor probabilidad posible y hasta 10 días por reto.
-Parte de la auditoría `escalera_auditoria_20261226.md`.
+Decisiones del titular: seis cobros nuevos, con la mayor probabilidad posible, hasta 10 días por reto y
+escalones de cuota 1,30 a 1,40. Parte de la auditoría `escalera_auditoria_20261226.md`.
 
 ## La regla
 
 | Cobro | Escalones | Cuota por escalón | Máximo teórico | Se publica |
 |---|---|---|---|---|
-| ×2 | 2 | ≈ 1,41 | 50,0 % | 48 % |
-| ×3,50 | 2 | ≈ 1,87 | 28,6 % | 27 % |
-| ×4,50 | 3 | ≈ 1,65 | 22,2 % | 21 % |
-| ×6 | 3 | ≈ 1,82 | 16,7 % | 16 % |
-| ×7 | 3 | ≈ 1,91 | 14,3 % | 13 % |
-| ×9 | 4 | ≈ 1,73 | 11,1 % | 10 % |
+| ×2 | 2 | ≈ 1,42 | 50,0 % | 48 % |
+| ×3,50 | 4 | ≈ 1,37 | 28,6 % | 26 % |
+| ×4,50 | 5 | ≈ 1,35 | 22,2 % | 20 % |
+| ×6 | 6 | ≈ 1,35 | 16,7 % | 15 % |
+| ×7 | 6 | ≈ 1,38 | 14,3 % | 13 % |
+| ×9 | 7 | ≈ 1,37 | 11,1 % | 10 % |
 
-1. La cuota que falta para el cobro se reparte entre los escalones que quedan. De lo que la paga (hasta un
-   30 % más), se toma el pronóstico **más probable** de fútbol, NBA o tenis.
-2. Precio casi justo: probabilidad × cuota ≥ 0,98. Si no hay ninguno y sobran días, el reto espera.
-3. Un escalón por día y reto, sin repetir partido. Diez días de calendario para elegir; después, «expirado».
-4. Sin freeroll: retirar la inversión a ×2,5 obliga a recuperarla después y baja la probabilidad de llegar.
-5. Mercados: 1X2, doble oportunidad, hándicap, goles y goles por equipo (fútbol); ganador, hándicap y total
+1. La cuota que falta para el cobro se reparte entre los escalones que quedan. De lo que la paga, con cuota de
+   1,30 a 1,40, se toma el pronóstico **más probable** de fútbol, NBA o tenis.
+2. El ×2 es la excepción: dos escalones necesitan 1,414. Con tres de 1,30 se cobraría ×2,20 y se completaría menos.
+3. Precio casi justo: probabilidad × cuota ≥ 0,98. Si no hay ninguno y sobran días, el reto espera.
+4. Un escalón por día y reto, sin repetir partido. Diez días de calendario para elegir; después, «expirado».
+   Si un aplazamiento deja menos días que escalones, se reparte entre los días y la cuota pasa de 1,40.
+5. Sin freeroll: retirar la inversión a ×2,5 obliga a recuperarla después y baja la probabilidad de llegar.
+6. Mercados: 1X2, doble oportunidad, hándicap, goles y goles por equipo (fútbol); ganador, hándicap y total
    (NBA); ganador (tenis). Fuera: ambos marcan (margen del 6 %), córners y tarjetas (prometen de más) y las
    líneas de juegos de tenis.
-6. En hándicap y total de NBA no se toma un precio mejor que el justo (ver «Lo que casi sale mal»).
+7. En hándicap y total de NBA no se toma un precio mejor que el justo (ver «Lo que casi sale mal»).
 
-## Por qué pocos escalones
+## Por qué 1,30 a 1,40
 
-Probabilidad × cobro ≈ (1 − margen)^escalones. El tope es 1 / cobro y cada escalón paga otra vez el margen de
-la casa. Probabilidad media de completar en 54 días de cuotas (24-oct a 16-dic-2026, 09:35 UTC, 10 días):
+Probabilidad × cobro ≈ (1 − margen)^escalones: más escalones nunca suben el máximo, que es 1 / cobro. Pero con
+precio casi justo restan poco y cada uno se gana mucho más a menudo.
 
-| Cobro | 1 paso | 2 pasos | 3 pasos | 4 pasos | 6 pasos | 8 pasos |
-|---|---|---|---|---|---|---|
-| ×2 | 48,9 % | 47,8 % | 46,9 % | | 42,2 % | 42,3 % |
-| ×3,50 | | 27,7 % | 26,7 % | 26,2 % | 25,2 % | 24,2 % |
-| ×4,50 | | 21,3 % | 21,1 % | 20,5 % | 19,6 % | 18,8 % |
-| ×6 | | | 15,9 % | 15,4 % | 14,8 % | 14,1 % |
-| ×7 | | | 13,7 % | 13,3 % | 12,7 % | 12,1 % |
-| ×9 | | | 10,6 % | 10,5 % | 9,9 % | 9,4 % |
+| | 2 a 4 escalones (cuota 1,42 a 1,92) | 2 a 7 escalones (1,30 a 1,40) |
+|---|---|---|
+| Retos completados, prometido | 24,0 % | 23,8 % |
+| Acierto por escalón, prometido | 57,7 % | 72,5 % |
+| Días hasta el cobro, ×9 (media · máx.) | 4,2 · 6 | 7,8 · 10 |
 
-En ×2 se prefieren 2 escalones a 1 (−1 punto): con uno solo no sería una escalera.
+**¿Solo con los destacados?** No. Destacados de fútbol sellados con resultado, del 3-nov al 26-dic (NBA y tenis
+sin medir):
+
+| | n | Prometido | Real |
+|---|---|---|---|
+| Todos | 705 | 81,2 % | 77,7 % ± 1,5 |
+| Cuota de casa 1,30 a 1,40 | 131 | 80,3 % | 77,9 % ± 3,5 |
+| El más probable de cada día | 43 | 85,1 % | 67,4 % ± 5,4 |
+
+A 1,34 hace falta el 74,6 % para no perder: es buena señal, no una prueba. Y solo hubo uno 28 de 43 días.
 
 ## Resultado con el código real
 
-`escalera.planificar` sobre los 54 días, con las líneas alternativas de NBA del archivo PropLine y los
-resultados reales. 45 fechas de inicio que se solapan: no son 45 pruebas independientes.
+`escalera.planificar` sobre 54 días (24-oct a 16-dic-2026, 09:35 UTC), con las líneas alternativas de NBA del
+archivo PropLine y los resultados reales. 45 fechas de inicio que se solapan: no son 45 pruebas independientes.
 
 | Cobro | Retos | Llegan al cobro en plazo | Prometido | Completados | Días (media · máx.) |
 |---|---|---|---|---|---|
-| ×2 | 45 | 100 % | 49,3 % | 53,3 % | 2,0 · 2 |
-| ×3,50 | 45 | 100 % | 28,7 % | 24,4 % | 2,1 · 3 |
-| ×4,50 | 44 | 100 % | 22,0 % | 27,3 % | 3,1 · 4 |
-| ×6 | 43 | 100 % | 16,7 % | 18,6 % | 3,3 · 5 |
-| ×7 | 42 | 100 % | 14,3 % | 11,9 % | 3,2 · 5 |
-| ×9 | 41 | 100 % | 10,9 % | 12,2 % | 4,2 · 6 |
-| **Todos** | 260 | 100 % | **24,0 %** | **25,0 %** | |
+| ×2 | 44 | 100 % | 49,3 % | 52,3 % | 2,0 · 2 |
+| ×3,50 | 45 | 100 % | 27,8 % | 26,7 % | 4,1 · 5 |
+| ×4,50 | 44 | 100 % | 21,4 % | 36,4 % | 5,3 · 7 |
+| ×6 | 42 | 100 % | 15,8 % | 23,8 % | 6,4 · 8 |
+| ×7 | 37 | 100 % | 13,6 % | 10,8 % | 6,8 · 10 |
+| ×9 | 36 | 100 % | 10,4 % | 5,6 % | 7,8 · 10 |
+| **Todos** | 248 | 100 % | **23,8 %** | **27,0 %** | |
 
-«Llega» = si acierta todo, cobra lo anunciado. Escalones: 532 distintos, 57,7 % prometido y 60,7 % ± 2,1 real.
-Por deporte: 415 de NBA, 110 de fútbol y 7 de tenis. La NBA domina porque cada partido trae decenas de líneas con
-precio casi justo; sin NBA esos días, entran fútbol y tenis.
+«Llega» = si acierta todo, cobra lo anunciado. Escalones: 496 distintos, 72,5 % prometido y 74,4 % ± 2,0 real.
+La cifra que hay que esperar es la prometida: la diferencia con lo completado es compatible con el azar.
+
+- **Por deporte:** 419 de NBA, 74 de fútbol y 3 de tenis. Cada partido de NBA trae decenas de líneas a buen precio.
+- **Sin NBA** (parón o verano), solo fútbol y tenis: se abren menos retos (de 45 fechas, 33 el ×2 y 7 el ×7 y el
+  ×9), tardan más (8,7 días el ×6, 10 el ×7 y el ×9) y algunos no llegan (1 de 27 el ×3,50 y 1 de 7 el ×7).
+  Los escalones aciertan lo prometido: 71,1 % frente a 74,4 % ± 3,1 real.
+- Se probó ×7 con 7 escalones: misma probabilidad prometida (13,6 %), así que se quedan 6.
 
 ## Lo que casi sale mal
 
@@ -71,7 +84,7 @@ más probable entre cientos de líneas escoge justo esos errores.
 | 0 a +0,5 % | −3,8 ± 2,7 | −0,9 ± 2,0 |
 | +0,5 a +1 % | −5,6 ± 3,3 | −7,0 ± 2,7 |
 
-El tope se fijó en 0 por esa razón. Con −0,5 % y −1 % el total da 27,0 % y 25,5 %: no depende del número. Se
+El tope se fijó en 0 por esa razón, y se midió con los escalones de más cuota de la primera versión. Se
 eligió con los mismos datos con los que se mide, así que hay que confirmarlo con los retos sellados.
 
 ## Lo que no promete

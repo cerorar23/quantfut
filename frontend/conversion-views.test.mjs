@@ -325,16 +325,17 @@ test('escalera por objetivo de cobro: describe objetivos y no promete un porcent
   const data = {
     activo: true,
     reglas: { cuota_min: 1.15, cuota_max: 2.5, stake: '10.00', freeroll_x: null, longitudes: [2, 3.5, 9], targets: [2, 3.5, 9],
-      pasos: { 2: 2, 3.5: 2, 9: 4 }, prob_objetivos: { 2: 0.4802, 3.5: 0.2744, 9: 0.1025 }, max_escalones: 4, prob_reto: 0.4761, prob_min: 0.45, prob_max: 0.95, dias_max: 10, por_dia: 1, umbrales: {}, lineas_handicap: [] },
-    actuales: [{ reto_id: 90, estado: 'en_curso', ganados: 1, pasos_objetivo: 2, target_cuota: 3.5, saldo: '19.00', en_juego: null, stake_inicial: '10.00', retirado: '0.00', freeroll_x: null, prob_objetivo: 0.2744, prob_completar: 0.532, pasos: [], vip: [] }],
+      pasos: { 2: 2, 3.5: 4, 9: 7 }, cuota_paso: [1.3, 1.4], prob_objetivos: { 2: 0.4802, 3.5: 0.2635, 9: 0.0965 }, max_escalones: 7, prob_reto: 0.4761, prob_min: 0.45, prob_max: 0.95, dias_max: 10, por_dia: 1, umbrales: {}, lineas_handicap: [] },
+    actuales: [{ reto_id: 90, estado: 'en_curso', ganados: 1, pasos_objetivo: 4, target_cuota: 3.5, saldo: '13.70', en_juego: null, stake_inicial: '10.00', retirado: '0.00', freeroll_x: null, prob_objetivo: 0.2635, prob_completar: 0.3684, pasos: [], vip: [] }],
     historial: [], resumen: { cerrados: 0, completados: 0, expirados: 0 }, por_longitud: {}, serie: [],
   };
   const e = createConversionViews(helpers({ escalera: { status: 'ready', data } })).escaleraView();
   assert.match(e, /Un reto abierto por cada cobro \(×2 · ×3[.,]5 · ×9\)/);
-  assert.match(e, /de 2 a 4 escalones y 10 días como máximo/);
-  assert.match(e, /×2: 48% · ×3[.,]5: 27% · ×9: 10%/);
-  assert.match(e, /esperado 27%/);
-  assert.match(e, /probabilidad de completarlo ≈ 53%/);
+  assert.match(e, /de 2 a 7 escalones y 10 días como máximo/);
+  assert.match(e, /con cuotas de unos 1[.,]30 a 1[.,]40/);
+  assert.match(e, /×2: 48% · ×3[.,]5: 26% · ×9: 10%/);
+  assert.match(e, /esperado 26%/);
+  assert.match(e, /probabilidad de completarlo ≈ 37%/);
   assert.doesNotMatch(e, /freeroll\?/);
   assert.match(e, /el reto no llega a su objetivo/);
   assert.doesNotMatch(e, /al menos el 48%/);

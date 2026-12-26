@@ -4,8 +4,10 @@
 ## 2026-12-26 · Escalera: cobros ×2 a ×9 en 10 días (`escalera/cobros-nuevos-20261226`)
 
 - **Decisión del titular:** cobros ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, la mayor probabilidad posible y hasta 10 días.
-- **Regla:** 2 a 4 escalones; la cuota que falta se reparte y se toma el más probable que la paga, con precio casi justo. Sin freeroll.
-- **Medido con el código real (54 días):** todos llegan al cobro en plazo; 24,0 % prometido y 25,0 % completado. No sube el 26 %: sube lo que cobran.
+- **Regla:** cuotas de 1,30 a 1,40 (decisión del titular el mismo día) y 4 a 7 escalones, salvo ×2, que va en 2 de ≈ 1,42. Se toma el más probable que paga su parte, con precio casi justo. Sin freeroll.
+- **Por qué no menos escalones:** con 2-4 de cuota más alta se completa casi igual (24,0 % frente a 23,8 %), pero cada escalón se acierta el 58 % y no el 73 %.
+- **No solo destacados:** los de fútbol a 1,30-1,40 acertaron el 78 % (n = 131, sin demostrar) y solo los hubo 28 de 43 días; «el más probable del día», el 67 %.
+- **Medido con el código real (54 días):** todos llegan al cobro en plazo; 23,8 % prometido y 27,0 % completado (lo esperable es lo prometido). No sube el 26 %: sube lo que cobran.
 - **NBA:** en hándicap y total no se toma un precio mejor que el justo. Es de consenso, y ahí se acertaba de 1 a 7 puntos menos de lo prometido.
 - **Tenis:** 36 h de espera antes de anular y solo ATP, WTA y Challenger.
 - **App:** se quita el rango 75-97 %, que habría ocultado los escalones nuevos.
@@ -18,6 +20,14 @@
 - **Objetivos ×4,5 a ×20 inalcanzables:** 6 pasos a 1,25 pagan ×3,9 y se marcan completados.
 - **Tenis:** 77 de 86 escalones anulados a las 6 h; 53 tienen resultado después. Arreglarlo no sube los completados.
 - **Decidido después:** los cobros de la entrada anterior. Detalle: `docs/escalera_auditoria_20261226.md`.
+
+## 2026-12-26 · Nada queda abierto: por qué no se cerraban partidos y pronósticos
+
+- **Decisión:** todo módulo tiene ahora un plazo en el que se cierra. Informe: `docs/cierres_auditoria_20261226.md`.
+- **Sin resultado no es ganado:** a los 5 días la pata del parley se cierra nula y el boleto entero queda nulo. Tratarla como devuelta (cuota 1) habría dado por ganados boletos de los que no se sabe qué pasó.
+- **El marcador de PropLine son juegos, no sets:** el ganador de tenis solo se deduce sin duda; el resto espera a los sets.
+- **«No jugado» exige pruebas:** solo el calendario mundial, con todos los nombres de esos días reconocidos. La primera versión confundía Alanyaspor con Antalyaspor; se corrigió antes de escribir.
+- **El plazo de 6 h de la escalera no se toca:** depende de lo que el titular decida en el PR #595.
 
 ## 2026-12-25 · NBA: un jugador sellado dos veces por identidad partida (`nba/identidad-duplicada`)
 

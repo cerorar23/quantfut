@@ -489,7 +489,7 @@ def _select_and_persist(now: datetime | None, dry_run: bool) -> dict:
                 """INSERT INTO escalera_retos (stake_inicial, pasos_objetivo, cuota_min, cuota_max,
                                                ev_min, freeroll_x, prob_objetivo, dias_max, target_cuota)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING reto_id""",
-                (es.STAKE, pasos_obj, es.CUOTA_MIN, es.CUOTA_MAX, es.EV_MIN, es.FREEROLL_X,
+                (es.STAKE, pasos_obj, es.CUOTA_PASO[0], es.CUOTA_MAX, es.EV_MIN, es.FREEROLL_X,
                  round(es.prob_completar(t_cuota, pasos_obj), 4), es.DIAS_MAX, t_cuota)
             )["reto_id"]
         for o in escalones:
@@ -796,6 +796,7 @@ def informe_publico() -> dict:
                    "longitudes": list(es.LONGITUDES), "targets": list(es.TARGETS),
                    "max_escalones": es.MAX_ESCALONES, "prob_reto": es.PROB_RETO,
                    "prob_min": es.PROB_MIN_PASO,
+                   "cuota_paso": list(es.CUOTA_PASO),
                    "pasos": {f"{t:g}": n for t, n in es.PASOS.items()},
                    "prob_objetivos": {f"{t:g}": round(es.prob_completar(t, n), 4)
                                       for t, n in es.PASOS.items()},

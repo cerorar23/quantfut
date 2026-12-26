@@ -227,7 +227,8 @@ def test_reto_nuevo_se_crea_con_objetivo_de_cobro_y_publica_su_regla(monkeypatch
     assert r["regla"] == "cobro" and r["prob_completar"] == pytest.approx(es.prob_completar(2.0, 2), abs=1e-3)
     reglas = ed.informe_publico()["reglas"]
     assert reglas["targets"] == list(es.TARGETS) and reglas["prob_min"] == es.PROB_MIN_PASO
-    assert reglas["pasos"]["3.5"] == 2 and set(ed.informe_publico()["por_longitud"]) == {"2", "3.5", "4.5", "6", "7", "9"}
+    assert reglas["pasos"]["3.5"] == 4 and reglas["cuota_paso"] == [1.30, 1.40]
+    assert set(ed.informe_publico()["por_longitud"]) == {"2", "3.5", "4.5", "6", "7", "9"}
 
 
 def test_reto_con_plazo_vencido_pasa_al_historial_como_expirado():

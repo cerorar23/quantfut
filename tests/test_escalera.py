@@ -176,7 +176,11 @@ def _ids(plan):
 
 def test_cada_cobro_tiene_sus_pasos_y_como_mucho_diez_dias():
     assert es.TARGETS == (2.0, 3.5, 4.5, 6.0, 7.0, 9.0) and es.DIAS_MAX == 10
-    assert all(2 <= n <= 4 for n in es.PASOS.values()) and es.FREEROLL_X is None
+    assert es.FREEROLL_X is None and es.CUOTA_PASO == (1.30, 1.40)
+    assert max(es.PASOS.values()) == es.MAX_ESCALONES == 7 < es.DIAS_MAX
+    # Repartido, cada escalón cae en 1,30-1,40; el ×2 va en dos de 1,41.
+    assert all(1.30 <= t ** (1 / n) <= 1.40 for t, n in es.PASOS.items() if t != 2.0)
+    assert es.PASOS[2.0] == 2
 
 
 def _nuevo(t, dias=es.DIAS_MAX, ganados=0, saldo="10.00"):
@@ -186,9 +190,9 @@ def _nuevo(t, dias=es.DIAS_MAX, ganados=0, saldo="10.00"):
 
 def test_la_cuota_que_falta_se_reparte_y_el_ultimo_paso_siempre_llega():
     assert es.cuota_por_paso(_nuevo(2.0)) == pytest.approx(2 ** 0.5)
-    assert es.cuota_por_paso(_nuevo(6.0)) == pytest.approx(6 ** (1 / 3))
+    assert es.cuota_por_paso(_nuevo(6.0)) == pytest.approx(6 ** (1 / 6))
     ops = [_o(0.80, 1.24, match="corta"),       # no llega a 1,414
-           _o(0.70, 1.42, match="a"), _o(0.66, 1.52, match="b")]
+           _o(0.70, 1.42, match="a"), _o(0.68, 1.46, match="b")]
     assert es.elegir(ops, _nuevo(2.0)).match_id == "a"      # el más probable de los que dan la cuota
     ultimo = _nuevo(2.0, ganados=1, saldo="14.20")          # falta ×1,408
     assert es.elegir([_o(0.71, 1.40)], ultimo) is None
@@ -196,8 +200,24 @@ def test_la_cuota_que_falta_se_reparte_y_el_ultimo_paso_siempre_llega():
     assert Decimal("14.20") * Decimal(str(o.price)) >= Decimal("20.00")
 
 
+def test_los_escalones_quedan_entre_1_30_y_1_40():
+    ops = [_o(0.78, 1.28, match="corta"), _o(0.72, 1.38, match="a"), _o(0.71, 1.40, match="b"),
+           _o(0.95, 1.45, match="larga")]
+    for t in es.TARGETS[1:]:
+        assert es.elegir(ops, _nuevo(t)).match_id == ("b" if t == 7.0 else "a")   # ×7: le toca 1,383
+    # Pagó de más antes y ya solo falta ×1,20: tampoco baja de 1,30.
+    assert es.elegir([_o(0.82, 1.21, match="x"), _o(0.76, 1.30, match="y")],
+                     _nuevo(3.5, ganados=3, saldo="29.20")).match_id == "y"
+
+
+def test_con_menos_dias_que_pasos_se_reparte_entre_los_dias():
+    corto = _nuevo(9.0, dias=2, ganados=4, saldo="40.00")      # faltan 3 pasos y ×2,25, pero quedan 2 días
+    assert es.cuota_por_paso(corto) == pytest.approx(1.5)
+    assert es.elegir([_o(0.72, 1.37, match="a"), _o(0.65, 1.52, match="b")], corto).match_id == "b"
+
+
 def test_espera_un_precio_justo_mientras_sobren_dias():
-    caro, justo = _o(0.68, 1.42, match="caro"), _o(0.66, 1.50, match="justo")   # −3,4 % y −1 %
+    caro, justo = _o(0.68, 1.42, match="caro"), _o(0.67, 1.47, match="justo")   # −3,4 % y −1,5 %
     assert es.elegir([caro, justo], _nuevo(2.0)).match_id == "justo"
     assert es.elegir([caro], _nuevo(2.0)) is None
     assert es.elegir([caro], _nuevo(2.0, dias=3)) is None
@@ -212,14 +232,14 @@ def test_mercados_que_no_estan_medidos_no_entran_en_los_cobros():
 
 def test_prob_completar_nunca_supera_el_maximo_posible():
     for t, n in es.PASOS.items():
-        assert 0.90 / t < es.prob_completar(t, n) < 1 / t
+        assert 0.86 / t < es.prob_completar(t, n) < 1 / t
     # Con el primer paso ganado sube.
     assert es.prob_completar(6.0, 3, 1, Decimal("18.50")) > 0.29
 
 
 def test_un_escalon_por_reto_y_dia_en_partidos_distintos():
-    ops = [_o(0.70, 1.42, match="a"), _o(0.53, 1.90, match="b"), _o(0.60, 1.66, match="c"),
-           _o(0.69, 1.43, match="d")]
+    ops = [_o(0.70, 1.42, match="a"), _o(0.72, 1.37, match="b"), _o(0.71, 1.39, match="c"),
+           _o(0.53, 1.90, match="d")]
     plan = _ids(es.planificar([], [], ops))
     assert plan == [(None, 2.0, ["a"]), (None, 3.5, ["b"]), (None, 4.5, ["c"])]
     # Un cobro ya abierto no se repite.

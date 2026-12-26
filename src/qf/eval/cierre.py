@@ -18,6 +18,11 @@ def es_cierre_real(alias: str = "") -> str:
     return f"NOT ({p}source = '{FUENTE_RECONSTRUIDA}' AND {p}mins_to_kickoff > {MAX_MIN_RECONSTRUIDO})"
 
 
+def aplazado_vencido(alias: str = "m") -> str:
+    """Condición SQL sobre `matches`: aplazado o sin jugar, 48 h después de su hora. Se liquida como nulo."""
+    return f"({alias}.status = 'postponed' AND {alias}.kickoff_utc < now() - interval '{ESPERA_CIERRE_H} hours')"
+
+
 def cierre_o_vencido(alias: str = "m") -> str:
     """Condición SQL sobre `matches`: ya tiene cierre sharp del 1X2, o pasó ESPERA_CIERRE_H desde el saque."""
     from ..config import settings

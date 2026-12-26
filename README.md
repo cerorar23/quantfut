@@ -795,9 +795,9 @@ unidades y ROI a 1 unidad por parlay, también los perdidos.
 ## Reto escalera (desde 2026-10-08)
 
 **Regla vigente (2026-12-26, decisión del usuario):** un reto abierto por cobro, ×2 · ×3,50 · ×4,50 · ×6 · ×7 ·
-×9, con 2 a 4 escalones y 10 días como máximo. La cuota que falta se reparte entre los escalones que quedan y se
+×9, con cuotas de 1,30 a 1,40 por escalón (4 a 7; el ×2, 2 de ≈ 1,42) y 10 días como máximo. La cuota que falta se reparte entre los escalones que quedan y se
 toma el pronóstico más probable de fútbol, NBA o tenis que la paga, con probabilidad × cuota ≥ 0,98; sin
-freeroll. Se completan ≈ 48, 27, 21, 16, 13 y 10 % (el máximo posible es 1 / cobro). El tenis se anula a las 36 h
+freeroll. Se completan ≈ 48, 26, 20, 15, 13 y 10 % (el máximo posible es 1 / cobro). El tenis se anula a las 36 h
 sin resultado; el resto, a las 6 h. Medición y límites: `docs/escalera_cobros_20261226.md`. Lo que sigue es el
 historial de reglas anteriores; los retos abiertos con ellas terminan con la suya.
 
