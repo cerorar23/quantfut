@@ -382,6 +382,7 @@
   "ladderChance": "bis zum Abschluss",
   "ladderEmpty": "Es sind keine aktiven Challenges veröffentlicht.",
   "ladderEstimateNote": "Schätzung: nutzt die Wahrscheinlichkeit der laufenden Stufe und den Durchschnitt der übrigen ({avg}). Keine Garantie.",
+  "ladderEstimateNoteTarget": "Schätzung: aus der noch fehlenden Auszahlung und der Marge des Buchmachers. Keine Garantie.",
   "ladderFreeHint": "Eine kostenlose Stufe: die mit der höchsten Wahrscheinlichkeit.",
   "ladderHideSteps": "Stufen ausblenden",
   "ladderHistoryDone": "Geschafft",

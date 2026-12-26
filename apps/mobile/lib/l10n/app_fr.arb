@@ -382,6 +382,7 @@
   "ladderChance": "de le terminer",
   "ladderEmpty": "Aucun défi actif publié.",
   "ladderEstimateNote": "Estimation : probabilité du palier en cours et moyenne des autres ({avg}). Ce n'est pas une garantie.",
+  "ladderEstimateNoteTarget": "Estimation : selon le gain qui manque et la marge du bookmaker. Ce n'est pas une garantie.",
   "ladderFreeHint": "Un palier gratuit : celui de plus forte probabilité.",
   "ladderHideSteps": "Masquer les paliers",
   "ladderHistoryDone": "Réussi",

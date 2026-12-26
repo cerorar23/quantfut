@@ -39,12 +39,16 @@ from . import picks as pk
 from . import referencia
 from . import ventana
 from .alta_prob import Candidato
+from .parley_ext import tenis_liquidable
 
 # Deporte de la escalera → deporte del archivo PropLine.
 DEPORTES = {"nba": "basketball_nba", "tenis": "tennis"}
 # A las 6 h desde su inicio sin calificación de las casas, el escalón pasa a
 # 'void' para ocultarse en el reto vivo y permitir un reemplazo el mismo día.
 MARGEN_SIN_RESULTADO = timedelta(hours=6)
+# El tenis espera más: con 6 h se anularon 77 de 86 escalones y 53 tuvieron resultado después
+# (42 antes de 24 h y 46 antes de 36 h; `docs/escalera_auditoria_20261226.md`).
+MARGEN_POR_DEPORTE = {"tenis": timedelta(hours=36)}
 RESOLUCION = {"won": "win", "win": "win", "lost": "loss", "loss": "loss",
               "push": "push", "void": "void", "cancelled": "void", "refund": "void"}
 
@@ -96,7 +100,11 @@ def opciones(now: datetime, root=None) -> list[es.Opcion]:
         # Hándicap y total, con líneas alternativas (las de p ≥ 0,69 casi nunca son la principal), leídos de
         # la misma observación sin filtrar por línea. No necesitan que Pinnacle cotice el ganador.
         crudos, _ = ps.newest(root, f"/v1/sports/{sport}/odds", now)
-        for e in crudos or []:
+        # Tenis: solo circuitos que las fuentes califican (ni ITF, ni dobles, ni exhibiciones).
+        crudos = [e for e in crudos or [] if deporte != "tenis" or tenis_liquidable(e)]
+        sirven = {str(e["id"]) for e in crudos}
+        eventos = [e for e in eventos if str(e["id"]) in sirven]
+        for e in crudos:
             inicio = ps.parse_time(e["commence_time"])
             if now + pk.MIN_LEAD <= inicio <= fin:
                 evento = (str(e["id"]), e.get("sport_key") or sport, inicio, e["home_team"], e["away_team"])
@@ -266,7 +274,7 @@ def resultado(paso: dict, now: datetime, root=None, resolver_respaldo=None) -> t
         out = respaldo(paso, now)
         if out:
             return (out, None, None, None)
-    if paso["evento_inicio"] < now - MARGEN_SIN_RESULTADO:
+    if paso["evento_inicio"] < now - MARGEN_POR_DEPORTE.get(paso["deporte"], MARGEN_SIN_RESULTADO):
         return ("void", None, None, None)
     return None
 

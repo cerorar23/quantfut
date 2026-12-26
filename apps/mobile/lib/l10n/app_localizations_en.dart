@@ -1383,6 +1383,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ladderEstimateNoteTarget =>
+      'Estimate: based on the payout still needed and the bookmaker\'s margin. Not a guarantee.';
+
+  @override
   String get ladderFreeHint =>
       'One free step: the one with the highest probability.';
 

@@ -44,7 +44,7 @@ def test_regla_69_exige_el_umbral_y_elige_el_mas_probable():
     ops = [_o(0.75, 1.35, match="a"),          # pasa
            _o(0.82, 1.25, match="b"),          # pasa, el más probable
            _o(0.67, 1.60, match="c"),          # 67 % < 69 %: no pasa
-           _o(0.80, 1.15, match="d"),          # cuota < 1,20: fuera de rango
+           _o(0.80, 1.10, match="d"),          # cuota < 1,15: fuera de rango
            _o(0.96, 1.25, match="e")]          # > 95 %: fuera de lo calibrado
     assert es.elegir(ops, NUEVO_2).match_id == "b"
     assert es.elegir(ops, NUEVO_2, usados={"b"}).match_id == "a"
@@ -168,22 +168,62 @@ def test_apagada_no_elige_nada(monkeypatch):
     assert escalera_datos.select_and_persist()["estado"] == "desactivado"
 
 
-# --- Retos de 2 escalones en 7 días ----------------------------------------------
+# --- Retos por cobro: ×2 a ×9 en 10 días ------------------------------------------
 
 def _ids(plan):
     return [(r, n, [o.match_id for o in escalones]) for r, n, escalones in plan]
 
 
-def test_un_reto_de_cada_target_abierto_a_la_vez():
-    assert es.target_nuevo([]) == 2.0
-    assert es.target_nuevo([2.0]) == 2.8
-    assert es.target_nuevo(list(es.TARGETS)) is None
+def test_cada_cobro_tiene_sus_pasos_y_como_mucho_diez_dias():
+    assert es.TARGETS == (2.0, 3.5, 4.5, 6.0, 7.0, 9.0) and es.DIAS_MAX == 10
+    assert all(2 <= n <= 4 for n in es.PASOS.values()) and es.FREEROLL_X is None
 
 
-def test_un_escalon_al_dia_regla_dorada():
-    # Con POR_DIA = 1 cada reto abierto toma como máximo 1 escalón por día.
-    ops = [_o(0.75, 1.30, match="a"), _o(0.72, 1.40, match="b"), _o(0.68, 1.50, match="c")]
-    assert _ids(es.planificar([], [], ops)) == [(None, 2.0, ["a"]), (None, 2.8, ["b"])]
+def _nuevo(t, dias=es.DIAS_MAX, ganados=0, saldo="10.00"):
+    return es.Abierto(None, ganados, es.PASOS[t], target_cuota=t, saldo_actual=Decimal(saldo),
+                      ev_min=es.EV_MIN, dias_restantes=dias)
+
+
+def test_la_cuota_que_falta_se_reparte_y_el_ultimo_paso_siempre_llega():
+    assert es.cuota_por_paso(_nuevo(2.0)) == pytest.approx(2 ** 0.5)
+    assert es.cuota_por_paso(_nuevo(6.0)) == pytest.approx(6 ** (1 / 3))
+    ops = [_o(0.80, 1.24, match="corta"),       # no llega a 1,414
+           _o(0.70, 1.42, match="a"), _o(0.66, 1.52, match="b")]
+    assert es.elegir(ops, _nuevo(2.0)).match_id == "a"      # el más probable de los que dan la cuota
+    ultimo = _nuevo(2.0, ganados=1, saldo="14.20")          # falta ×1,408
+    assert es.elegir([_o(0.71, 1.40)], ultimo) is None
+    o = es.elegir([_o(0.70, 1.41)], ultimo)
+    assert Decimal("14.20") * Decimal(str(o.price)) >= Decimal("20.00")
+
+
+def test_espera_un_precio_justo_mientras_sobren_dias():
+    caro, justo = _o(0.68, 1.42, match="caro"), _o(0.66, 1.50, match="justo")   # −3,4 % y −1 %
+    assert es.elegir([caro, justo], _nuevo(2.0)).match_id == "justo"
+    assert es.elegir([caro], _nuevo(2.0)) is None
+    assert es.elegir([caro], _nuevo(2.0, dias=3)) is None
+    assert es.elegir([caro], _nuevo(2.0, dias=2)).match_id == "caro"            # 2 pasos en 2 días
+
+
+def test_mercados_que_no_estan_medidos_no_entran_en_los_cobros():
+    for mercado, deporte in (("btts", "futbol"), ("corners", "futbol"), ("total_games", "tenis")):
+        o = es.Opcion("x", Candidato(mercado, "over", 2.5, 0.70), 1.45, "betano", deporte=deporte)
+        assert es.elegir([o], _nuevo(2.0)) is None
+
+
+def test_prob_completar_nunca_supera_el_maximo_posible():
+    for t, n in es.PASOS.items():
+        assert 0.90 / t < es.prob_completar(t, n) < 1 / t
+    # Con el primer paso ganado sube.
+    assert es.prob_completar(6.0, 3, 1, Decimal("18.50")) > 0.29
+
+
+def test_un_escalon_por_reto_y_dia_en_partidos_distintos():
+    ops = [_o(0.70, 1.42, match="a"), _o(0.53, 1.90, match="b"), _o(0.60, 1.66, match="c"),
+           _o(0.69, 1.43, match="d")]
+    plan = _ids(es.planificar([], [], ops))
+    assert plan == [(None, 2.0, ["a"]), (None, 3.5, ["b"]), (None, 4.5, ["c"])]
+    # Un cobro ya abierto no se repite.
+    assert (None, 2.0, ["a"]) not in _ids(es.planificar([], [2.0], ops))
 
 
 def test_plan_sirve_primero_a_los_retos_abiertos_y_no_repite_partido():
@@ -198,10 +238,10 @@ def test_plan_sirve_primero_a_los_retos_abiertos_y_no_repite_partido():
     assert plan[0][2][0].cand.prob == 0.90
 
 
-def test_si_un_reto_se_queda_sin_escalon_no_se_abre_otro():
-    ops = [_o(0.75, 1.30, match=m) for m in "abc"]
+def test_un_reto_que_espera_no_impide_abrir_los_demas():
+    ops = [_o(0.70, 1.42, match="a")]
     sin = es.Abierto(4, 1, 2, prob_ganada=0.476101)            # necesitaría ~100 %
-    assert es.planificar([sin], [], ops) == []
+    assert _ids(es.planificar([sin], [], ops)) == [(None, 2.0, ["a"])]
 
 
 def test_pasado_el_plazo_expira_y_cobra_el_saldo():
@@ -399,3 +439,39 @@ def test_cierre_manual_termina_reto_pendiente_con_saldo_realizado(monkeypatch):
     assert inf["actuales"] == []
     assert len(inf["historial"]) == 1
     assert inf["historial"][0]["estado"] == "expirado" and inf["historial"][0]["ganancia"] == "0.00"
+
+
+# --- Plazo de los retos de cobro ------------------------------------------------
+
+def test_el_reto_de_cobro_elige_diez_dias_y_el_anterior_conserva_su_plazo():
+    from datetime import datetime, timedelta, timezone
+    from qf.publish import escalera_datos as ed
+
+    creado = datetime(2026, 12, 27, 9, 1, 30, tzinfo=timezone.utc)
+    reto = {"reto_id": 1, "target_cuota": 6.0, "ev_min": -0.02, "dias_max": 10, "created_at": creado,
+            "pasos_objetivo": 3, "prob_objetivo": 0.157, "cuota_min": 1.15, "cuota_max": 2.5}
+    assert ed.dias_restantes(reto, creado) == 10
+    ultimo = creado + timedelta(days=9)
+    assert ed.dias_restantes(reto, ultimo) == 1 and not ed.vencido(reto, ultimo)
+    # El job del día 11 corre unos segundos antes de cumplirse las 240 horas: ya no elige.
+    dia_11 = creado + timedelta(days=10) - timedelta(seconds=40)
+    assert ed.vencido(reto, dia_11) and not ed.vencido({**reto, "ev_min": None}, dia_11)
+    abierto = ed._abierto(reto, [], 0, now=ultimo)
+    assert abierto.ev_min == -0.02 and abierto.dias_restantes == 1
+    assert ed._abierto({**reto, "ev_min": None}, [], 0, now=ultimo).ev_min is None
+
+
+def test_un_reto_anterior_con_objetivo_sigue_con_su_regla():
+    # Reto del 2026-11-08 (×4,5, sin `ev_min`): el más probable de 0,69 o más en 1,25-2,10.
+    viejo = es.Abierto(70, 2, 6, prob_objetivo=0.4761, cuota_min=1.25, cuota_max=2.10,
+                       target_cuota=4.5, saldo_actual=Decimal("16.00"))
+    assert es.elegir([_o(0.79, 1.26, match="a"), _o(0.72, 1.40, match="b")], viejo).match_id == "a"
+
+
+def test_linea_de_nba_mejor_que_el_precio_justo_no_entra():
+    # La probabilidad es de consenso: un precio por encima del justo delata que el consenso falla.
+    def nba(p, q, mercado="totals"):
+        return es.Opcion("nba:1", Candidato(mercado, "over", 220.5, p), q, "bovada", deporte="nba")
+    assert not es.apta(nba(0.70, 1.45)) and es.apta(nba(0.69, 1.44))
+    assert es.apta(nba(0.70, 1.45, "h2h"))              # el ganador va con Pinnacle
+    assert es.apta(_o(0.70, 1.45))

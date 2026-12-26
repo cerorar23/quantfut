@@ -1393,6 +1393,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get ladderEstimateNoteTarget =>
+      'Estimación: sale del cobro que falta y del margen de la casa. No es una garantía.';
+
+  @override
   String get ladderFreeHint => 'Un escalón gratuito: el de mayor probabilidad.';
 
   @override

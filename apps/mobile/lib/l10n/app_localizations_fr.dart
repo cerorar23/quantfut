@@ -1394,6 +1394,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get ladderEstimateNoteTarget =>
+      'Estimation : selon le gain qui manque et la marge du bookmaker. Ce n\'est pas une garantie.';
+
+  @override
   String get ladderFreeHint =>
       'Un palier gratuit : celui de plus forte probabilité.';
 

@@ -3484,5 +3484,8 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 ## Reto escalera: regla nueva tras la auditoría (2026-12-26)
 
 - [x] Auditoría: `docs/escalera_auditoria_20261226.md`.
-- [ ] El titular elige los cobros (propuesta: ×1,30 · ×1,50 · ×2,00, 7 días).
-- [ ] Tenis: solo circuitos liquidables y más de 6 h de espera antes de anular.
+- [x] El titular eligió los cobros: ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, 10 días (`docs/escalera_cobros_20261226.md`).
+- [x] Tenis: solo circuitos liquidables y 36 h de espera antes de anular.
+- [ ] Desplegar worker y API juntos (visto bueno del titular) y ver el primer sello con la regla nueva.
+- [ ] Con 100 escalones liquidados, comparar prometido y real por deporte, sobre todo las líneas de NBA.
+- [ ] Publicar la versión de la app que lee `prob_completar` y enseña el cobro.

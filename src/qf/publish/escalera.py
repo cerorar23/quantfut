@@ -37,7 +37,7 @@ cada escalón se guarda y se enseña.
 5. Freeroll: al llegar a `FREEROLL_X` veces el stake se retira la inversión y
    el resto sigue sin riesgo propio.
 6. Retos de 3 a 6 escalones, varios a la vez (decisión del usuario,
-   2026-10-08): `longitud_nuevo`. Acortar sube el % de retos completados pero
+   2026-10-08). Acortar sube el % de retos completados pero
    NO el valor esperado (con escalones a precio justo es el mismo a cualquier
    longitud): solo cambia la varianza.
 7. Hándicap asiático protector (+1, +1,5, +2...) solo en las líneas que
@@ -85,11 +85,29 @@ uno de cada cuatro (63 % cumplidos). Solo fútbol con 1X2 y goles 2,5: 41 %
 cumplidos y 52 % expirados: la regla necesita tenis y NBA, o las líneas de
 vivo (hándicap, goles 1,5/3,5, córners), para no expirar.
 
+LA REGLA DESDE EL 2026-12-26 (decisión del usuario): ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9 EN 10 DÍAS
+-----------------------------------------------------------------------------------------------
+Los objetivos anteriores (×2 a ×20) se jugaban con hasta 6 escalones de ≈ 1,25: se completó el
+26 % y los de ×4,5 a ×20 no podían pagar más de ×3,9. Ahora (`docs/escalera_cobros_20261226.md`):
+
+- **Pocos pasos** (`PASOS`: 2 a 4). Probabilidad × cobro ≈ (1 − margen)^pasos, así que cada paso de
+  más resta. El máximo posible es 1/cobro; con esta regla se queda a 1-3 puntos.
+- **La cuota que falta se reparte** entre los pasos que quedan (`cuota_por_paso`) y se toma el MÁS
+  PROBABLE que la da: el último paso siempre alcanza el objetivo.
+- **Precio casi justo** (`EV_MIN`): probabilidad × cuota ≥ 0,98. Si hoy no hay ninguno y sobran
+  días, se espera; sin días de sobra vale el más probable.
+- **Sin freeroll:** retirar la inversión a ×2,5 obligaba a recuperarla después y alejaba el objetivo.
+- Solo mercados medidos en ese rango (`MERCADOS_COBRO`). En las líneas de NBA no se toma un
+  precio mejor que el justo (`EV_MAX_CONSENSO`).
+
+Los retos con esta regla son los que llevan `target_cuota` y `ev_min`. Los anteriores terminan con
+la suya.
+
 Este módulo es la parte pura. La base de datos está en `escalera_datos.py`.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -99,11 +117,18 @@ from .alta_prob import Candidato
 # (`TARGETS`), con hasta `MAX_ESCALONES` escalones de uno en uno, cuota 1,25-2,10 y
 # probabilidad mínima por escalón `PROB_MIN`. Los retos abiertos con la regla del 80 %
 # (`prob_objetivo` = 0,80, sin `target_cuota`) terminan con la suya.
-TARGETS: tuple[float, ...] = (2.0, 2.8, 4.5, 7.5, 12.0, 20.0)
-MAX_ESCALONES: int = 6
-CUOTA_MIN = 1.25
-CUOTA_MAX = 2.10
-# Probabilidad mínima por escalón.
+# Desde el 2026-12-26: cobro → pasos previstos.
+PASOS: dict[float, int] = {2.0: 2, 3.5: 2, 4.5: 3, 6.0: 3, 7.0: 3, 9.0: 4}
+TARGETS: tuple[float, ...] = tuple(PASOS)
+MAX_ESCALONES: int = max(PASOS.values())
+# Rango de un escalón. El mínimo solo se usa cuando un paso anterior pagó de más.
+CUOTA_MIN = 1.15
+CUOTA_MAX = 2.50
+# Un escalón puede pagar hasta esto por encima de la cuota que le toca.
+HOLGURA_CUOTA = 1.30
+# Probabilidad mínima por escalón con la regla de cobros.
+PROB_MIN_PASO = 0.45
+# Probabilidad mínima por escalón de los retos ya abiertos con la regla del 2026-11-08.
 PROB_MIN = 0.69
 # Presupuesto de probabilidad que se guarda en los retos nuevos (PROB_MIN al cuadrado).
 PROB_RETO = 0.4761
@@ -120,11 +145,15 @@ POR_DIA = 1
 # Días que un reto puede seguir abierto desde que se crea; luego, «expirado».
 DIAS_MAX = 10
 STAKE = Decimal("10.00")
-# Al llegar a 2,5 veces el stake se retira la inversión y el resto sigue sin riesgo propio.
-FREEROLL_X: float | None = 2.5
-# None: sin filtro de valor (regla del 2026-10-08). Con 0.0 se vuelve a exigir
-# cuota ≥ precio justo.
-EV_MIN: float | None = None
+# None: el saldo entero sigue hasta el objetivo. Retirar la inversión a ×2,5 (regla anterior, que
+# conservan sus retos) bajaba la probabilidad de llegar.
+FREEROLL_X: float | None = None
+# Margen máximo que se paga por escalón: probabilidad × cuota − 1 ≥ −2 %.
+EV_MIN: float = -0.02
+# Tope en las líneas de NBA, cuya probabilidad sale del consenso de casas: si una paga más que el precio
+# justo, suele fallar el consenso (medido: de 1 a 7 puntos menos de lo prometido) y al buscar el más probable
+# entre cientos de líneas salían justo esas.
+EV_MAX_CONSENSO: float = 0.0
 MAX_EDAD_PRECIO = timedelta(hours=6)
 HORIZONTE = timedelta(hours=36)
 # Líneas de goles candidatas: las validadas para alta probabilidad más la 2,5,
@@ -146,6 +175,13 @@ MERCADOS = ("h2h", "totals", "team_totals_home", "team_totals_away", "spreads",
 # Desde 2026-11-10 también el total y el hándicap de juegos de tenis (`escalera_ext`; en NBA ya
 # valen `totals` y `spreads`).
 MERCADOS_RETO = MERCADOS + ("double_chance", "total_games", "handicap_games")
+# Mercados de la regla de cobros: los medidos con probabilidad de 0,45 a 0,95. Quedan fuera ambos
+# marcan (margen del 6 %), córners y tarjetas (prometen de más) y las líneas de juegos de tenis.
+MERCADOS_COBRO: dict[str, frozenset[str]] = {
+    "futbol": frozenset({"h2h", "double_chance", "spreads", "totals", "team_totals_home", "team_totals_away"}),
+    "nba": frozenset({"h2h", "spreads", "totals"}),
+    "tenis": frozenset({"h2h"}),
+}
 # Mercados del modelo estadístico (se liquidan con la estadística del partido).
 ESTADISTICOS = ("corners", "cards", "corners_home", "corners_away")
 # Ambos anotan desde el ajuste de goles de Pinnacle. Prueba histórica del
@@ -219,17 +255,6 @@ def texto_handicap(selection: str, line: float, local: str, visitante: str) -> s
     return f"{equipo} {'+' if line > 0 else ''}{f'{line:g}'.replace('.', ',')} (hándicap asiático)"
 
 
-def target_nuevo(abiertos: list[float | int]) -> float | None:
-    """Próximo objetivo de `TARGETS` que no esté ya abierto (como mucho un reto abierto de cada uno)."""
-    abiertos_set = {float(x) for x in abiertos}
-    return next((t for t in TARGETS if t not in abiertos_set), None)
-
-
-def longitud_nuevo(abiertos: list[int | float]) -> float | int | None:
-    """Compatibilidad: el próximo objetivo de cobro disponible."""
-    return target_nuevo(abiertos)
-
-
 @dataclass(frozen=True)
 class Abierto:
     """Un reto que necesita escalón (`reto_id` None: uno nuevo de `objetivo` pasos)."""
@@ -242,6 +267,43 @@ class Abierto:
     cuota_max: float = CUOTA_MAX
     target_cuota: float | None = None
     saldo_actual: Decimal = Decimal("10.00")
+    ev_min: float | None = None        # con `target_cuota`: regla de cobros del 2026-12-26
+    dias_restantes: int | None = None  # días en los que aún se puede elegir, contando hoy
+
+
+def cuota_por_paso(reto: Abierto) -> float:
+    """La cuota que le toca al siguiente escalón: lo que falta para el objetivo, a partes iguales."""
+    falta = float(STAKE) * float(reto.target_cuota) / float(reto.saldo_actual)
+    return falta ** (1.0 / max(1, reto.objetivo - reto.ganados))
+
+
+def prob_completar(target: float, pasos: int, ganados: int = 0, saldo: Decimal = STAKE) -> float:
+    """
+    Probabilidad de que el reto llegue a su objetivo desde `saldo`, pagando el margen máximo en cada
+    paso que falta. No usa el escalón en juego: así no delata el pronóstico VIP.
+    """
+    falta = float(STAKE) * float(target) / float(saldo)
+    return min(1.0, (1.0 + EV_MIN) ** max(0, pasos - ganados) / falta)
+
+
+def apta(o: Opcion) -> bool:
+    """Lo que admite la regla de cobros, sin mirar el margen mínimo (`EV_MIN` se exige al elegir)."""
+    if o.deporte == "nba" and o.cand.market != "h2h" and o.ev > EV_MAX_CONSENSO:
+        return False
+    return (o.cand.market in MERCADOS_COBRO.get(o.deporte, frozenset())
+            and CUOTA_MIN <= o.price <= CUOTA_MAX
+            and PROB_MIN_PASO <= o.cand.prob <= PROB_MAX_DEPORTE.get(o.deporte, PROB_MAX))
+
+
+def _elegir_cobro(opciones: list[Opcion], reto: Abierto, usados: set[str]) -> Opcion | None:
+    toca = cuota_por_paso(reto)
+    dentro = [o for o in opciones if o.match_id not in usados and apta(o)
+              and toca - 1e-9 <= o.price <= toca * HOLGURA_CUOTA]
+    justas = [o for o in dentro if o.ev >= reto.ev_min]
+    faltan = max(1, reto.objetivo - reto.ganados)
+    if not justas and reto.dias_restantes is not None and reto.dias_restantes > faltan:
+        return None                    # sobran días: mejor esperar un precio justo
+    return max(justas or dentro, key=_orden, default=None)
 
 
 def umbral(prob_objetivo: float, prob_ganada: float, restantes: int) -> float:
@@ -256,7 +318,7 @@ def umbral(prob_objetivo: float, prob_ganada: float, restantes: int) -> float:
 
 
 def valida(o: Opcion, cuota_min: float = CUOTA_MIN, cuota_max: float = CUOTA_MAX,
-           ev_min: float | None = EV_MIN, prob_min: float = 0.0, prob_max: float = 1.0) -> bool:
+           ev_min: float | None = None, prob_min: float = 0.0, prob_max: float = 1.0) -> bool:
     return (o.cand.market in MERCADOS_RETO and cuota_min <= o.price <= cuota_max
             and prob_min <= o.cand.prob <= prob_max and (ev_min is None or o.ev >= ev_min))
 
@@ -269,6 +331,8 @@ def _orden(o: Opcion) -> tuple:
 def elegir(opciones: list[Opcion], reto: Abierto,
            usados: set[str] = frozenset()) -> Opcion | None:
     """El escalón de `reto` entre las opciones de partidos no `usados`."""
+    if reto.target_cuota is not None and reto.ev_min is not None:
+        return _elegir_cobro(opciones, reto, usados)
     if reto.prob_objetivo is None:
         # Regla anterior: solo fútbol, como cuando se abrió el reto.
         opciones = [o for o in opciones if o.deporte == "futbol"]
@@ -304,10 +368,8 @@ def _del_dia(opciones: list[Opcion], reto: Abierto, usados: set[str]) -> list[Op
         usados.add(o.match_id)
         out.append(o)
         saldo = _q(saldo * Decimal(str(o.price)))
-        reto = Abierto(reto.reto_id, reto.ganados + 1, reto.objetivo,
-                       reto.prob_ganada * o.cand.prob, reto.prob_objetivo,
-                       reto.cuota_min, reto.cuota_max,
-                       target_cuota=reto.target_cuota, saldo_actual=saldo)
+        reto = replace(reto, ganados=reto.ganados + 1, prob_ganada=reto.prob_ganada * o.cand.prob,
+                       saldo_actual=saldo)
     return out
 
 
@@ -319,31 +381,27 @@ def planificar(en_curso: list[Abierto], abiertos: list[int | float], opciones: l
     escalón y [(None, target_o_pasos, escalones)] para los retos nuevos.
 
     - `en_curso`: los retos que esperan su siguiente escalón (no vencidos); se
-      sirven primero, el más avanzado antes. Si alguno se queda sin escalón,
-      no se abre ningún reto nuevo ese día.
-    - `abiertos`: pasos de los retos abiertos con la regla del 80 % (también
-      los que esperan resultado), para `longitud_nuevo`.
+      sirven primero, el más avanzado antes. Que uno espere un precio justo no
+      impide abrir los demás: cada objetivo busca una cuota distinta.
+    - `abiertos`: objetivos de cobro que ya tienen un reto abierto con esta regla
+      (también los que esperan resultado).
     - Un partido no se repite el mismo día ni coincide con un escalón aún sin
       liquidar (`ocupados`): dos retos no dependen del mismo resultado.
     """
     usados = set(ocupados)
     plan: list[tuple[int | None, int | float | None, list[Opcion]]] = []
-    sin_escalon = False
     for reto in sorted(en_curso, key=lambda r: -r.ganados):
         escalones = _del_dia(opciones, reto, usados)
-        if not escalones:
-            sin_escalon = True
+        if escalones:
+            plan.append((reto.reto_id, None, escalones))
+    ocupa = {float(x) for x in abiertos}
+    for t in TARGETS:
+        if t in ocupa:
             continue
-        plan.append((reto.reto_id, None, escalones))
-    if sin_escalon:
-        return plan
-    abiertos = list(abiertos)
-    while (t := target_nuevo(abiertos)) is not None:
-        escalones = _del_dia(opciones, Abierto(None, 0, MAX_ESCALONES, target_cuota=t), usados)
-        if not escalones:
-            break
-        plan.append((None, t, escalones))
-        abiertos.append(t)
+        escalones = _del_dia(opciones, Abierto(None, 0, PASOS[t], target_cuota=t, ev_min=EV_MIN,
+                                               dias_restantes=DIAS_MAX), usados)
+        if escalones:
+            plan.append((None, t, escalones))
     return plan
 
 

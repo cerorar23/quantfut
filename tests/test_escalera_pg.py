@@ -209,22 +209,25 @@ def test_reto_nuevo_se_crea_con_objetivo_de_cobro_y_publica_su_regla(monkeypatch
     monkeypatch.setattr(ed, "_partidos", lambda now: [{"match_id": mid}])
     monkeypatch.setattr(ad, "_rho_activo", lambda: None)
     monkeypatch.setattr(ed, "opciones", lambda m, now, rho, modelos, **kw: [es.Opcion(
-        m["match_id"], Candidato("spreads", "home", 1.5, 0.95), 1.30, "betano", "propline",
+        m["match_id"], Candidato("spreads", "home", 1.5, 0.70), 1.42, "betano", "propline",
         now - timedelta(minutes=5))])
     out = ed.select_and_persist(ahora)
     (plan,) = out["plan"]
     assert plan["nuevo_de"] == 2.0 and out["en_rango"] == 1
     reto = db.query_one("""SELECT r.* FROM escalera_retos r JOIN escalera_pasos p USING (reto_id)
                            WHERE p.match_id = %s""", (mid,))
-    assert reto["target_cuota"] == pytest.approx(2.0) and reto["pasos_objetivo"] == es.MAX_ESCALONES
-    assert reto["prob_objetivo"] == pytest.approx(es.PROB_RETO)
-    assert reto["freeroll_x"] == pytest.approx(2.5) and reto["dias_max"] == 10
-    assert ed.prob_reto(ed._pasos(reto["reto_id"])) == pytest.approx(0.95)
+    assert reto["target_cuota"] == pytest.approx(2.0) and reto["pasos_objetivo"] == es.PASOS[2.0]
+    assert reto["prob_objetivo"] == pytest.approx(es.prob_completar(2.0, 2), abs=1e-3)
+    assert reto["freeroll_x"] is None and reto["dias_max"] == 10
+    assert reto["ev_min"] == pytest.approx(es.EV_MIN) and ed.es_de_cobro(reto)
+    assert ed.prob_reto(ed._pasos(reto["reto_id"])) == pytest.approx(0.70)
     # El escalón aún no está sellado (decided_at es la hora real): no se enseña.
     r = _reto_publico(reto["reto_id"])
     assert r["target_cuota"] == pytest.approx(2.0) and r["prob_reto"] is None
+    assert r["regla"] == "cobro" and r["prob_completar"] == pytest.approx(es.prob_completar(2.0, 2), abs=1e-3)
     reglas = ed.informe_publico()["reglas"]
-    assert reglas["targets"] == list(es.TARGETS) and reglas["prob_min"] == es.PROB_MIN
+    assert reglas["targets"] == list(es.TARGETS) and reglas["prob_min"] == es.PROB_MIN_PASO
+    assert reglas["pasos"]["3.5"] == 2 and set(ed.informe_publico()["por_longitud"]) == {"2", "3.5", "4.5", "6", "7", "9"}
 
 
 def test_reto_con_plazo_vencido_pasa_al_historial_como_expirado():
@@ -248,7 +251,7 @@ def test_escalon_de_tenis_se_guarda_sin_partido_de_futbol_y_se_liquida_con_propl
     ahora = _dia()
     evento = (uuid.uuid4().hex[:10], "tennis_atp_paris", ahora + timedelta(hours=2),
               "Jannik Sinner", "Qualifier X")
-    tenis = es.Opcion(f"tenis:{evento[0]}", Candidato("h2h", "home", None, 0.95), 1.30, "bovada",
+    tenis = es.Opcion(f"tenis:{evento[0]}", Candidato("h2h", "home", None, 0.70), 1.42, "bovada",
                       "propline", ahora - timedelta(minutes=20), "tenis", evento)
     monkeypatch.setattr(ed, "settings", replace(ed.settings, escalera_enabled=True))
     monkeypatch.setattr(ed, "_retos", lambda: [])
@@ -312,7 +315,7 @@ def test_reto_del_80_abierto_no_ocupa_el_objetivo_2(monkeypatch):
     m2, *_ = _partido(status="scheduled", kickoff=ahora + timedelta(hours=6))
     opciones = {m1: es.Opcion(m1, Candidato("h2h", "home", None, 0.95), 1.30, "betano", "propline",
                               ahora - timedelta(minutes=5)),
-                m2: es.Opcion(m2, Candidato("h2h", "home", None, 0.93), 1.30, "betano", "propline",
+                m2: es.Opcion(m2, Candidato("h2h", "home", None, 0.70), 1.42, "betano", "propline",
                               ahora - timedelta(minutes=5))}
     monkeypatch.setattr(ed, "settings", replace(ed.settings, escalera_enabled=True))
     monkeypatch.setattr(ed, "_retos", lambda: [legado])

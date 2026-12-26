@@ -25,9 +25,6 @@ from ..publish import alta_prob_datos, alta_prob_ext, ancla_mercado, escalera_da
 
 router = APIRouter(tags=["mobile"])
 _bearer = HTTPBearer(auto_error=False)
-# Escalera: el escalón gratis sale del rango que puede elegir la regla del 80 % en 7 días
-# (84-95 %; antes 75-90 %, el de la cuota 1,25-1,40, que ya casi no se daría).
-PROB_MIN, PROB_MAX = .75, .97
 # Alta probabilidad: lo que se MUESTRA es 73-95 % (decisión del usuario, 2026-10-12; el 11-oct
 # se había ampliado a 62-95 %). Es un filtro de lectura: `alta_prob_ext` sigue sellando
 # candidatos desde 62 % y sus filas inmutables no se tocan; solo dejan de mostrarse.
@@ -117,7 +114,9 @@ def choose_free(rows: list[dict], stream: str) -> list[dict]:
             valid = [r for r in batch if regla.prob_min <= probability(r) <= regla.prob_max]
             chosen += sorted(filter(free_eligible, valid), key=_free_rank)[:free_quota(len(valid), regla.free_fraction)]
         return chosen
-    valid = [r for r in rows if PROB_MIN <= probability(r) <= PROB_MAX]
+    # La escalera no filtra por probabilidad: desde el 26-dic-2026 sus escalones empiezan en el 45 %
+    # y con la banda anterior (75-97 %) no se enseñaba ni el escalón ni su candado.
+    valid = [r for r in rows if 0 < probability(r) < 1]
     if stream == 'escalera':
         valid.sort(key=lambda r: (-probability(r), -float(r.get('price') or 0), pick_key(r)))
         return valid[:1]
@@ -353,7 +352,7 @@ def ladder(plus: bool = False, unlocks: set[tuple[str,str]] | None = None) -> di
         for step in challenge['pasos']:
             if step['outcome'] is not None:
                 visible.append(step)  # Historical losses stay auditable.
-            elif PROB_MIN <= probability(step) <= PROB_MAX:
+            elif 0 < probability(step) < 1:
                 public = pick_key(step) in free
                 owned = ('escalera',pick_key(step)) in (unlocks or set())
                 if public or ((plus or owned) and flags['vip']['enabled']):
@@ -362,6 +361,20 @@ def ladder(plus: bool = False, unlocks: set[tuple[str,str]] | None = None) -> di
                     private.append(metadata(step))
         challenge['pasos'], challenge['vip'] = visible, private
     return data
+
+
+def media_por_escalon(report: dict) -> dict:
+    """
+    La app instalada estima cada reto con `escalones.prob_media` elevada a los escalones que faltan. La
+    media del historial (≈ 79 %, retos anteriores) daría un 62 % a un reto del 27 %: para la app se manda
+    la media por escalón de los retos de cobro abiertos. Las versiones nuevas leen `prob_completar`.
+    """
+    medias = [float(r['prob_completar']) ** (1 / max(1, r['pasos_objetivo'] - r['ganados']))
+              for r in report.get('actuales', []) if r.get('prob_completar')]
+    if not medias:
+        return report
+    return {**report, 'escalones': {**(report.get('escalones') or {}),
+                                    'prob_media': round(sum(medias) / len(medias) * 100, 1)}}
 
 
 @router.get('/mobile/v1/config')
@@ -395,7 +408,7 @@ def home(response: Response, fecha: str | None = Query(None, pattern=r'^\d{4}-\d
         row['pronostico_desde'] = pronostico_desde(row.get('kickoff_utc'))
     unlocks = rewards.entitlements(account)
     return {'config': cfg, 'plus': plus, 'agenda': agenda,
-            'alta_probabilidad': high_probability(plus,unlocks), 'escalera': ladder(plus,unlocks),
+            'alta_probabilidad': high_probability(plus,unlocks), 'escalera': media_por_escalon(ladder(plus,unlocks)),
             'rewards': rewards.public_settings(),
             'plans': suscripciones.plans(only_active=True) if flags['vip']['enabled'] else []}
 

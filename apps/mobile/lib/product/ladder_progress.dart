@@ -67,7 +67,11 @@ class LadderProgress {
     final step = averageProbability ?? fallbackStepProbability;
     final remaining = math.max(0, goal - won);
     double? chance;
-    if (goal > 0) {
+    // Retos por cobro: el servidor ya da la probabilidad de llegar al objetivo desde el saldo.
+    final served = _number(challenge['prob_completar']);
+    if (served != null) {
+      chance = served.clamp(0, 1).toDouble();
+    } else if (goal > 0) {
       if (remaining == 0) {
         chance = 1;
       } else if (phase == LadderPhase.inPlay) {

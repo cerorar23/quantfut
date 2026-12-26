@@ -2412,6 +2412,12 @@ abstract class AppLocalizations {
   /// **'Estimación: usa la probabilidad del escalón en juego y la media de los demás ({avg}). No es una garantía.'**
   String ladderEstimateNote(String avg);
 
+  /// No description provided for @ladderEstimateNoteTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'Estimación: sale del cobro que falta y del margen de la casa. No es una garantía.'**
+  String get ladderEstimateNoteTarget;
+
   /// No description provided for @ladderFreeHint.
   ///
   /// In es, this message translates to:

@@ -191,6 +191,20 @@ void main() {
   });
   tearDown(() => AppLocale.instance.reset());
 
+  testWidgets('el reto por cobro enseña su cobro y su probabilidad', (tester) async {
+    await pump(
+      tester,
+      LadderChallengeCard(
+        challenge: {...inPlay, 'target_cuota': 3.5, 'prob_completar': .2744},
+        averageProbability: average,
+        pending: const [],
+      ),
+      code: 'es',
+    );
+    expect(find.text('Reto #3 · 4 escalones · ×3,50'), findsOneWidget);
+    expect(find.textContaining('27'), findsWidgets);
+  });
+
   testWidgets('el reto en juego muestra avance, estado, probabilidad y saldo', (tester) async {
     await pump(tester, cards(emptyReport), code: 'es');
 

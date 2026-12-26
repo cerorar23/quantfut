@@ -1395,6 +1395,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get ladderEstimateNoteTarget =>
+      'Stima: dipende dalla vincita che manca e dal margine del bookmaker. Non è una garanzia.';
+
+  @override
   String get ladderFreeHint =>
       'Un gradino gratuito: quello a maggiore probabilità.';
 

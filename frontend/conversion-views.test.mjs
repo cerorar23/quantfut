@@ -324,14 +324,18 @@ test('el historial agrupa el parley de un partido por la fecha local de inicio',
 test('escalera por objetivo de cobro: describe objetivos y no promete un porcentaje del reto entero', () => {
   const data = {
     activo: true,
-    reglas: { cuota_min: 1.25, cuota_max: 2.1, stake: '10.00', freeroll_x: 2.5, longitudes: [2, 2.8, 4.5], targets: [2, 2.8, 4.5],
-      max_escalones: 6, prob_reto: 0.4761, prob_min: 0.69, prob_max: 0.95, dias_max: 10, por_dia: 1, umbrales: {}, lineas_handicap: [] },
-    actuales: [], historial: [], resumen: { cerrados: 0, completados: 0, expirados: 0 }, por_longitud: {}, serie: [],
+    reglas: { cuota_min: 1.15, cuota_max: 2.5, stake: '10.00', freeroll_x: null, longitudes: [2, 3.5, 9], targets: [2, 3.5, 9],
+      pasos: { 2: 2, 3.5: 2, 9: 4 }, prob_objetivos: { 2: 0.4802, 3.5: 0.2744, 9: 0.1025 }, max_escalones: 4, prob_reto: 0.4761, prob_min: 0.45, prob_max: 0.95, dias_max: 10, por_dia: 1, umbrales: {}, lineas_handicap: [] },
+    actuales: [{ reto_id: 90, estado: 'en_curso', ganados: 1, pasos_objetivo: 2, target_cuota: 3.5, saldo: '19.00', en_juego: null, stake_inicial: '10.00', retirado: '0.00', freeroll_x: null, prob_objetivo: 0.2744, prob_completar: 0.532, pasos: [], vip: [] }],
+    historial: [], resumen: { cerrados: 0, completados: 0, expirados: 0 }, por_longitud: {}, serie: [],
   };
   const e = createConversionViews(helpers({ escalera: { status: 'ready', data } })).escaleraView();
-  assert.match(e, /Un reto abierto por cada objetivo de cobro \(×2 · ×2[.,]8 · ×4[.,]5\)/);
-  assert.match(e, /al menos 69% de probabilidad/);
-  assert.match(e, /hasta 6 escalones y 10 días/);
+  assert.match(e, /Un reto abierto por cada cobro \(×2 · ×3[.,]5 · ×9\)/);
+  assert.match(e, /de 2 a 4 escalones y 10 días como máximo/);
+  assert.match(e, /×2: 48% · ×3[.,]5: 27% · ×9: 10%/);
+  assert.match(e, /esperado 27%/);
+  assert.match(e, /probabilidad de completarlo ≈ 53%/);
+  assert.doesNotMatch(e, /freeroll\?/);
   assert.match(e, /el reto no llega a su objetivo/);
   assert.doesNotMatch(e, /al menos el 48%/);
   assert.doesNotMatch(e, /Retos de 2 o 2[.,]8/);

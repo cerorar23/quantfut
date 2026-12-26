@@ -1393,6 +1393,10 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get ladderEstimateNoteTarget =>
+      'Estimativa: vem do retorno que falta e da margem da casa. Não é garantia.';
+
+  @override
   String get ladderFreeHint => 'Um degrau grátis: o de maior probabilidade.';
 
   @override

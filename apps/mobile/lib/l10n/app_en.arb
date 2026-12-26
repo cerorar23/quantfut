@@ -382,6 +382,7 @@
   "ladderChance": "to complete",
   "ladderEmpty": "There are no active challenges published.",
   "ladderEstimateNote": "Estimate: uses the probability of the step in play and the average of the rest ({avg}). Not a guarantee.",
+  "ladderEstimateNoteTarget": "Estimate: based on the payout still needed and the bookmaker's margin. Not a guarantee.",
   "ladderFreeHint": "One free step: the one with the highest probability.",
   "ladderHideSteps": "Hide steps",
   "ladderHistoryDone": "Completed",

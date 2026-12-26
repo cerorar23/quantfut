@@ -382,6 +382,7 @@
   "ladderChance": "de concluir",
   "ladderEmpty": "Não há desafios ativos publicados.",
   "ladderEstimateNote": "Estimativa: usa a probabilidade do degrau em jogo e a média dos demais ({avg}). Não é garantia.",
+  "ladderEstimateNoteTarget": "Estimativa: vem do retorno que falta e da margem da casa. Não é garantia.",
   "ladderFreeHint": "Um degrau grátis: o de maior probabilidade.",
   "ladderHideSteps": "Ocultar degraus",
   "ladderHistoryDone": "Concluído",
