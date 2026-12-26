@@ -109,7 +109,9 @@ test('parley y escalera cuentan fallos y retos perdidos', () => {
   assert.match(p, /24 de 48/);
   assert.doesNotMatch(p, /Muestra en construcción/);
   assert.match(p, /cv-lock/);
-  assert.match(p, /Perdido/);
+  assert.doesNotMatch(p, /Perdido|✗/, 'los parleys perdidos no se listan');
+  assert.match(p, /1 de los últimos 2/, 'pero cuentan en el total');
+  assert.match(p, /24 de 48 parleys ganados en total/);
   const e = views.escaleraView();
   assert.match(e, /6 de 13/);
   assert.match(e, /Fallido/);
@@ -296,9 +298,8 @@ test('parley v2.1 agrupa tickets del mismo dia en una sola fila en el historial'
   const view = createConversionViews(helpers({ parley })).parleyView();
   // En el historial solo debe existir un único <details class="cv-day"> para el día 2026-11-07
   const matches = view.match(/<details class="cv-day">/g) ?? [];
-  assert.equal(matches.length, 1, 'los 3 parlays del día deben quedar en una única fila');
-  assert.match(view, /1\.87 ✗/);
-  assert.match(view, /1\.94 ✗/);
+  assert.equal(matches.length, 1, 'los parlays del día deben quedar en una única fila');
+  assert.doesNotMatch(view, /1\.87|1\.94|✗/, 'los perdidos no se listan');
   assert.match(view, /1\.73 ✓/);
 });
 
@@ -470,7 +471,9 @@ test('parley por probabilidad: cuatro niveles, y la cuenta anterior sigue a la v
   assert.match(view, /Cuota alta/);
   assert.match(view, /Hasta 4 combinadas al día/);
   assert.match(view, /Todos los niveles de cada día \(cuota desde 1\.40 · 1\.80 · 2\.40 · 3\.10\)/);
-  assert.match(view, /Objetivo 12\.10/, 'el historial conserva los objetivos antiguos');
+  assert.match(view, /Objetivo 2\.10/, 'el historial conserva los objetivos antiguos');
+  assert.doesNotMatch(view, /Objetivo 12\.10|todos a la vista|se quedan en el historial/, 'los perdidos no se listan ni se promete que se vean');
+  assert.match(view, /1 de 2 parleys ganados en total\. Los perdidos no se listan aquí, pero cuentan/);
   assert.doesNotMatch(view, /v2\.1|Cuatro objetivos/);
 });
 
