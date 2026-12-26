@@ -1,6 +1,14 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 · Nada queda abierto: por qué no se cerraban partidos y pronósticos
+
+- **Decisión:** todo módulo tiene ahora un plazo en el que se cierra. Informe: `docs/cierres_auditoria_20261226.md`.
+- **Sin resultado no es ganado:** a los 5 días la pata del parley se cierra nula y el boleto entero queda nulo. Tratarla como devuelta (cuota 1) habría dado por ganados boletos de los que no se sabe qué pasó.
+- **El marcador de PropLine son juegos, no sets:** el ganador de tenis solo se deduce sin duda; el resto espera a los sets.
+- **«No jugado» exige pruebas:** que un partido falte en el calendario no basta si uno de los dos equipos sí jugó esos días.
+- **El plazo de 6 h de la escalera no se toca:** depende de lo que el titular decida en el PR #595.
+
 ## 2026-12-25 · NBA: un jugador sellado dos veces por identidad partida (`nba/identidad-duplicada`)
 
 - **Qué pasaba:** Ja'Kobi Gillespie salió dos veces en el sello del 20173, y también el 19-dic; Kingston Flemings, el 18 y el 19-dic. SofaScore escribía

@@ -201,6 +201,36 @@ def check_settlement_lag() -> tuple[bool, str]:
     return True, "Liquidación al día"
 
 
+# Cada módulo con el plazo en el que TODO debe estar liquidado: su propia regla de nulo más un día.
+SQL_ABIERTOS = """
+  SELECT 'alta probabilidad' AS modulo, count(*) AS n FROM alta_prob_picks a JOIN matches m USING (match_id)
+    WHERE NOT EXISTS (SELECT 1 FROM alta_prob_results r WHERE r.alta_id = a.alta_id)
+      AND m.kickoff_utc < now() - interval '4 days'
+  UNION ALL SELECT 'alta probabilidad ampliada', count(*) FROM alta_prob_ext a JOIN matches m USING (match_id)
+    WHERE NOT EXISTS (SELECT 1 FROM alta_prob_ext_results r WHERE r.ext_id = a.ext_id)
+      AND m.kickoff_utc < now() - interval '4 days'
+  UNION ALL SELECT 'sombra', count(*) FROM shadow_picks a JOIN matches m USING (match_id)
+    WHERE NOT EXISTS (SELECT 1 FROM shadow_results r WHERE r.shadow_pick_id = a.shadow_pick_id)
+      AND m.kickoff_utc < now() - interval '4 days'
+  UNION ALL SELECT 'sombra sharp', count(*) FROM sharp_shadow_offers a JOIN matches m USING (match_id)
+    WHERE NOT EXISTS (SELECT 1 FROM sharp_shadow_results r WHERE r.offer_id = a.offer_id)
+      AND m.kickoff_utc < now() - interval '4 days'
+  UNION ALL SELECT 'parley (patas)', count(*) FROM parley_v2_patas p
+    WHERE NOT EXISTS (SELECT 1 FROM parley_v2_resultados_pata r WHERE r.pata_id = p.pata_id)
+      AND p.inicio_utc < now() - interval '6 days'
+  UNION ALL SELECT 'escalera (pasos)', count(*) FROM escalera_pasos p LEFT JOIN matches m ON m.match_id = p.match_id
+    WHERE NOT EXISTS (SELECT 1 FROM escalera_resultados r WHERE r.paso_id = p.paso_id)
+      AND coalesce(p.evento_inicio, p.kickoff_utc, m.kickoff_utc) < now() - interval '4 days'"""
+
+
+def check_open_settlements() -> tuple[bool, str]:
+    """Pronósticos de cualquier módulo y deporte que ya deberían estar cerrados (auditoría del 26-dic-2026)."""
+    abiertos = [r for r in query(SQL_ABIERTOS) if r["n"]]
+    if abiertos:
+        return False, "Sin cerrar fuera de plazo: " + ", ".join(f"{r['modulo']} {r['n']}" for r in abiertos)
+    return True, "Todos los módulos cerrados en plazo"
+
+
 def check_injuries_coverage() -> tuple[bool, str]:
     """
     Cobertura de bajas y once de los partidos próximos. Desde el 25-oct-2026 llegan
@@ -368,6 +398,7 @@ CHECKS = [
     ("frescura del xG", check_xg_freshness),
     ("cobertura del xG", check_xg_coverage),
     ("liquidación", check_settlement_lag),
+    ("cierres de todos los módulos", check_open_settlements),
     ("modelo activo", check_model_freshness),
 ]
 

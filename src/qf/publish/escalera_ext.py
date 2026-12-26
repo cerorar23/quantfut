@@ -20,8 +20,9 @@ recolector horario sirve a todos).
   cambió.
 - Liquidación: la calificación de PropLine para la casa del escalón (cada casa
   aplica su regla de retiradas en tenis); sin ella, la de Pinnacle; sin ella, la de
-  las demás casas si todas coinciden; si pasan `MARGEN_SIN_RESULTADO` sin
-  calificar, nulo.
+  las demás casas si todas coinciden; sin calificación, el marcador final del
+  archivo (`propline_marcador`) y en tenis SportsAPIPro; si pasan
+  `MARGEN_SIN_RESULTADO` sin ninguno, nulo.
 
 Solo lee el archivo; las filas inmutables las escribe `escalera_datos`.
 """
@@ -32,6 +33,7 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta
 
 from ..config import settings
+from ..ingest import propline_marcador as pm
 from ..ingest import propline_shared as ps
 from ..model.devig import two_way_devig
 from . import escalera as es
@@ -261,6 +263,10 @@ def resultado(paso: dict, now: datetime, root=None, resolver_respaldo=None) -> t
     otras = {r for r in por_casa.values() if r}
     if len(otras) == 1:           # ni la casa del escalón ni Pinnacle lo calificaron y las demás coinciden
         return (otras.pop(), None, None, None)
+    ev = pm.evento(root, paso["deporte"], paso["evento_id"], paso["evento_inicio"], now)
+    out = pm.calificar(ev, paso["deporte"], paso.get("market") or "h2h", paso["selection"], paso.get("line"))
+    if out:                       # marcador final de cada hora: no espera a la calificación, que puede tardar un día
+        return (out, None, None, None)
     if paso["deporte"] == "tenis":
         respaldo = resolver_respaldo or _RESPALDO_CORRIDA.get() or _resolver_respaldo_tenis
         out = respaldo(paso, now)

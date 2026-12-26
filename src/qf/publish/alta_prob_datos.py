@@ -439,10 +439,16 @@ def select_and_persist(now: datetime | None = None, dry_run: bool = False) -> di
 # Córners: si 72 h después del partido siguen sin estadística, nulo.
 MARGEN_SIN_CORNERS = timedelta(hours=72)
 CORNERS = ("corners", "corners_home", "corners_away")
+# Aplazado y sin jugar 48 h después de la hora con la que se eligió: nulo, como en el parley. La elección es de como
+# mucho 36 h antes del saque; así un partido movido a otra fecha tampoco deja el pronóstico abierto.
+SQL_APLAZADO_VENCIDO = ("(m.status = 'postponed' AND least(m.kickoff_utc, a.decided_at + interval '36 hours')"
+                        " < now() - interval '48 hours')")
 
 
 def resultado(r: dict, now: datetime) -> tuple[str, int | None] | None:
     """(outcome, córners) o None si todavía no se puede liquidar."""
+    if r.get("status") == "postponed":
+        return "void", None
     hg, ag = int(r["home_goals"]), int(r["away_goals"])
     if r["market"] in CORNERS:
         hace_falta = {"corners": ("home_corners", "away_corners"),
@@ -459,16 +465,21 @@ def resultado(r: dict, now: datetime) -> tuple[str, int | None] | None:
     return (outcome if outcome in ("win", "loss", "push") else "void"), None
 
 
+def goles(r: dict) -> tuple[int | None, int | None]:
+    """Un partido que no se jugó no tiene marcador (db/123)."""
+    return (None, None) if r.get("status") == "postponed" else (int(r["home_goals"]), int(r["away_goals"]))
+
+
 def settle_pending(now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     rows = query(
-        """SELECT a.alta_id, a.market, a.selection, a.line, m.home_goals, m.away_goals,
+        f"""SELECT a.alta_id, a.market, a.selection, a.line, m.status, m.home_goals, m.away_goals,
                   m.home_corners, m.away_corners, m.kickoff_utc
            FROM alta_prob_picks a
            JOIN matches m ON m.match_id = a.match_id
            LEFT JOIN alta_prob_results r ON r.alta_id = a.alta_id
-           WHERE r.alta_id IS NULL AND m.status = 'finished'
-             AND m.home_goals IS NOT NULL""")
+           WHERE r.alta_id IS NULL
+             AND ((m.status = 'finished' AND m.home_goals IS NOT NULL) OR {SQL_APLAZADO_VENCIDO})""")
     n = 0
     for r in rows:
         res = resultado(r, now)
@@ -477,7 +488,7 @@ def settle_pending(now: datetime | None = None) -> dict:
         n += execute(
             """INSERT INTO alta_prob_results (alta_id, outcome, home_goals, away_goals, valor)
                VALUES (%s,%s,%s,%s,%s) ON CONFLICT (alta_id) DO NOTHING""",
-            (r["alta_id"], res[0], int(r["home_goals"]), int(r["away_goals"]), res[1])) or 0
+            (r["alta_id"], res[0], *goles(r), res[1])) or 0
     return {"settled": n}
 
 
