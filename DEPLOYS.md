@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-26 20:48 UTC · NBA: un jugador con dos fichas se sella una sola vez (`props-2.4`) · SOLO motor NBA `a2ec5ded` (PR #594)
+- **Autorización:** «Sí, fusiona» y «Sí, despliega» del titular en el chat. CI verde (12 de 12).
+- **Imagen:** `nba-motor:a2ec5ded` = `29827fed` + `motor.py` y `plantilla_pit.py` de `main` (hashes iguales; la base coincidía con el `main` anterior en los dos). Contexto en `~/nba-isolated/releases/motor-594/`. El colector no cambia (`471fba89`).
+- **Ensayo (solo lectura, las dos imágenes con los mismos datos):** 20173 de 25 a 24 jugadores (Gillespie) y 20186 de 19 a 18 (Flemings); 20187 y 20188 sin cambios. El pronóstico de equipo es idéntico en los cuatro.
+- **Momento:** ningún partido sellado estaba sin empezar; con versión nueva, un partido así se sellaría otra vez.
+- **Verificado:** primer sello real a las 21:01 UTC, partido 20187: 26 jugadores, 26 nombres, 104 pronósticos, sin errores. De su parte, los 8 «Out» quedaron fuera y los 2 «Questionable» se sellaron con su estado.
+- **Sin verificar:** un sello real con uno de los 9 jugadores de ficha partida.
+- **No se corrige:** los sellos dobles ya emitidos (18, 19, 25 y 26-dic) son inmutables.
+- **Vuelta atrás:** en `~/nba-isolated/nba-captura`, `cp -p imagen_motor.antes-a2ec5ded imagen_motor`.
+
 ### 2026-12-25 15:56 UTC · Parley del día por probabilidad, cuatro niveles · worker y API `b7098eaa` (PR #591)
 - **Autorización:** «Añádelo antes» del titular, a la pregunta de si añadir el nivel de 3,10 antes de fusionar y desplegar el PR. CI 12 de 12.
 - **Qué cambia:** `parley_prob` v3.0 sustituye a los objetivos fijos del v2.1 (`docs/parley_auditoria_20261224.md`). Sin migración.
