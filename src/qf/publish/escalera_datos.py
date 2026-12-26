@@ -89,10 +89,30 @@ def _pasos(reto_id: int, solo_sellados: bool = False) -> list[dict]:
             ORDER BY p.paso""", (reto_id,))
 
 
+def es_de_cobro(reto: dict) -> bool:
+    """Reto de la regla del 2026-12-26: objetivo de cobro con margen máximo por escalón."""
+    return reto.get("target_cuota") is not None and reto.get("ev_min") is not None
+
+
+def dias_restantes(reto: dict, now: datetime) -> int | None:
+    """Días (UTC) en los que aún se puede elegir escalón, contando hoy. None: sin plazo."""
+    if reto.get("dias_max") is None:
+        return None
+    pasados = (now.astimezone(timezone.utc).date() - reto["created_at"].astimezone(timezone.utc).date()).days
+    return int(reto["dias_max"]) - pasados
+
+
 def vencido(reto: dict, now: datetime | None = None) -> bool:
-    """Pasaron `dias_max` días desde que se creó (NULL: reto sin plazo, regla anterior)."""
+    """Pasaron `dias_max` días desde que se creó (NULL: reto sin plazo, regla anterior).
+
+    En los retos de cobro cuentan días de calendario: por horas, el job del día 11 podía correr
+    unos segundos antes de cumplirse el plazo y elegir otro escalón.
+    """
     dias = reto.get("dias_max")
     now = now or datetime.now(timezone.utc)
+    if es_de_cobro(reto):
+        quedan = dias_restantes(reto, now)
+        return quedan is not None and quedan <= 0
     return dias is not None and now >= reto["created_at"] + timedelta(days=int(dias))
 
 
@@ -358,16 +378,21 @@ def prob_reto(pasos: list[dict]) -> float:
     return prob
 
 
-def _abierto(reto: dict, pasos: list[dict], ganados: int, saldo: Decimal | None = None) -> es.Abierto:
+def _abierto(reto: dict, pasos: list[dict], ganados: int, saldo: Decimal | None = None,
+             now: datetime | None = None) -> es.Abierto:
     """El reto tal como se creó: los de la regla anterior siguen con su rango de cuota."""
     objetivo = reto.get("prob_objetivo")
     t_cuota = reto.get("target_cuota")
+    de_cobro = es_de_cobro(reto)
     return es.Abierto(reto["reto_id"], ganados, int(reto["pasos_objetivo"]),
                       prob_ganada=prob_reto(pasos),
                       prob_objetivo=None if objetivo is None else float(objetivo),
                       cuota_min=float(reto["cuota_min"]), cuota_max=float(reto["cuota_max"]),
                       target_cuota=float(t_cuota) if t_cuota is not None else None,
-                      saldo_actual=Decimal(str(saldo)) if saldo is not None else es.STAKE)
+                      saldo_actual=Decimal(str(saldo)) if saldo is not None else es.STAKE,
+                      ev_min=float(reto["ev_min"]) if de_cobro else None,
+                      dias_restantes=(dias_restantes(reto, now or datetime.now(timezone.utc))
+                                      if de_cobro else None))
 
 
 def _evaluar_opciones(now: datetime) -> tuple[list[es.Opcion], int]:
@@ -430,21 +455,19 @@ def _select_and_persist(now: datetime | None, dry_run: bool) -> dict:
         st = estado_reto(reto, pasos, now)
         if st["estado"] in es.CERRADOS:
             continue
-        # Solo los retos por objetivo de cobro ocupan un objetivo: un reto del 80 % de
-        # 2 pasos NO es el objetivo ×2,0 (el 2 entero y el 2,0 coincidirían).
-        if reto.get("target_cuota") is not None:
+        # Solo ocupan un objetivo los retos de la regla vigente: los anteriores terminan
+        # con la suya sin retrasar los cobros nuevos.
+        if es_de_cobro(reto):
             abiertos.append(float(reto["target_cuota"]))
         if st["estado"] == "en_curso":
             # Con freeroll, lo cobrado cuenta: saldo vivo + inversión ya retirada.
-            en_curso.append(_abierto(reto, pasos, st["ganados"], st["saldo"] + st["retirado"]))
+            en_curso.append(_abierto(reto, pasos, st["ganados"], st["saldo"] + st["retirado"], now))
         ocupados |= {p["match_id"] for p in pasos if p["outcome"] is None}
 
     todas, sin_precio = _evaluar_opciones(now)
     plan = es.planificar(en_curso, abiertos, todas, ocupados)
-    # Lo que sirve para abrir un reto hoy: la probabilidad mínima por escalón.
-    p_nuevo = es.PROB_MIN
-    en_rango = [o for o in todas if es.valida(o, prob_min=p_nuevo,
-                                              prob_max=es.PROB_MAX_DEPORTE.get(o.deporte, es.PROB_MAX))]
+    # Lo que sirve hoy para la regla de cobros, con precio casi justo.
+    en_rango = [o for o in todas if es.apta(o) and o.ev >= es.EV_MIN]
     out = {"estado": "elegido" if plan else "sin_candidato",
            "retos_abiertos": len(abiertos), "necesitan_escalon": len(en_curso),
            "evaluados": len(todas), "sin_precio": sin_precio,
@@ -460,16 +483,14 @@ def _select_and_persist(now: datetime | None, dry_run: bool) -> dict:
 
     for reto_id, nuevo_de, escalones in plan:
         if reto_id is None:
-            # `nuevo_de` es un objetivo de cobro de TARGETS (reto nuevo); un entero es la
-            # longitud de un reto de la regla del 80 % (ya no se abren).
-            t_cuota = float(nuevo_de) if float(nuevo_de) in es.TARGETS else None
-            pasos_obj = es.MAX_ESCALONES if t_cuota is not None else int(nuevo_de)
+            t_cuota = float(nuevo_de)
+            pasos_obj = es.PASOS[t_cuota]
             reto_id = query_one(
                 """INSERT INTO escalera_retos (stake_inicial, pasos_objetivo, cuota_min, cuota_max,
                                                ev_min, freeroll_x, prob_objetivo, dias_max, target_cuota)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING reto_id""",
-                (es.STAKE, pasos_obj, es.CUOTA_MIN, es.CUOTA_MAX, es.EV_MIN, es.FREEROLL_X,
-                 es.PROB_RETO, es.DIAS_MAX, t_cuota)
+                (es.STAKE, pasos_obj, es.CUOTA_PASO[0], es.CUOTA_MAX, es.EV_MIN, es.FREEROLL_X,
+                 round(es.prob_completar(t_cuota, pasos_obj), 4), es.DIAS_MAX, t_cuota)
             )["reto_id"]
         for o in escalones:
             _insertar_paso(reto_id, o)
@@ -538,7 +559,7 @@ def _reemplazar_nulos(now: datetime | None, dry_run: bool, seal: bool, git_push:
     todas, sin_precio = _evaluar_opciones(now)
     elegidos: list[tuple[dict, dict, es.Opcion]] = []
     for reto, pasos, st, void_paso in sorted(candidatos_reto, key=lambda item: -item[2]["ganados"]):
-        abierto = _abierto(reto, pasos, st["ganados"], st["saldo"] + st["retirado"])
+        abierto = _abierto(reto, pasos, st["ganados"], st["saldo"] + st["retirado"], now)
         usados_reto = ocupados | {p["match_id"] for p in pasos if p.get("match_id")}
         elegida = es.elegir(todas, abierto, usados_reto)
         if elegida is None:
@@ -753,6 +774,12 @@ def informe_publico() -> dict:
                        "prob_reto": (round(prob_reto(pasos), 4)
                                      if pasos and st["estado"] in es.CERRADOS else None),
                        "dias_max": reto.get("dias_max"),
+                       "regla": "cobro" if es_de_cobro(reto) else "anterior",
+                       # Probabilidad de llegar al objetivo desde el saldo actual (abiertos de cobro).
+                       "prob_completar": (round(es.prob_completar(
+                           float(reto["target_cuota"]), int(reto["pasos_objetivo"]), st["ganados"],
+                           st["saldo"] + st["retirado"]), 4)
+                           if es_de_cobro(reto) and st["estado"] not in es.CERRADOS else None),
                        **_json_estado(st),
                        "pasos": [_paso_publico(p) for p in visibles]})
     cerrados = [r for r in salida if r["estado"] in es.CERRADOS]
@@ -768,7 +795,11 @@ def informe_publico() -> dict:
         "reglas": {"cuota_min": es.CUOTA_MIN, "cuota_max": es.CUOTA_MAX,
                    "longitudes": list(es.LONGITUDES), "targets": list(es.TARGETS),
                    "max_escalones": es.MAX_ESCALONES, "prob_reto": es.PROB_RETO,
-                   "prob_min": es.PROB_MIN,
+                   "prob_min": es.PROB_MIN_PASO,
+                   "cuota_paso": list(es.CUOTA_PASO),
+                   "pasos": {f"{t:g}": n for t, n in es.PASOS.items()},
+                   "prob_objetivos": {f"{t:g}": round(es.prob_completar(t, n), 4)
+                                      for t, n in es.PASOS.items()},
                    "prob_max": es.PROB_MAX, "por_dia": es.POR_DIA, "dias_max": es.DIAS_MAX,
                    "umbrales": {str(n): round(es.umbral(es.PROB_RETO, 1.0, n), 4)
                                 for n in (2, 3, 4, 5, 6, 7, 8, 9, 10)},
@@ -782,8 +813,9 @@ def informe_publico() -> dict:
         "regla_80": {**es.resumen(nuevos),
                      "prob_media": (round(sum(r["prob_reto"] for r in resueltos) / len(resueltos) * 100, 1)
                                     if resueltos else None)},
-        "por_longitud": {str(n): es.resumen([r for r in cerrados if r["pasos_objetivo"] == n])
-                         for n in sorted({*es.LONGITUDES, *(r["pasos_objetivo"] for r in cerrados)})},
+        # Por objetivo de cobro, solo con la regla vigente: un ×4,5 anterior cobraba ×3,9.
+        "por_longitud": {f"{t:g}": es.resumen([r for r in cerrados if r["regla"] == "cobro"
+                                               and float(r["target_cuota"]) == t]) for t in es.TARGETS},
         "serie": serie,
         "escalones": {"n": len(escalones),
                       "aciertos": sum(1 for p in escalones if p["outcome"] == "win"),

@@ -1,6 +1,26 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 · Escalera: cobros ×2 a ×9 en 10 días (`escalera/cobros-nuevos-20261226`)
+
+- **Decisión del titular:** cobros ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, la mayor probabilidad posible y hasta 10 días.
+- **Regla:** cuotas de 1,30 a 1,40 (decisión del titular el mismo día) y 4 a 7 escalones, salvo ×2, que va en 2 de ≈ 1,42. Se toma el más probable que paga su parte, con precio casi justo. Sin freeroll.
+- **Por qué no menos escalones:** con 2-4 de cuota más alta se completa casi igual (24,0 % frente a 23,8 %), pero cada escalón se acierta el 58 % y no el 73 %.
+- **No solo destacados:** los de fútbol a 1,30-1,40 acertaron el 78 % (n = 131, sin demostrar) y solo los hubo 28 de 43 días; «el más probable del día», el 67 %.
+- **Medido con el código real (54 días):** todos llegan al cobro en plazo; 23,8 % prometido y 27,0 % completado (lo esperable es lo prometido). No sube el 26 %: sube lo que cobran.
+- **NBA:** en hándicap y total no se toma un precio mejor que el justo. Es de consenso, y ahí se acertaba de 1 a 7 puntos menos de lo prometido.
+- **Tenis:** 36 h de espera antes de anular y solo ATP, WTA y Challenger.
+- **App:** se quita el rango 75-97 %, que habría ocultado los escalones nuevos.
+- **Sin desplegar.** Detalle: `docs/escalera_cobros_20261226.md`.
+
+## 2026-12-26 · Auditoría del reto escalera (`auditoria/escalera-20261226`)
+
+- **Medido:** 14 de 54 retos cerrados completados (26 %). Los escalones aciertan lo prometido (≈ 80 %); falla el objetivo: hasta 6 aciertos seguidos.
+- **El cobro manda:** ×1,30 ≈ 73 %, ×1,50 ≈ 64 %, ×2 ≈ 47 %. Deporte, mercado y días mueven 1-4 puntos. Valor esperado siempre negativo.
+- **Objetivos ×4,5 a ×20 inalcanzables:** 6 pasos a 1,25 pagan ×3,9 y se marcan completados.
+- **Tenis:** 77 de 86 escalones anulados a las 6 h; 53 tienen resultado después. Arreglarlo no sube los completados.
+- **Decidido después:** los cobros de la entrada anterior. Detalle: `docs/escalera_auditoria_20261226.md`.
+
 ## 2026-12-26 · Nada queda abierto: por qué no se cerraban partidos y pronósticos
 
 - **Decisión:** todo módulo tiene ahora un plazo en el que se cierra. Informe: `docs/cierres_auditoria_20261226.md`.

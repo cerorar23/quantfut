@@ -76,9 +76,8 @@ def candidatos(raw: pd.DataFrame, cuota_min: float = es.CUOTA_MIN,
     return c
 
 
-# Umbral de la regla "valor": cuota ≥ justa aunque escalera.py ya no filtre
-# (EV_MIN = None desde el 2026-10-08; comparar contra None hacía fallar `run`).
-EV_VALOR = 0.0 if es.EV_MIN is None else es.EV_MIN
+# Umbral de la regla "valor": cuota ≥ justa, sea cual sea el `EV_MIN` vigente en escalera.py.
+EV_VALOR = 0.0
 
 REGLAS = {
     # La regla de partida: dentro del rango, el más probable del día.

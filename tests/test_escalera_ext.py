@@ -23,7 +23,8 @@ def _casa(key, local, visit, p_local, p_visit):
 
 
 def _partido(id_, sport, local, visit, casas, inicio="2026-10-28T09:00:00Z"):
-    return dict(id=id_, sport_key=sport, commence_time=inicio, home_team=local, away_team=visit,
+    return dict(id=id_, sport_key=sport, tour="ATP" if sport.startswith("tennis") else None,
+                commence_time=inicio, home_team=local, away_team=visit,
                 bookmakers=casas)
 
 
@@ -95,12 +96,15 @@ def test_liquida_con_la_calificacion_de_la_casa_del_escalon(tmp_path, ajustes):
 
 
 def test_sin_calificacion_espera_y_pasado_el_margen_es_nulo(tmp_path, ajustes):
+    # NBA, 6 h; tenis, 36 h: con 6 h se anulaban escalones que tenían resultado al día siguiente.
     assert ext.MARGEN_SIN_RESULTADO == timedelta(hours=6)
     assert ext.resultado(_paso(), NOW, tmp_path) is None
-    antes_6h = _paso(evento_inicio=NOW - timedelta(hours=5))
-    assert ext.resultado(antes_6h, NOW, tmp_path) is None
-    pasado_6h = _paso(evento_inicio=NOW - timedelta(hours=7))
-    assert ext.resultado(pasado_6h, NOW, tmp_path) == ("void", None, None, None)
+    antes = _paso(evento_inicio=NOW - timedelta(hours=35))
+    assert ext.resultado(antes, NOW, tmp_path) is None
+    pasado = _paso(evento_inicio=NOW - timedelta(hours=37))
+    assert ext.resultado(pasado, NOW, tmp_path) == ("void", None, None, None)
+    nba = _paso(deporte="nba", evento_inicio=NOW - timedelta(hours=7))
+    assert ext.resultado(nba, NOW, tmp_path) == ("void", None, None, None)
 
 
 def test_void_sin_ninguna_fila_de_resultado_se_distingue_del_void_de_la_casa(tmp_path, ajustes):
@@ -111,11 +115,11 @@ def test_void_sin_ninguna_fila_de_resultado_se_distingue_del_void_de_la_casa(tmp
 
 
 def test_un_reto_puede_mezclar_tenis_y_futbol_y_el_anterior_solo_futbol():
-    # Regla del rediseño: cuota 1,25-2,10, probabilidad >= 0,69 y un escalón al día por reto.
-    tenis = es.Opcion("tenis:t1", es.Candidato("h2h", "home", None, 0.92), 1.30, "bovada", deporte="tenis")
-    futbol = es.Opcion("eng.1:m1", es.Candidato("h2h", "home", None, 0.86), 1.30, "bet365")
+    tenis = es.Opcion("tenis:t1", es.Candidato("h2h", "home", None, 0.70), 1.42, "bovada", deporte="tenis")
+    futbol = es.Opcion("eng.1:m1", es.Candidato("h2h", "home", None, 0.69), 1.43, "bet365")
     plan = es.planificar([], [], [tenis, futbol])
     assert plan[0][2][0].match_id == "tenis:t1"            # el más probable primero
+    tenis, futbol = replace(tenis, price=1.30), replace(futbol, price=1.30)
     anterior = es.Abierto(5, 1, 3, prob_objetivo=None, cuota_min=1.03, cuota_max=1.40)
     assert es.elegir([tenis, futbol], anterior).match_id == "eng.1:m1"   # el reto anterior, solo fútbol
 
@@ -152,3 +156,11 @@ def test_escalon_tenis_usa_respaldo_si_propline_no_trae_resultado_y_no_alarma_wa
     # `respaldo_tenis_activo` permite que `escalera_datos.settle_pending` llame `ext.resultado(r, now)` con 2 args.
     with ext.respaldo_tenis_activo():
         assert ext.resultado(_paso(), NOW, tmp_path) == ("void", None, None, None)
+
+
+def test_del_tenis_solo_entran_los_circuitos_que_se_pueden_calificar(tmp_path, ajustes):
+    casas = [_casa("pinnacle", "A", "B", -300, 240), _casa("bovada", "A", "B", -280, 230)]
+    _archivo(tmp_path, "/v1/sports/tennis/odds", [
+        {**_partido("t1", "tennis", "A", "B", casas), "tour": tour, "id": tour, "tournament": torneo}
+        for tour, torneo in (("ATP", "París"), ("ITF", "M25"), ("WTA", "Roma Doubles"), ("Challenger", "Lima"))])
+    assert {o.match_id for o in ext.opciones(NOW, tmp_path)} == {"tenis:ATP", "tenis:Challenger"}

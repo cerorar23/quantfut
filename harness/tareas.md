@@ -3480,3 +3480,12 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [ ] Que `identidad._persona` no cree la identidad partida cuando el único id `nba_oficial` de la canónica es el `nombre:` del PDF.
 - [ ] Medir por versión (`parte=nombre`) cuando haya ≥ 100 partidos sellados.
 - [ ] Destacado NBA: todavía puede elegir props de jugador, que la regla de publicación excluye.
+
+## Reto escalera: regla nueva tras la auditoría (2026-12-26)
+
+- [x] Auditoría: `docs/escalera_auditoria_20261226.md`.
+- [x] El titular eligió los cobros: ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, 10 días y escalones de 1,30 a 1,40 (`docs/escalera_cobros_20261226.md`).
+- [x] Tenis: solo circuitos liquidables y 36 h de espera antes de anular.
+- [ ] Desplegar worker y API juntos (visto bueno del titular) y ver el primer sello con la regla nueva.
+- [ ] Con 100 escalones liquidados, comparar prometido y real por deporte, sobre todo las líneas de NBA.
+- [ ] Publicar la versión de la app que lee `prob_completar` y enseña el cobro.

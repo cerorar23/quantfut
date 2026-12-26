@@ -55,7 +55,11 @@ class _LadderChallengeCardState extends State<LadderChallengeCard> {
       (widget.averageProbability ?? LadderProgress.fallbackStepProbability) *
           100,
     );
-    final title = l10n.ladderTitle(id, p.goal);
+    final target = (c['target_cuota'] as num?)?.toDouble();
+    final title = [
+      l10n.ladderTitle(id, p.goal),
+      if (target != null) _multiplierText(target),
+    ].join(' · ');
     final progress =
         '${l10n.ladderWonOf(p.won, p.goal)} · ${l10n.ladderRemaining(p.remaining)}';
     final status = inPlay ? l10n.ladderStatusInPlay : l10n.ladderStatusToPick;
@@ -146,7 +150,12 @@ class _LadderChallengeCardState extends State<LadderChallengeCard> {
                       label: l10n.ladderChance,
                       isChance: true,
                       onInfo: () =>
-                          liveNotice(context, l10n.ladderEstimateNote(average)),
+                          liveNotice(
+                        context,
+                        c['prob_completar'] is num
+                            ? l10n.ladderEstimateNoteTarget
+                            : l10n.ladderEstimateNote(average),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),

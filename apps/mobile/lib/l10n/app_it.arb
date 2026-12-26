@@ -382,6 +382,7 @@
   "ladderChance": "di completarlo",
   "ladderEmpty": "Non ci sono sfide attive pubblicate.",
   "ladderEstimateNote": "Stima: usa la probabilità del gradino in gioco e la media degli altri ({avg}). Non è una garanzia.",
+  "ladderEstimateNoteTarget": "Stima: dipende dalla vincita che manca e dal margine del bookmaker. Non è una garanzia.",
   "ladderFreeHint": "Un gradino gratuito: quello a maggiore probabilità.",
   "ladderHideSteps": "Nascondi i gradini",
   "ladderHistoryDone": "Completata",

@@ -1394,6 +1394,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get ladderEstimateNoteTarget =>
+      'Schätzung: aus der noch fehlenden Auszahlung und der Marge des Buchmachers. Keine Garantie.';
+
+  @override
   String get ladderFreeHint =>
       'Eine kostenlose Stufe: die mit der höchsten Wahrscheinlichkeit.';
 

@@ -1258,6 +1258,7 @@
       }
     }
   },
+  "ladderEstimateNoteTarget": "Estimación: sale del cobro que falta y del margen de la casa. No es una garantía.",
   "ladderFreeHint": "Un escalón gratuito: el de mayor probabilidad.",
   "ladderHideSteps": "Ocultar escalones",
   "@ladderHideSteps": {

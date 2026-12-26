@@ -80,6 +80,14 @@ void main() {
     expect(three.fraction, .5);
   });
 
+  test('reto por cobro: manda la probabilidad que da el servidor', () {
+    final p = LadderProgress.of(
+      {...challenge(1, goal: 2, won: 0, estado: 'esperando'), 'prob_completar': .2744},
+      averageProbability: .79,
+    );
+    expect(p.chance, .2744);
+  });
+
   test('sin media fiable se usa la probabilidad medida del 73 %', () {
     final p = LadderProgress.of(challenge(1, goal: 3, won: 2, estado: 'en_curso'));
     expect(p.chance, closeTo(LadderProgress.fallbackStepProbability, 1e-9));

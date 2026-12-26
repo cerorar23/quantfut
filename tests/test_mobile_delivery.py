@@ -386,3 +386,21 @@ def test_inicio_conserva_los_terminados_de_un_dia_ya_cerrado():
               {'match_id': 'abierto', 'estado': 'scheduled', 'kickoff_utc': hoy + timedelta(hours=5)}]
     assert [m['match_id'] for m in mobile.visible_agenda(agenda, hoy)] == ['ayer', 'abierto']
     assert [m['match_id'] for m in mobile.visible_agenda(agenda)] == ['abierto']
+
+
+def test_un_escalon_de_probabilidad_baja_se_ensena_y_no_desaparece(delivery,monkeypatch):
+    # Los cobros de ×2 a ×9 usan escalones desde el 45 %: con la banda anterior no salía ni el candado.
+    reto={'reto_id':1,'pasos':[{'paso':1,'outcome':None,'price':1.9,**row('1a',.52)}]}
+    monkeypatch.setattr(mobile.escalera_datos,'informe_publico',lambda:{'activo':True,'actuales':copy.deepcopy([reto])})
+    monkeypatch.setattr(mobile.escalera_datos,'_pasos',lambda i,**kwargs:[{'paso':1,'prob':.52}])
+    (r,)=mobile.ladder()['actuales']
+    assert len(r['pasos'])+len(r['vip'])==1
+
+
+def test_la_app_instalada_recibe_la_media_por_escalon_de_los_retos_abiertos():
+    # La app calcula media^(escalones que faltan): con un solo reto abierto sale su probabilidad.
+    reto={'prob_completar':.2744,'pasos_objetivo':2,'ganados':0}
+    out=mobile.media_por_escalon({'actuales':[reto],'escalones':{'n':200,'aciertos':160,'prob_media':79.0}})
+    assert abs((out['escalones']['prob_media']/100)**2-.2744)<1e-3 and out['escalones']['n']==200
+    viejo={'actuales':[{'prob_completar':None}],'escalones':{'n':9,'prob_media':79.0}}
+    assert mobile.media_por_escalon(viejo)==viejo

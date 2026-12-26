@@ -49,7 +49,7 @@ def ajustes(monkeypatch):
 
 
 def _partido(id_, sport, local, visit, casas):
-    return dict(id=id_, sport_key=sport, commence_time=INICIO, home_team=local, away_team=visit, bookmakers=casas)
+    return dict(id=id_, sport_key=sport, tour="ATP" if sport.startswith("tennis") else None, commence_time=INICIO, home_team=local, away_team=visit, bookmakers=casas)
 
 
 def test_nba_hándicap_y_total_en_lineas_medias_con_consenso_y_la_mejor_cuota_de_todas_las_casas(tmp_path, ajustes):
