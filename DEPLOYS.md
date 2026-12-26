@@ -33,6 +33,18 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-26 22:16 UTC · Nada queda abierto en ningún módulo · worker `5639ff44`, API `2eb76442`, `db/123`, PropLine `releases/2eb76442` (PR #598 y #599)
+- **Autorización:** «Despliega y cierra» del titular, a la pregunta de si fusionar el PR 598, desplegarlo y cerrar lo atrasado. CI 12 de 12 en los dos PR.
+- **Qué cambia:** `docs/cierres_auditoria_20261226.md`. Migración `db/123` ensayada con `ROLLBACK` y aplicada antes del worker.
+- **Cron del worker:** solo la línea de resultados, a `14,44 * * * *`. **No copiar `scripts/crontab` entero:** el del servidor no lleva el parley v2, que corre desde el cron del host, y se ejecutaría dos veces.
+- **PropLine:** misma versión del recolector con cuatro ligas más (Serie B, Segunda, Suiza, Allsvenskan). Primera captura correcta: 78 peticiones; 2.268 en el día de 4.500.
+- **Incidencia, sin daño:** la simulación previa mostró que `rezagados.py` confundía Alanyaspor con Antalyaspor. Se tomó el candado de resultados a las 21:43 UTC, antes de su primera pasada, y se corrigió en el PR #599 (solo worker; la API no usa ese archivo).
+- **Limpieza única:** 45 partidos de Ligue 2 y Superliga danesa (43 con marcador de SportsAPIPro, 2 aplazados), 6 cruces que no existieron a `postponed`, Defensa–Independiente con su fecha y resultado reales (2-nov, 1-1) y el paso 3 del reto 21 a nulo. 11 peticiones a SportsAPIPro.
+- **Liquidado:** 34 de sombra, 6 sharp, 13 de alta probabilidad (nulos) y 13 boletos del parley (9 nulos, 3 perdidos, 1 ganado). Son filas inmutables.
+- **Verificado:** `check_open_settlements` «Todos los módulos cerrados en plazo»; a las 22:14 la pasada cerró dos partidos de la Premier y 4 córners tardíos; 0 reinicios, `/health` 200 y las tres redes de la API.
+- **Sin ver todavía:** Monterrey–América (19-dic) sigue abierto; pide su calendario a las 04:14 UTC. Un cierre de tenis por marcador en la escalera, cuando vuelva la temporada.
+- **Vuelta atrás:** worker `releases/compose-antes-20261226-154002.yml`, API `releases/compose-antes-20261226-154026.yml` (conserva el worker nuevo) y recrear; cron `~/backups/cierres_20261226/crontab.antes`; PropLine `ln -sfn /home/qf/propline-shared/releases/f77f852e /home/qf/propline-shared/current`. `db/123` es compatible con el código anterior. Filas previas de partidos y resultados en `~/backups/cierres_20261226`.
+
 ### 2026-12-26 20:48 UTC · NBA: un jugador con dos fichas se sella una sola vez (`props-2.4`) · SOLO motor NBA `a2ec5ded` (PR #594)
 - **Autorización:** «Sí, fusiona» y «Sí, despliega» del titular en el chat. CI verde (12 de 12).
 - **Imagen:** `nba-motor:a2ec5ded` = `29827fed` + `motor.py` y `plantilla_pit.py` de `main` (hashes iguales; la base coincidía con el `main` anterior en los dos). Contexto en `~/nba-isolated/releases/motor-594/`. El colector no cambia (`471fba89`).
