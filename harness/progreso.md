@@ -17,7 +17,7 @@
 - **NBA:** en hándicap y total no se toma un precio mejor que el justo. Es de consenso, y ahí se acertaba de 1 a 7 puntos menos de lo prometido.
 - **Tenis:** 36 h de espera antes de anular y solo ATP, WTA y Challenger.
 - **App:** se quita el rango 75-97 %, que habría ocultado los escalones nuevos.
-- **Sin desplegar.** Detalle: `docs/escalera_cobros_20261226.md`.
+- **Desplegado** el 26-dic a las 22:35 UTC (worker y API `522e463f`). Detalle: `docs/escalera_cobros_20261226.md`.
 
 ## 2026-12-26 · Auditoría del reto escalera (`auditoria/escalera-20261226`)
 
