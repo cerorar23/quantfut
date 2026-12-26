@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-26 22:35 UTC · Escalera: cobros ×2 a ×9 con cuotas de 1,30 a 1,40 · worker y API `522e463f` (PR #597, incluye el #595)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 597 y desplegar la escalera nueva en el worker y la API. CI 12 de 12.
+- **Qué cambia:** `docs/escalera_cobros_20261226.md`. Sin migración ni cambios de cron.
+- **Método:** `scripts/deploy.sh construir|ensayo|desplegar`, capa sobre `5639ff44` (worker) y `2eb76442` (API). Antes, las únicas diferencias con `main` eran los archivos del PR y `rezagados.py` en la API.
+- **Verificado:** 0 diferencias con `main` en los dos, 0 reinicios, `/health` 200, las tres redes de la API y `/reto-escalera/` con el texto y las probabilidades nuevas. El simulacro en el worker abriría el ×2 y seguiría el reto 81 con su regla.
+- **Caché de la web:** `conversion-views.js` conserva su versión en `index.html`, así que quien ya lo tenía puede ver el texto anterior hasta 4 h (`max-age=14400`). Caduca antes del primer reto nuevo.
+- **Sin ver todavía:** el primer sello con la regla nueva, en el lote diario del 27-dic (09:00 UTC).
+- **Retos anteriores:** 73, 76, 79, 80 y 81 siguen con su regla y no ocupan cobro.
+- **Vuelta atrás:** worker `releases/compose-antes-20261226-163457.yml`, API `releases/compose-antes-20261226-163517.yml` (conserva el worker nuevo) y recrear cada servicio.
+
 ### 2026-12-26 22:16 UTC · Nada queda abierto en ningún módulo · worker `5639ff44`, API `2eb76442`, `db/123`, PropLine `releases/2eb76442` (PR #598 y #599)
 - **Autorización:** «Despliega y cierra» del titular, a la pregunta de si fusionar el PR 598, desplegarlo y cerrar lo atrasado. CI 12 de 12 en los dos PR.
 - **Qué cambia:** `docs/cierres_auditoria_20261226.md`. Migración `db/123` ensayada con `ROLLBACK` y aplicada antes del worker.
