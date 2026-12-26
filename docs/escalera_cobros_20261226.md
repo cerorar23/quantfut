@@ -91,7 +91,7 @@ eligió con los mismos datos con los que se mide, así que hay que confirmarlo c
 
 - **No se cumplirá «siempre».** De cada 100 retos se completarán unos 24, parecido al 26 % anterior; lo que
   cambia es que ahora pagan lo que anuncian (antes los de ×4,5 a ×20 no podían pasar de ×3,9).
-- **No hay ganancia demostrada.** El valor esperado es de 0 a −8 % por reto; los periodos con saldo positivo
+- **No hay ganancia demostrada.** El valor esperado es de −1 a −13 % por reto, según escalones y margen; los periodos con saldo positivo
   de la simulación son compatibles con el azar.
 - En fútbol, las cuotas iguales o mejores que el precio de Pinnacle acertaron más de lo prometido (+5,9 ± 2,7
   puntos, 268 partidos). Es un indicio, no una prueba.
