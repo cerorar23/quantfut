@@ -215,6 +215,9 @@ SQL_ABIERTOS = """
   UNION ALL SELECT 'sombra sharp', count(*) FROM sharp_shadow_offers a JOIN matches m USING (match_id)
     WHERE NOT EXISTS (SELECT 1 FROM sharp_shadow_results r WHERE r.offer_id = a.offer_id)
       AND m.kickoff_utc < now() - interval '4 days'
+  UNION ALL SELECT 'tarjetas', count(*) FROM tarjetas_seg a JOIN matches m USING (match_id)
+    WHERE NOT EXISTS (SELECT 1 FROM tarjetas_seg_results r WHERE r.seg_id = a.seg_id)
+      AND m.kickoff_utc < now() - interval '4 days'
   UNION ALL SELECT 'parley (patas)', count(*) FROM parley_v2_patas p
     WHERE NOT EXISTS (SELECT 1 FROM parley_v2_resultados_pata r WHERE r.pata_id = p.pata_id)
       AND p.inicio_utc < now() - interval '6 days'
@@ -224,7 +227,10 @@ SQL_ABIERTOS = """
 
 
 def check_open_settlements() -> tuple[bool, str]:
-    """Pronósticos de cualquier módulo y deporte que ya deberían estar cerrados (auditoría del 26-dic-2026)."""
+    """
+    Pronósticos que ya deberían estar cerrados (auditoría del 26-dic-2026). Los propios de NBA y tenis
+    están en otras bases: los vigila `scripts/vigilar_cierres.py` desde el host.
+    """
     abiertos = [r for r in query(SQL_ABIERTOS) if r["n"]]
     if abiertos:
         return False, "Sin cerrar fuera de plazo: " + ", ".join(f"{r['modulo']} {r['n']}" for r in abiertos)

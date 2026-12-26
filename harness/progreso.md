@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 — El aviso de «sin cerrar» cubre todos los deportes
+- **Petición del titular:** que ningún módulo quede sin vigilar. `health.check_open_settlements` suma las tarjetas; NBA y tenis viven en
+  bases que el worker no ve y los vigila `scripts/vigilar_cierres.py` (cron del host, una vez al día, solo lectura).
+- **Tenis no se avisa partido a partido:** TML no trae la mayoría de las rondas previas y el 18 % de los sellados nunca tendrá resultado
+  (33 de 181 del 22-nov al 13-dic). Se avisa si a los 16-30 días falta más de la mitad: la carga se paró o los nombres no casan.
+
 ## 2026-12-26 · Escalera: cobros ×2 a ×9 en 10 días (`escalera/cobros-nuevos-20261226`)
 
 - **Decisión del titular:** cobros ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, la mayor probabilidad posible y hasta 10 días.
