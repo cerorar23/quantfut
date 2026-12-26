@@ -1,6 +1,18 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-25 · NBA: un jugador sellado dos veces por identidad partida (`nba/identidad-duplicada`)
+
+- **Qué pasaba:** Ja'Kobi Gillespie salió dos veces en el sello del 20173, y también el 19-dic; Kingston Flemings, el 18 y el 19-dic. SofaScore escribía
+  su caja en una canónica y NBA oficial y PropLine en otra. Hay 9 jugadores así; desde el 1-dic solo esos dos se sellaron dobles.
+- **Causa:** el parte en PDF ocupa el hueco `nba_oficial` de la canónica con el id `nombre:…`; al llegar el id numérico, `_persona` lo toma por otra persona.
+- **Decisión:** se une al leer (`plantilla_pit.unir_identidades`), porque `nba.entidad` es inmutable. El nombre no basta: mismo equipo, partidos en común,
+  los mismos minutos en todos y ninguna fuente con los dos ids. En los 9 pares la diferencia medida es 0,00.
+- **Medido con los 28 partidos sellados desde el 15-dic:** 24 idénticos; en los otros 4 sale solo el duplicado (4 sellos menos) y sus compañeros recuperan
+  minutos (hasta 2,5) y puntos (hasta 1,3 de media). El otro equipo no cambia.
+- **Los sellos ya emitidos no se tocan.** La versión pasa a `props-2.4;…;id=huella;parte=nombre` para poder medirla aparte.
+- **Sin medir:** el efecto en el pronóstico de equipo, que usa los mismos minutos. Sin tocar: `identidad._persona`, que seguirá creando identidades partidas.
+
 ## 2026-12-24 · Parley del día: primero la probabilidad, después la cuota (`parley/auditoria-20261224`)
 
 - **Por qué:** el v2.1 perseguía cuotas fijas y acertó 34 de 160; los objetivos de 8,20 y 12,10, 4 de 79. Las patas estaban bien calculadas: fallaba el objetivo.

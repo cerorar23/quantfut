@@ -3474,5 +3474,9 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] Colector del parte: los cuatro de cada hora (`HH_MM`), sin que uno atrasado pise a otro más nuevo.
 - [x] Repartir los minutos de los ausentes entre los compañeros (`minutos.repartir`; `docs/nba_reparto_minutos_20261224.md`).
 - [x] Tasa por minuto de los que quedan cuando falta un anotador (`props.factor_ausencias`; `docs/nba_tasa_ausentes_20261224.md`).
+- [x] Primer sello real comprobado (25-dic, partido 20173): ningún «Out» sellado y Clarkson con su estado. Faltan por ver «Doubtful», «Questionable» y «Probable».
+- [x] Jugador sellado dos veces por identidad partida: `plantilla_pit.unir_identidades` (`props-2.4`).
+- [ ] Desplegar `props-2.4`, fuera de la hora previa a un partido: con la versión nueva, un partido ya sellado que no ha empezado se sella otra vez.
+- [ ] Que `identidad._persona` no cree la identidad partida cuando el único id `nba_oficial` de la canónica es el `nombre:` del PDF.
 - [ ] Medir por versión (`parte=nombre`) cuando haya ≥ 100 partidos sellados.
 - [ ] Destacado NBA: todavía puede elegir props de jugador, que la regla de publicación excluye.
