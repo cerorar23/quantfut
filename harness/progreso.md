@@ -19,7 +19,7 @@
 - **Medido con los 28 partidos sellados desde el 15-dic:** 24 idénticos; en los otros 4 sale solo el duplicado (4 sellos menos) y sus compañeros recuperan
   minutos (hasta 2,5) y puntos (hasta 1,3 de media). El otro equipo no cambia.
 - **Los sellos ya emitidos no se tocan.** La versión pasa a `props-2.4;…;id=huella;parte=nombre` para poder medirla aparte.
-- **Sin medir:** el efecto en el pronóstico de equipo, que usa los mismos minutos. Sin tocar: `identidad._persona`, que seguirá creando identidades partidas.
+- **El pronóstico de equipo no cambia:** idéntico en los 4 partidos del ensayo. Sin tocar: `identidad._persona`, que seguirá creando identidades partidas.
 
 ## 2026-12-24 · Parley del día: primero la probabilidad, después la cuota (`parley/auditoria-20261224`)
 
