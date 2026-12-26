@@ -9,7 +9,7 @@ from qf.normalize import slugify
 NOW = datetime(2026, 12, 26, 20, 0, tzinfo=timezone.utc)
 KO = NOW - timedelta(days=8)
 P = dict(match_id="m1", league_id="ar.primera", kickoff_utc=KO, home_team_id=1, away_team_id=2, propline_id="10")
-NOMBRES = {1: {slugify("River Plate")}, 2: {slugify("Belgrano")}}
+EQUIPOS = {i: {slugify(n)} for i, n in enumerate(("River Plate", "Belgrano", "Boca Juniors", "Lanus", "Cordoba"), 1)}
 TORNEOS = {155: "ar.primera"}
 
 
@@ -20,7 +20,7 @@ def evento(local="River Plate", visita="Belgrano", tipo="finished", desc="Ended"
 
 
 def v(calendario, estado=None, p=P):
-    return rz.veredicto(p, calendario, estado, NOMBRES, NOW, TORNEOS)
+    return rz.veredicto(p, calendario, estado, EQUIPOS, TORNEOS)
 
 
 def test_jugado_se_cierra_con_los_goles_de_los_90_minutos():
@@ -35,11 +35,19 @@ def test_no_esta_en_el_calendario_mundial_es_no_jugado():
     assert v([otro], "final") is None                                # PropLine dice que se jugó: contradicción
 
 
-def test_si_un_equipo_si_jugo_no_basta_el_calendario():
-    """El rival puede estar escrito de otra forma: solo se cierra si además PropLine lo da por expirado."""
-    dudoso = [evento(visita="Club Atletico Cordobes")]
-    assert v(dudoso) is None and v(dudoso, "upcoming") is None
-    assert v(dudoso, "expired") == ("postponed", None)
+def test_un_nombre_que_no_se_reconoce_impide_afirmar_que_no_se_jugo():
+    assert v([evento(visita="Kobenhavn")]) is None and v([evento("Sporting X", "Kobenhavn")]) is None
+    assert v([evento(visita="Lanus"), evento("Boca Juniors", "Belgrano")]) == ("postponed", None)   # jugaron con otros
+    assert v([evento("Belgrano", "River Plate")]) is None                                            # cruce al revés
+
+
+def test_el_equipo_es_el_mas_parecido_de_la_liga_no_cualquiera_que_se_parezca():
+    """26-dic: Kasimpasa–Alanyaspor (2-1) se tomaba por el cruce inexistente Kasimpasa–Antalyaspor."""
+    equipos = {i: {slugify(n)} for i, n in enumerate(("Kasimpasa", "Antalyaspor", "Alanyaspor", "Konyaspor"), 1)}
+    cal = [evento("Kasimpasa", "Alanyaspor")]
+    p = lambda visita: dict(P, away_team_id=visita)
+    assert rz.veredicto(p(2), cal, "expired", equipos, TORNEOS) == ("postponed", None)
+    assert rz.veredicto(p(3), cal, "expired", equipos, TORNEOS) == ("finished", (2, 1))
 
 
 def test_aplazado_abandonado_y_sin_terminar():
@@ -48,16 +56,14 @@ def test_aplazado_abandonado_y_sin_terminar():
     assert v([evento(tipo="inprogress", desc="2nd half")]) is None
 
 
-def test_sin_calendario_solo_cierra_si_propline_lo_da_por_expirado_y_ya_paso_una_semana():
-    assert v(None, "expired") == ("postponed", None)
-    assert v(None, "upcoming") is None and v(None) is None
-    assert v(None, "expired", dict(P, kickoff_utc=NOW - timedelta(days=4))) is None
+def test_sin_calendario_no_se_cierra_aunque_propline_lo_de_por_expirado():
+    assert v(None, "expired") is None and v(None) is None
 
 
 def test_exige_el_calendario_del_dia_de_nueva_york_y_lo_pide_con_tope(monkeypatch):
     monkeypatch.setattr(rz.pp, "_ligas", lambda: [dict(league_id="ar.primera", sport="soccer_argentina_primera")])
     monkeypatch.setattr(rz, "query", lambda q, p=(): [dict(P)])
-    monkeypatch.setattr(rz, "_nombres", lambda ids: NOMBRES)
+    monkeypatch.setattr(rz, "plantel", lambda liga, now: EQUIPOS)
     monkeypatch.setattr(rz.pm, "leer", lambda *a: {"status": "upcoming"})
     monkeypatch.setattr(rz, "cerrar", lambda p, veredicto: 1)
     archivado, pedidos = {KO.date() + timedelta(days=1): []}, []
