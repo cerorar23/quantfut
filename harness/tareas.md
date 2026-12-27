@@ -7,7 +7,9 @@
 - [x] Rutas de historial de fútbol, NBA y tenis; web y app conectadas; versión de la app 1.2.6+19.
 - [x] Desplegado el 27-dic (`b2d76303`, ver DEPLOYS.md).
 - [ ] Publicar en Play la app 1.2.6+19 (la sube el titular).
-- [ ] «Córners por equipo» con motor propio: el titular preguntó si se puede (27-dic); medido y viable, falta su visto bueno (`docs/historial_30_dias_20261227.md`).
+- [x] «Córners por equipo» con motor propio y cuota real desde 1,20 (`docs/corners_equipo_20261227.md`).
+- [ ] Desplegar worker y API con ese motor y comprobar el primer lote con `corners_home`/`corners_away` en `alta_prob_ext`.
+- [ ] Repetir su medición a finales de enero: hoy solo hay 116 pronósticos simulados.
 
 ## 26-dic-2026 · Destacado sellado de las ligas sin modelo (PR #606, `docs/destacado_sin_modelo_20261226.md`)
 - [x] Tabla `db/124`, elección antes del sello, ficha, historial y gratis del día. Desplegado el 27-dic 02:06 UTC (`7ba8546b`).

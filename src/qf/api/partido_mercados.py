@@ -289,7 +289,9 @@ _CASAS = {'bet365': 'bet365', 'betano': 'Betano', '1xbet': '1xBet', 'william_hil
           '888sport': '888sport', 'betway': 'Betway', 'betsson': 'Betsson', 'coolbet': 'Coolbet',
           'coderemx': 'Codere MX', 'codere': 'Codere', 'strendus': 'Strendus', 'marcaapuestas': 'Marca Apuestas',
           'sportium': 'Sportium', 'sofascore': 'SofaScore (ref.)', 'bovada': 'Bovada', 'betonlineag': 'BetOnline', 'bookmaker_eu': 'Bookmaker',
-          'heritage': 'Heritage', 'jazzsports': 'Jazz Sports'}
+          'heritage': 'Heritage', 'jazzsports': 'Jazz Sports', 'pinnacle': 'Pinnacle', 'betmgm': 'BetMGM',
+          'draftkings': 'DraftKings', 'hardrock': 'Hard Rock Bet', 'betrivers': 'BetRivers', 'betparx': 'betPARX',
+          'ballybet': 'Bally Bet', 'superbet_ro': 'Superbet', 'eplay24': 'E-Play24', 'thescorebet': 'theScore Bet'}
 
 
 def nombre_casa(casa) -> str | None:

@@ -1,6 +1,14 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · Motor de córners por equipo con cuota desde 1,20 (`futbol/motor-corners-equipo`)
+
+- **Decisión del titular:** cuota real de 1,20 o más; probabilidad del 65 al 85 %.
+- **Lee el archivo de PropLine, no `odds_snapshots`:** ahí solo entran Pinnacle y las casas admitidas, que casi nunca cotizan estas líneas.
+- **La menor entre modelo y mercado, y la cuota mediana:** la misma prudencia de los demás córners, y un precio que se encuentra de verdad.
+- **Se muestra desde el 65 % solo en estos mercados:** el mínimo general del 73 % los ocultaría. La regla de acceso no cambia para el resto.
+- **Sin ventaja demostrada:** 116 pronósticos simulados, 71,8 % prometido y 80,2 % real. Detalle: `docs/corners_equipo_20261227.md`.
+
 ## 2026-12-27 · Historial de 30 días en fútbol, NBA y tenis (`historial/30-dias-todas-las-lineas`)
 
 - **Decisión del titular:** ventana de 30 días y todas las líneas llenas.

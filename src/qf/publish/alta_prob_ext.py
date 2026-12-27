@@ -23,7 +23,7 @@ from ..db import execute, query
 from ..model.devig import devig
 from . import alta_prob as ap
 from . import alta_prob_datos as ad
-from . import hashchain
+from . import corners_equipo, hashchain
 from . import picks as pk
 from . import ventana
 
@@ -89,6 +89,39 @@ def candidatos(snap: pk.Snapshot, totales: list[dict], rho: float | None,
     return ap.elegir_ext(cands, excluir), ajuste
 
 
+def _insertar(fila: tuple) -> int:
+    return execute(
+        """INSERT INTO alta_prob_ext
+             (match_id, market, selection, line, prob, fair_price,
+              ref_price, ref_book, odds_source, odds_as_of, fit)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+           ON CONFLICT ON CONSTRAINT alta_prob_ext_uq DO NOTHING""", fila) or 0
+
+
+def _corners_equipo(partidos: list[dict], now: datetime, modelos, excluir: set[str], out: dict, dry_run: bool) -> None:
+    """Córners por equipo (`corners_equipo`). Un fallo aquí no quita los demás pronósticos del día."""
+    out["corners_equipo"] = 0
+    if not settings.corners_equipo_enabled:
+        return
+    try:
+        elegidos = corners_equipo.pronosticos(partidos, now, modelos, excluir)
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Fallo en los córners por equipo")
+        out["motivos"] = [*out["motivos"], f"Córners por equipo: {exc}"]
+        return
+    for m, e, observado in elegidos:
+        c = e.cand
+        if dry_run:
+            out["corners_equipo"] += 1
+            out["decisiones"].append({"match_id": m["match_id"], "market": c.market, "selection": c.selection,
+                                      "line": c.line, "prob": round(c.prob, 4), "ref_price": e.cuota, "ref_book": e.casa})
+            continue
+        n = _insertar((m["match_id"], c.market, c.selection, c.line, round(c.prob, 6), round(1.0 / c.prob, 4),
+                       e.cuota, e.casa, "propline", observado, json.dumps(e.fit)))
+        out["corners_equipo"] += n
+        out["elegidos"] += n
+
+
 def select_and_persist(now: datetime | None = None, dry_run: bool = False) -> dict:
     now = now or datetime.now(timezone.utc)
     hoy = now.astimezone(timezone.utc).date()
@@ -107,7 +140,8 @@ def select_and_persist(now: datetime | None = None, dry_run: bool = False) -> di
         return out
     from . import escalera_datos as ed
     excluir, rho, modelos = set(est["bloqueados"]), ad._rho_activo(), ed.Modelos(now)
-    for m in _partidos(now):
+    partidos = _partidos(now)
+    for m in partidos:
         snap = ad._snapshot(m["match_id"], m["kickoff_utc"], now)
         if snap is None:
             out["sin_precio"] += 1
@@ -132,12 +166,8 @@ def select_and_persist(now: datetime | None = None, dry_run: bool = False) -> di
                                           "selection": c.selection, "line": c.line,
                                           "prob": round(c.prob, 4), "ref_price": ref_price})
                 continue
-            out["elegidos"] += execute(
-                """INSERT INTO alta_prob_ext
-                     (match_id, market, selection, line, prob, fair_price,
-                      ref_price, ref_book, odds_source, odds_as_of, fit)
-                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                   ON CONFLICT ON CONSTRAINT alta_prob_ext_uq DO NOTHING""", fila) or 0
+            out["elegidos"] += _insertar(fila)
+    _corners_equipo(partidos, now, modelos, excluir, out, dry_run)
     log.info("Alta probabilidad ampliada: %s", {k: v for k, v in out.items() if k != "decisiones"})
     return out
 

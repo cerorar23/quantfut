@@ -157,8 +157,11 @@ def test_el_historial_conserva_los_pronosticos_del_lote_viejo_fuera_del_rango_nu
     ayer, manana = hoy - timedelta(days=1), hoy + timedelta(days=1)
     # Las dos filas de juguete se evalúan con una regla nueva (rango estrecho) que NO alcanza al lote viejo.
     with base.conn() as c:
-        c.execute("CREATE TEMP TABLE a (id int, prob numeric, batch_date date)")
+        c.execute("CREATE TEMP TABLE a (id int, prob numeric, batch_date date, market text DEFAULT 'totals')")
         c.execute("INSERT INTO a VALUES (1, 0.74, %s), (2, 0.74, %s), (3, 0.88, %s)", (ayer, manana, manana))
+        # Córners por equipo: desde el 65 % aunque el mínimo de la regla sea mayor; por debajo, tampoco.
+        c.execute("INSERT INTO a VALUES (4, 0.66, %s, 'corners_away'), (5, 0.64, %s, 'corners_home'), (6, 0.66, %s, 'corners')",
+                  (manana, manana, manana))
         c.execute("CREATE TEMP TABLE b AS SELECT DISTINCT batch_date FROM a")
         c.execute("INSERT INTO acceso_reglas (stream, vigente_desde, prob_min, prob_max, free_fraction, "
                   "creado_por, nota) VALUES ('alta_probabilidad', %s, 0.85, 0.90, 0.10, 'test', 'prueba')",
@@ -168,4 +171,4 @@ def test_el_historial_conserva_los_pronosticos_del_lote_viejo_fuera_del_rango_nu
                               f"WHERE {ar.RANGO_WHERE} ORDER BY a.id", (.73, .95)).fetchall()
         finally:
             c.rollback()
-    assert [f['id'] for f in filas] == [1, 3]    # el 74 % de ayer se conserva; el de mañana queda fuera
+    assert [f['id'] for f in filas] == [1, 3, 4]    # el 74 % de ayer se conserva; el de mañana queda fuera
