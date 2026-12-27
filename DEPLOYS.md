@@ -41,7 +41,8 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Verificado:** 0 diferencias con `main` en la API, `/health` 200, `/mobile/v1/rewards` sin Tapjoy, y `POST /rewards/callback/adgem` y el callback de Tapjoy en 503.
 - **App:** 1.2.7+20 (`quantfut-1.2.7+20-release.aab`) por subir a Play. Las versiones anteriores ya no ven Tapjoy.
 - **Sin ver todavía:** una oferta real acreditada. Falta el App ID y la Postback Key en el panel, y la URL del postback v3 en AdGem.
-- **Vuelta atrás:** `cp -p releases/compose-antes-20261227-135919.yml docker-compose.yml` en `~/quantfut` y recrear `api` (vuelve a `2e9390c3`). Antes, si ya se aplicó `db/125`: `DELETE FROM reward_providers WHERE provider='adgem' AND NOT EXISTS (SELECT 1 FROM reward_provider_events WHERE provider='adgem')`, para que la API antigua no falle. Tapjoy se puede restaurar desde `~/backups/adgem_20261227/` si existe el respaldo.
+- **Después:** otra sesión desplegó encima `quantfut-api:7f0f808e` (PR #615, registro en el #617), que incluye AdGem.
+- **Vuelta atrás:** ya no vale restaurar `releases/compose-antes-20261227-135919.yml`: quitaría también el #615. Para quitar AdGem, revertir el PR #614 en `main` y desplegar la API. Antes, si ya se aplicó `db/125`: `DELETE FROM reward_providers WHERE provider='adgem' AND NOT EXISTS (SELECT 1 FROM reward_provider_events WHERE provider='adgem')`, para que la API antigua no falle. Tapjoy se puede restaurar desde `~/backups/adgem_20261227/` si existe el respaldo.
 
 ### 2026-12-27 19:03 UTC · Motor de córners por equipo con cuota real desde 1,20 · worker y API `2e9390c3` (PR #612)
 - **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 612 y desplegar worker y API. CI 12 de 12.
