@@ -3,6 +3,10 @@
 > Recortado el 2026-11-10: aquí solo quedan las secciones con alguna tarea abierta. El backlog completo, con lo cerrado, está en
 > `harness/archivo/tareas_hasta_20261110.md`. Al cerrar la última tarea de una sección, muévela allí.
 
+## 26-dic-2026 · Destacado sellado de las ligas sin modelo (PR #606, `docs/destacado_sin_modelo_20261226.md`)
+- [x] Tabla `db/124`, elección antes del sello, ficha, historial y gratis del día. Desplegado el 27-dic 02:06 UTC (`7ba8546b`).
+- [ ] El 29-dic después de las 09:00 UTC: comprobar el primer lote con `destacados_mercado` (12 partidos de Championship) y su ficha al terminar.
+
 ## 24-dic-2026 · Tenis v2.3 (rama `tenis/v2-3-sombra`, `docs/tenis_capas_23_20261224.md`)
 - [x] Capa de mercado al corte, corrección de partidos largos, captura de cuotas en `tenis.precio_mercado`, compuertas y artefacto 2.3.
 - [x] Desplegado el 24-dic 22:37 UTC (`tenis-motor:fde73301`, DEPLOYS.md).
@@ -3486,6 +3490,7 @@ Detalle en `docs/parley_auditoria_20261119.md`.
 - [x] Auditoría: `docs/escalera_auditoria_20261226.md`.
 - [x] El titular eligió los cobros: ×2 · ×3,50 · ×4,50 · ×6 · ×7 · ×9, 10 días y escalones de 1,30 a 1,40 (`docs/escalera_cobros_20261226.md`).
 - [x] Tenis: solo circuitos liquidables y 36 h de espera antes de anular.
-- [ ] Desplegar worker y API juntos (visto bueno del titular) y ver el primer sello con la regla nueva.
+- [x] Desplegados worker y API el 26-dic a las 22:35 UTC (DEPLOYS.md).
+- [ ] Ver el primer sello con la regla nueva (lote del 27-dic, 09:00 UTC).
 - [ ] Con 100 escalones liquidados, comparar prometido y real por deporte, sobre todo las líneas de NBA.
 - [ ] Publicar la versión de la app que lee `prob_completar` y enseña el cobro.

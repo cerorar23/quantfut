@@ -64,6 +64,12 @@ export function resumenRacha(lista) {
   return { n: liquidados.length, aciertos: liquidados.filter(r => r === 'win').length, fallos: liquidados.filter(r => r === 'loss').length };
 }
 
+// Los parleys perdidos no se listan uno a uno en la web (decisión del titular, 26-dic-2026), pero siguen contando en
+// todos los totales: la lista de ganados va siempre al lado de «X de N».
+export function sinPerdidos(dias) {
+  return (dias ?? []).map(d => ({ ...d, tickets: (d.tickets ?? []).filter(t => t.outcome !== 'perdido') }));
+}
+
 export function primeraHuella(...fuentes) {
   for (const huella of fuentes) if (typeof huella === 'string' && /^[0-9a-f]{12,}$/i.test(huella)) return huella;
   return null;
@@ -127,12 +133,31 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
     return `<div class="cv-streak"><div class="cv-streak-head"><strong>Últimos ${ultimos.length} resultados</strong><span>${realNumber(aciertos)} ✓ · ${realNumber(fallos)} ✗</span></div><ol class="cv-dots" role="img" aria-label="${esc(label)}">${ultimos.map(r => `<li class="cv-dot ${r}"><span aria-hidden="true">${glyph[r]}</span></li>`).join('')}</ol><p class="cv-streak-note">Los ✗ se quedan. Es lo que hace creíble a los ✓.</p></div>`;
   }
 
-  function hero({ eyebrow, title, lead, big, bigLabel, bigSub, chips, extra = '' }) {
+  function dotsParley(lista) {
+    const ultimos = lista.slice(-RACHA_MAX);
+    const { aciertos, fallos } = resumenRacha(ultimos);
+    const visibles = ultimos.filter(r => r !== 'loss');
+    if (!aciertos && !fallos) return dots(lista);
+    const glyph = { win: '✓', push: '↺', open: '…' };
+    const label = `${aciertos} ganados de los últimos ${aciertos + fallos} parleys con resultado.`;
+    return `<div class="cv-streak"><div class="cv-streak-head"><strong>Parleys ganados</strong><span>${realNumber(aciertos)} de los últimos ${realNumber(aciertos + fallos)}</span></div>${visibles.length ? `<ol class="cv-dots" role="img" aria-label="${esc(label)}">${visibles.map(r => `<li class="cv-dot ${r}"><span aria-hidden="true">${glyph[r]}</span></li>`).join('')}</ol>` : ''}<p class="cv-streak-note">Los perdidos no se listan, pero cuentan en el total.</p></div>`;
+  }
+
+  function historialParley(anteriores, dia, ganados, n, periodo = 'en total') {
+    const dias = agruparHistorialPorDia(sinPerdidos(anteriores));
+    const total = n ? `<p class="cv-sub">${realNumber(ganados)} de ${realNumber(n)} parleys ganados ${periodo}. Los perdidos no se listan aquí, pero cuentan en esa cifra.</p>` : '';
+    const cuerpo = dias.length
+      ? dias.slice(0, 3).map(dia).join('') + (dias.length > 3 ? `<details class="cv-pasos-mas"><summary>Ver ${realNumber(dias.length - 3)} días anteriores</summary>${dias.slice(3).map(dia).join('')}</details>` : '')
+      : n ? '' : '<p>El historial empieza con el primer día sellado.</p>';
+    return `<div class="cv-section-head"><p class="eyebrow">DÍA POR DÍA</p><h2>Parleys ganados</h2></div>${total}${cuerpo}`;
+  }
+
+  function hero({ eyebrow, title, lead, big, bigLabel, bigSub, chips, extra = '', verTexto = 'Ver cada resultado ↓' }) {
     const isNeg = String(big).startsWith('-');
     return `<section class="cv-hero cyber-card cyber-card--holo" aria-label="Resumen de resultados">
       <div class="cv-hero-copy"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${lead}</p>
         <div class="cv-chips">${chips.join('')}</div>
-        <div class="cv-actions"><button type="button" class="primary-button" data-route="planes">Ver planes VIP</button><button type="button" class="text-link" data-action="cv-scroll" data-target="cv-historial">Ver cada resultado ↓</button></div></div>
+        <div class="cv-actions"><button type="button" class="primary-button" data-route="planes">Ver planes VIP</button><button type="button" class="text-link" data-action="cv-scroll" data-target="cv-historial">${verTexto}</button></div></div>
       <div class="cv-hero-proof"><span class="cv-big cyber-text-glow ${isNeg ? 'cv-neg' : 'cyber-text-glow--green'}">${big}</span><span class="cv-big-label">${bigLabel}</span><p class="cv-big-sub">${bigSub}</p>${extra}</div>
     </section>`;
   }
@@ -271,6 +296,9 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
     return `<details class="cv-paso cv-tk ${cls}"><summary><span class="cv-paso-ic" aria-hidden="true">${marca}</span><span class="cv-paso-main"><strong>${etiqueta} · ${realNumber(t.n_patas)} patas${t.tipo === 'same_game' ? ' · un partido' : ''}</strong><small>${esc(res)}${prob}${t.factor_pago != null ? ` · pagó ×${realNumber(t.factor_pago, 2)}` : ''}</small></span><span class="cv-paso-cuota"><strong>${realNumber(t.cuota_total, 2)}</strong><small>cuota</small></span></summary><ul class="cv-legs">${(t.patas ?? []).map(pata).join('')}</ul></details>`;
   }
 
+  // `informe_publico_v2` solo envía los últimos 30 días: la cuenta no es de siempre y hay que decirlo.
+  const VENTANA_PARLEY = 'en los últimos 30 días';
+
   function parleyV2View(data) {
     const v2 = data.v2;
     const dias = v2?.dias ?? [];
@@ -314,13 +342,14 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
 
     const heroCard = hero({
       eyebrow: 'COMBINADAS · PARLEY DEL DÍA',
-      title: n ? `<em>${realNumber(ganados)} de ${realNumber(n)}</em> parlays ganados, todos a la vista` : 'Parley del día · Multideporte',
+      verTexto: 'Ver los ganados ↓',
+      title: n ? `<em>${realNumber(ganados)} de ${realNumber(n)}</em> parlays ganados` : 'Parley del día · Multideporte',
       lead: porProbabilidad
-        ? `${niveles.length ? `Hasta ${realNumber(niveles.length)} combinadas` : 'Combinadas'} al día de fútbol, tenis y NBA, de la más probable a la de más cuota. Primero se busca la probabilidad de acertar y después la cuota. Cada una se sella antes de los partidos y las perdidas se quedan en el historial.${desglose}`
-        : `Cuatro objetivos de cuota al día (${targets.map(t => realNumber(t, 2)).join(' · ')}) combinando fútbol, tenis y NBA con la menor cantidad de patas posible. Cada combinada se sella antes de los partidos y las perdidas se quedan en el historial.`,
+        ? `${niveles.length ? `Hasta ${realNumber(niveles.length)} combinadas` : 'Combinadas'} al día de fútbol, tenis y NBA, de la más probable a la de más cuota. Primero se busca la probabilidad de acertar y después la cuota. Cada una se sella antes de los partidos y las perdidas cuentan en el total. La cuenta es de los últimos 30 días.${desglose}`
+        : `Cuatro objetivos de cuota al día (${targets.map(t => realNumber(t, 2)).join(' · ')}) combinando fútbol, tenis y NBA con la menor cantidad de patas posible. Cada combinada se sella antes de los partidos y las perdidas cuentan en el total. La cuenta es de los últimos 30 días.`,
       big: conPatas ? conSigno(patas.neto) : n ? unidades(totalGanancia) : '—',
       bigLabel: conPatas ? 'patas acertadas menos falladas' : 'ganancia acumulada',
-      bigSub: conPatas ? `${realNumber(patas.aciertos)} patas acertadas y ${realNumber(patas.fallos)} falladas · ganancia ${unidades(totalGanancia)} sobre ${realNumber(n, 0)} u (1 u por parlay) · rendimiento ${realPercent(roi, 1)}` : n ? `sobre ${realNumber(n, 0)} u invertidas (1 u por parlay) · rendimiento ${realPercent(roi, 1)} · ${realPercent((ganados / n) * 100, 1)} acierto` : 'Lotes sellados al día · historial transparente',
+      bigSub: conPatas ? `${realNumber(patas.aciertos)} patas acertadas y ${realNumber(patas.fallos)} falladas · ganancia ${unidades(totalGanancia)} sobre ${realNumber(n, 0)} u (1 u por parlay) · rendimiento ${realPercent(roi, 1)}` : n ? `sobre ${realNumber(n, 0)} u invertidas (1 u por parlay) · rendimiento ${realPercent(roi, 1)} · ${realPercent((ganados / n) * 100, 1)} acierto` : 'Lotes sellados al día',
       chips: [
         badge(v2?.activo ? 'Parley activo' : 'Parley inactivo', v2?.activo ? 'good' : 'muted'),
         badge('Fútbol · Tenis · NBA', 'accent'),
@@ -331,7 +360,7 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
       ? curva(patas.serie, { unidadLabel: 'patas', titulo: 'Patas: aciertos menos fallos', valor: conSigno, nota: 'Cada pata acertada suma 1 y cada fallada resta 1. Cuenta patas, no dinero: un parley se pierde con una sola pata fallada.' })
       : curva(serie, { unidadLabel: 'parlays', nota: 'La curva incluye las combinadas perdidas: cada bajada es un parley perdido.' });
 
-    const racha = dots(lista);
+    const racha = dotsParley(lista);
 
     const tarjetasHoy = tickets.map(t => {
       if (t.locked && nivelDe(t)) {
@@ -370,24 +399,23 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
       ? `<p class="cv-sub">${esc(String(ultimo.dia))}${huella ? ` · lote sellado <code>${hash(huella)}</code>` : ''}. Se elige después del lote diario y antes de los partidos: fútbol, tenis y NBA. Una pata que falla lo pierde.</p><div class="cv-list cv-card-grid">${tarjetasHoy}</div>`
       : `<div class="cv-empty cyber-card"><h3>${!v2?.activo ? 'El parley del día todavía no está activo' : v2.estado_hoy === 'pendiente' ? 'El parley de hoy aún no se ha elegido' : 'Hoy no hay combinaciones que cumplan la regla'}</h3><p>${v2?.activo && v2.estado_hoy === 'pendiente' ? 'Se elige entre las 03:35 y las 04:00 (hora de Ciudad de México), antes de los partidos.' : 'Sin combinaciones válidas, no se fuerza ninguna.'}</p></div>`;
 
-    const agrupados = agruparHistorialPorDia(anteriores);
     const dia = d => `<details class="cv-day"><summary><strong>${esc(String(d.dia))}</strong><span>${(d.tickets ?? []).filter(t => !t.locked).map(t => `<i class="cv-mini ${t.outcome === 'ganado' ? 'win' : t.outcome === 'perdido' ? 'loss' : 'open'}">${realNumber(t.cuota_total, 2)} ${t.outcome ? (t.outcome === 'ganado' ? '✓' : t.outcome === 'perdido' ? '✗' : '↺') : '…'}</i>`).join('')}</span></summary><div class="cv-pasos">${(d.tickets ?? []).filter(t => !t.locked).map(ticketFila).join('')}</div></details>`;
-    const historial = `<section class="cv-section" id="cv-historial" tabindex="-1" aria-label="Días anteriores"><div class="cv-section-head"><p class="eyebrow">DÍA POR DÍA</p><h2>Cada parley, también los que se perdieron</h2></div>${agrupados.length ? agrupados.slice(0, 3).map(dia).join('') + (agrupados.length > 3 ? `<details class="cv-pasos-mas"><summary>Ver ${realNumber(agrupados.length - 3)} días anteriores</summary>${agrupados.slice(3).map(dia).join('')}</details>` : '') : '<p>El historial empieza con el primer día sellado.</p>'}</section>`;
+    const historial = `<section class="cv-section" id="cv-historial" tabindex="-1" aria-label="Días anteriores">${historialParley(anteriores, dia, ganados, n, VENTANA_PARLEY)}</section>`;
 
     return sectionLayout(`${heroCard}
       <section class="cv-section" aria-label="Parley de hoy"><div class="cv-section-head"><p class="eyebrow">PARLEY DEL DÍA · FÚTBOL, TENIS Y NBA</p><h2>${porProbabilidad ? 'Primero la probabilidad, después la cuota' : 'Cuatro objetivos de cuota, menos patas'}</h2></div>${hoy}<button type="button" class="text-link" data-action="refresh-public">Actualizar ↻</button></section>
       ${ctaBand(bloqueados, 'Ves el rango de cuota. Las patas del parley se abren con VIP.')}
       ${planCompare(
-        [porProbabilidad ? 'El parley más probable de cada día' : 'El objetivo 2,10 gratis de cada día', 'Todos los parlays ya liquidados, con sus patas y deportes', 'El historial completo y la comprobación en la cadena'],
+        [porProbabilidad ? 'El parley más probable de cada día' : 'El objetivo 2,10 gratis de cada día', 'Los parlays ganados, con sus patas y deportes', 'La cuenta de ganados y perdidos de los últimos 30 días y la comprobación en la cadena'],
         [porProbabilidad ? `Todos los niveles de cada día${niveles.length ? ` (cuota desde ${niveles.map(e => realNumber(e.cuota_min, 2)).join(' · ')})` : ''}` : 'Los 4 objetivos de cada día (2,10 · 3,10 · 8,20 · 12,10)', 'Fútbol, tenis y NBA combinados con menos patas', 'Todas las patas con cuota, probabilidad y casa', 'Todo sellado antes de los partidos']
       )}
       ${faq([
         porProbabilidad ? ['¿Cómo se eligen los partidos?', `De todos los partidos del día se toman solo las patas que las casas ven con un 60 % o más, quitando su margen. En cada nivel se elige la combinación con más probabilidad de acertar entera${niveles.length ? ` (como mínimo ${niveles.map(e => `${realNumber(e.p_min * 100, 0)} %`).join(', ')})` : ''} y ningún partido se repite. Si ninguna llega, ese nivel no sale.`] : ['¿Por qué cuatro objetivos de cuota en vez de escalones fijos?', 'Porque fijar objetivos (2,10 · 3,10 · 8,20 · 12,10) permite buscar la combinación con el menor número de patas que alcance la cuota deseada entre fútbol, tenis y NBA, reduciendo el riesgo.'],
-        ...(deAntes.length ? [['¿Por qué cambió la regla?', `La anterior perseguía cuotas fijas (2,10 · 3,10 · 8,20 · 12,10), y las dos más altas fallaban casi siempre. Sus resultados, ${cuenta(deAntes)}, siguen en el historial y en la cuenta total.`]] : []),
-        ['¿Por qué una combinada si cada pata tiene margen?', 'Porque el margen se paga en cada pata y se multiplica. Por eso se eligen combinaciones con pocas patas y alta probabilidad, enseñando el historial entero: no se vende como ganancia asegurada.'],
-        ['¿Y si se pierde una pata?', 'Se pierde la combinada entera. Queda en el historial con la pata que falló.'],
+        ...(deAntes.length ? [['¿Por qué cambió la regla?', `La anterior perseguía cuotas fijas (2,10 · 3,10 · 8,20 · 12,10), y las dos más altas fallaban casi siempre. Sus resultados, ${cuenta(deAntes)}, siguen en la cuenta mientras estén dentro de los últimos 30 días.`]] : []),
+        ['¿Por qué una combinada si cada pata tiene margen?', 'Porque el margen se paga en cada pata y se multiplica. Por eso se eligen combinaciones con pocas patas y alta probabilidad, contando también las perdidas: no se vende como ganancia asegurada.'],
+        ['¿Y si se pierde una pata?', 'Se pierde la combinada entera y cuenta como perdida en el total.'],
         ['¿Qué deportes entran en el parley?', 'Fútbol, tenis y NBA. Se seleccionan tras el sellado del lote diario y antes de que inicien los partidos.'],
-        ['¿Hay garantía de ganancia?', 'No. Ninguna racha asegura la siguiente. Las apuestas combinadas tienen alta varianza y se muestran con total transparencia.'],
+        ['¿Hay garantía de ganancia?', 'No. Ninguna racha asegura la siguiente. Las apuestas combinadas tienen alta varianza y se pierden a menudo.'],
       ])}
       ${legal}`, `${racha}${historial}${sealBlock(huella)}${grafica ? `<div class="cv-summary-chart">${grafica}</div>` : ''}`);
   }
@@ -406,15 +434,16 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
 
     const heroCard = hero({
       eyebrow: 'COMBINADAS · PARLEY DEL DÍA',
-      title: total ? `<em>${realNumber(total.aciertos)} de ${realNumber(total.n)}</em> parlays ganados, todos a la vista` : 'Parley del día',
-      lead: 'De 1 a 5 combinadas al día, una por escalón de cuota: la combinación más probable de todos los mercados. Cada una se sella antes del partido y las perdidas se quedan en el historial.',
+      verTexto: 'Ver los ganados ↓',
+      title: total ? `<em>${realNumber(total.aciertos)} de ${realNumber(total.n)}</em> parlays ganados` : 'Parley del día',
+      lead: 'De 1 a 5 combinadas al día, una por escalón de cuota: la combinación más probable de todos los mercados. Cada una se sella antes del partido y las perdidas cuentan en el total.',
       big: total ? unidades(total.unidades) : '—',
       bigLabel: 'resultado en unidades (1 u por parlay)',
       bigSub: total ? `${realNumber(total.n)} parlays liquidados · rendimiento ${realPercent(total.roi, 1)} · prometido medio ${pct(total.prob_media)}` : 'Todavía no hay parlays liquidados',
       chips: [badge(activo ? 'Parley activo' : 'Parley inactivo', activo ? 'good' : 'muted'), badge('Datos del servidor', 'accent')].filter(Boolean),
     });
 
-    const racha = dots(lista);
+    const racha = dotsParley(lista);
     const escalera = escalones.length ? escalones.map(e => {
       const t = delDia.get(e.escalon);
       if (t && !t.locked) return ticket(t);
@@ -426,19 +455,18 @@ export function createConversionViews({ esc, realNumber, realPercent, realDate, 
     const filas = Object.entries(porEscalon).sort((a, b) => Number(a[0]) - Number(b[0])).map(([e, b]) => `<div class="cv-row" role="listitem"><span class="cv-row-name">Escalón ${esc(e)}</span>${meter(b.acierto_real, 'cyber-progress--green')}<strong>${realNumber(b.aciertos)} de ${realNumber(b.n)}</strong><small>real ${pct(b.acierto_real, 0)} · prometido ${pct(b.prob_media, 0)} · <span class="${Number(b.unidades) >= 0 ? 'cv-pos' : 'cv-neg'}">${unidades(b.unidades)}</span></small></div>`).join('');
     const prueba = `<section class="cv-section" id="cv-historial" tabindex="-1" aria-label="Historial del parley"><div class="cv-section-head"><p class="eyebrow">HISTORIAL PÚBLICO</p><h2>Prometido frente a real, escalón por escalón</h2></div>${filas ? `<div class="cv-rows" role="list">${filas}</div>` : '<p>El historial empieza con el primer día sellado.</p>'}</section>`;
 
-    const agrupados = agruparHistorialPorDia(anteriores);
     const dia = d => `<details class="cv-day"><summary><strong>${esc(String(d.dia))}</strong><span>${(d.tickets ?? []).filter(t => !t.locked).map(t => `<i class="cv-mini ${t.outcome === 'ganado' ? 'win' : t.outcome === 'perdido' ? 'loss' : 'open'}">${realNumber(t.cuota_total, 2)} ${t.outcome ? (t.outcome === 'ganado' ? '✓' : t.outcome === 'perdido' ? '✗' : '↺') : '…'}</i>`).join('')}</span></summary><div class="cv-list">${(d.tickets ?? []).filter(t => !t.locked).map(ticket).join('')}</div></details>`;
-    const historial = `<section class="cv-section" aria-label="Días anteriores"><div class="cv-section-head"><p class="eyebrow">DÍA POR DÍA</p><h2>Cada parley, también los que se perdieron</h2></div>${agrupados.length ? agrupados.slice(0, 3).map(dia).join('') + (agrupados.length > 3 ? `<details class="cv-pasos-mas"><summary>Ver ${realNumber(agrupados.length - 3)} días anteriores</summary>${agrupados.slice(3).map(dia).join('')}</details>` : '') : '<p>El historial empieza con el primer día sellado.</p>'}</section>`;
+    const historial = `<section class="cv-section" aria-label="Días anteriores">${historialParley(anteriores, dia, total?.aciertos ?? 0, total?.n ?? 0)}</section>`;
 
     return sectionLayout(`${heroCard}
       <section class="cv-section" aria-label="Parley de hoy"><div class="cv-section-head"><p class="eyebrow">LOS 5 ESCALONES DE HOY</p><h2>Elige hasta dónde subir</h2></div>${hoy}<button type="button" class="text-link" data-action="refresh-public">Actualizar ↻</button></section>
       ${ctaBand(bloqueados, 'Ves el escalón y su rango de cuota. Las patas del parley se abren con VIP.')}
-      ${planCompare(['El escalón gratis de cada día', 'Todos los parlays ya liquidados, con sus patas', 'El historial completo y la comprobación en la cadena'], ['Los 5 escalones de cada día', 'Todas las patas con cuota, probabilidad y casa', 'Todo sellado antes del partido'])}
+      ${planCompare(['El escalón gratis de cada día', 'Los parlays ganados, con sus patas', 'La cuenta total de ganados y perdidos y la comprobación en la cadena'], ['Los 5 escalones de cada día', 'Todas las patas con cuota, probabilidad y casa', 'Todo sellado antes del partido'])}
       ${faq([
-        ['¿Por qué una combinada si cada pata tiene margen?', 'Porque el margen se paga en cada pata y se multiplica. Por eso se elige la combinación más probable y se enseña el historial entero: no se vende como valor.'],
-        ['¿Y si se pierde una pata?', 'Se pierde la combinada entera. Está en el historial con la pata que falló.'],
+        ['¿Por qué una combinada si cada pata tiene margen?', 'Porque el margen se paga en cada pata y se multiplica. Por eso se elige la combinación más probable y se cuentan también las perdidas: no se vende como valor.'],
+        ['¿Y si se pierde una pata?', 'Se pierde la combinada entera y cuenta como perdida en el total.'],
         ['¿Qué significa «1 de cada X»?', 'Es la probabilidad conjunta en frecuencia: 1 de cada 2 es 50 %. A cuota más alta, sale menos a menudo.'],
-        ['¿Hay garantía de ganancia?', 'No. Ninguna racha asegura la siguiente. Las apuestas combinadas tienen alta varianza y se muestran con total transparencia.'],
+        ['¿Hay garantía de ganancia?', 'No. Ninguna racha asegura la siguiente. Las apuestas combinadas tienen alta varianza y se pierden a menudo.'],
       ])}
       ${legal}`, `${racha}${historial}${prueba}${sealBlock(huella)}`);
   }

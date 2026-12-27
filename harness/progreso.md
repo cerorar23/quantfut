@@ -1,6 +1,19 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 · Destacado sellado de las ligas sin modelo (`futbol/destacado-sin-modelo`)
+
+- **Decisión del titular:** sellar con las cuotas el destacado de Championship, 2. Bundesliga, Suiza y Noruega, sin encender el modelo.
+- **Por qué una tabla propia (`db/124`) y no `predictions`:** una fila ahí contaría como pronóstico del motor en métricas, sello por partido y picks.
+- **El ancla no va en el lote:** es el precio justo de Pinnacle, que no se publica desde el 3-oct.
+- **Orden de despliegue:** `db/124` antes que el worker; sin la tabla fallaría el sello diario. Desplegado el 27-dic a las 02:06 UTC. Detalle: `docs/destacado_sin_modelo_20261226.md`.
+
+## 2026-12-26 — El parley ya no lista los perdidos (`web/parley-solo-ganados`)
+- **Petición del titular:** quitar los parleys perdidos de «Últimos 30» y «Día por día» en `/parley-del-dia/`.
+- **El total se queda:** la lista va siempre junto a «X de N ganados», y la ganancia y la curva siguen contando los perdidos. Sin esa cifra,
+  una lista solo de aciertos haría creer que casi todos se ganan (son 20 de 97).
+- **Textos:** se retira la promesa de que los perdidos están a la vista. API, base y cadena de hashes no cambian; los de hoy se ven aunque fallen.
+
 ## 2026-12-26 · Championship: segunda medición, sigue sin modelo (`medicion/championship-20261226`)
 
 - **No se activa:** 802 partidos, mejora del 1,25 % sobre la frecuencia de la liga con un intervalo que incluye 0 (C2). Igual que en noviembre.
@@ -24,7 +37,7 @@
 - **NBA:** en hándicap y total no se toma un precio mejor que el justo. Es de consenso, y ahí se acertaba de 1 a 7 puntos menos de lo prometido.
 - **Tenis:** 36 h de espera antes de anular y solo ATP, WTA y Challenger.
 - **App:** se quita el rango 75-97 %, que habría ocultado los escalones nuevos.
-- **Sin desplegar.** Detalle: `docs/escalera_cobros_20261226.md`.
+- **Desplegado** el 26-dic a las 22:35 UTC (worker y API `522e463f`). Detalle: `docs/escalera_cobros_20261226.md`.
 
 ## 2026-12-26 · Auditoría del reto escalera (`auditoria/escalera-20261226`)
 

@@ -225,6 +225,14 @@ def _collect(batch_date: date) -> dict:
            ORDER BY decided_at, seg_id""",
         (batch_date,),
     ) if con_tarjetas else []
+    # Destacados de los partidos que el modelo no predice (db/124). El ancla no se incluye: es el precio justo de Pinnacle.
+    destacados = query(
+        """SELECT match_id, web_destacado, decided_at
+           FROM destacado_mercado
+           WHERE (decided_at AT TIME ZONE 'UTC')::date = %s
+           ORDER BY decided_at, match_id""",
+        (batch_date,),
+    )
     payload = {
         "batch_date": batch_date.isoformat(),
         "model_version": settings.model_version,
@@ -248,6 +256,8 @@ def _collect(batch_date: date) -> dict:
         payload["escalera"] = {"retos": retos, "pasos": escalones}
     if con_parley:
         payload["parley"] = {"tickets": parley_tickets, "patas": parley_patas}
+    if destacados:      # solo si los hay: los lotes anteriores a la tabla conservan exactamente sus claves
+        payload["destacados_mercado"] = destacados
     return payload
 
 
@@ -269,8 +279,9 @@ def seal(batch_date: date | None = None, git_push: bool = True) -> dict:
 
     payload = _collect(batch_date)
     # Un día sin partidos de fútbol (parón de ligas) sigue sellando si trae escalones del reto
-    # (NBA y tenis): lo elegido ANTES de sellar tiene que quedar sellado o no se muestra nunca.
-    if payload["n_predictions"] == 0 and not (payload.get("escalera") or {}).get("pasos"):
+    # (NBA y tenis) o destacados de ligas sin modelo: lo elegido ANTES de sellar tiene que quedar sellado o no se muestra nunca.
+    if (payload["n_predictions"] == 0 and not (payload.get("escalera") or {}).get("pasos")
+            and not payload.get("destacados_mercado")):
         log.info("Sin predicciones para %s, no se sella nada.", batch_date)
         return {}
 
@@ -538,8 +549,8 @@ def _ids_de_partidos(payload: dict) -> list[str]:
     parley = payload.get("parley") or {}
     filas = [*payload.get("predictions", []), *payload.get("picks", []),
              *payload.get("alta_probabilidad", []), *payload.get("alta_ext", []),
-             *payload.get("tarjetas_seg", []), *escalera.get("pasos", []),
-             *parley.get("patas", [])]
+             *payload.get("tarjetas_seg", []), *payload.get("destacados_mercado", []),
+             *escalera.get("pasos", []), *parley.get("patas", [])]
     return sorted({f["match_id"] for f in filas if f.get("match_id")})
 
 

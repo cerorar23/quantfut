@@ -33,6 +33,47 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 02:15 UTC · La cuenta del parley dice que es de los últimos 30 días · SOLO API `21a74789` (PR #607)
+- **Autorización:** la misma del PR #605 («Fusiona y despliega»): corrige un texto de ese cambio. CI 12 de 12.
+- **Qué cambia:** «en total» pasa a «en los últimos 30 días», que es lo que envía `informe_publico_v2`. Capa sobre `7ba8546b`, con la otra sesión ya terminada. El worker sigue en `7ba8546b`.
+- **Verificado:** 0 diferencias con `main` en los dos, 0 reinicios, las tres redes, 12 rutas en 200 y el texto nuevo en el dominio real, sin errores de consola.
+- **Se deja a propósito:** la descripción guardada en el panel (`web_page_contents`, `spa:parley`) sigue diciendo que el resultado se publica «también cuando falla» (decisión del titular).
+- **Vuelta atrás:** `cp -p releases/compose-antes-20261226-201513.yml docker-compose.yml` en `~/quantfut` y recrear `api` (vuelve a `7ba8546b` y conserva el worker).
+
+### 2026-12-27 02:06 UTC · Destacado sellado de las ligas sin modelo · worker y API `7ba8546b`, `db/124` (PR #606)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 606 y desplegarlo. CI 12 de 12.
+- **Qué cambia:** `docs/destacado_sin_modelo_20261226.md`. No enciende ningún modelo. Sin cambios de cron.
+- **Orden:** `db/124` ensayada con `ROLLBACK` y aplicada antes que el worker; después worker y API. Capa sobre `5444642a` (worker) y `5c7cc6f3` (API, PR #605 de otra sesión, desplegado a las 01:59 UTC); lo demás coincidía con `main`.
+- **Verificado:** 0 diferencias con `main`, 0 reinicios, `/health` 200, las tres redes de la API y 1.146 lotes de la cadena correctos con el código nuevo.
+- **Simulacro sin escribir**, con las cuotas de esa hora: los 12 partidos de Championship del 29-dic tendrían destacado. El 27 y el 28-dic no hay partidos de estas ligas.
+- **Sin ver todavía:** el primer sello real con destacados de este tipo, en el lote del 29-dic (09:00 UTC).
+- **Vuelta atrás:** worker `releases/compose-antes-20261226-200551.yml` (`5444642a`, con la API `5c7cc6f3`); API `releases/compose-antes-20261226-200610.yml` (`5c7cc6f3`, conserva el worker nuevo) y recrear. No borrar `destacado_mercado`. Para solo dejar de elegir, `DESTACADO_SIN_MODELO_ENABLED=0` en el worker.
+
+### 2026-12-27 01:59 UTC · El parley deja de listar los perdidos y conserva el total · SOLO API `5c7cc6f3` (PR #605)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 605 y desplegarlo en la web. CI 12 de 12.
+- **Qué cambia:** `conversion-views.js` (vista del parley), versión de caché en `app.js` e `index.html`, y la descripción de `rutas_web.py`. Capa sobre `5444642a`. El worker no se toca: difiere de `main` solo en `api/rutas_web.py`, que no usa.
+- **Verificado:** 0 diferencias con `main` en la API, 0 reinicios, las tres redes, 11 rutas en 200 y `/parley-del-dia/` en el dominio real sin ✗ ni errores de consola.
+- **Visto al verificar:** «en total» era inexacto, porque el servidor solo envía 30 días. Se corrige en el PR siguiente.
+- **Vuelta atrás:** `cp -p releases/compose-antes-20261226-195926.yml docker-compose.yml` en `~/quantfut` y recrear `api`.
+
+### 2026-12-26 22:53 UTC · Aviso de pronósticos sin cerrar también en tarjetas, NBA y tenis · worker y API `5444642a` y cron del host (PR #601)
+- **Autorización:** «si hazlo» del titular, a la oferta de ampliar el aviso a tarjetas, NBA y tenis. CI 12 de 12.
+- **Qué cambia:** `health.check_open_settlements` suma las tarjetas (worker, y API por el panel `/control`). Capa sobre `522e463f`; solo cambia `ingest/health.py`.
+- **Cron del host:** `~/quantfut/scripts/vigilar_cierres.py` (hash igual a `main`) y la línea `5 7 * * * … # vigilar-cierres`. Solo lee `nba-db` y `tenis-db`.
+- **Verificado:** simulacro con el entorno del cron, sin fallos: 82 partidos de NBA con marcador y caja; tenis, 25 de 98 sin resultado (rondas previas que TML no trae). 0 diferencias con `main`, 0 reinicios, `/health` 200 y las tres redes de la API.
+- **Sin ver todavía:** la primera pasada del cron, el 27-dic a las 07:05 UTC. No se ha enviado ningún aviso de prueba.
+- **Vuelta atrás:** `crontab ~/backups/cierres_20261226/crontab-host.antes-vigilar-cierres` (o quitar esa línea); worker `releases/compose-antes-20261226-165206.yml`, API `releases/compose-antes-20261226-165227.yml` (conserva el worker nuevo) y recrear.
+
+### 2026-12-26 22:35 UTC · Escalera: cobros ×2 a ×9 con cuotas de 1,30 a 1,40 · worker y API `522e463f` (PR #597, incluye el #595)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 597 y desplegar la escalera nueva en el worker y la API. CI 12 de 12.
+- **Qué cambia:** `docs/escalera_cobros_20261226.md`. Sin migración ni cambios de cron.
+- **Método:** `scripts/deploy.sh construir|ensayo|desplegar`, capa sobre `5639ff44` (worker) y `2eb76442` (API). Antes, las únicas diferencias con `main` eran los archivos del PR y `rezagados.py` en la API.
+- **Verificado:** 0 diferencias con `main` en los dos, 0 reinicios, `/health` 200, las tres redes de la API y `/reto-escalera/` con el texto y las probabilidades nuevas. El simulacro en el worker abriría el ×2 y seguiría el reto 81 con su regla.
+- **Caché de la web:** `conversion-views.js` conserva su versión en `index.html`, así que quien ya lo tenía puede ver el texto anterior hasta 4 h (`max-age=14400`). Caduca antes del primer reto nuevo.
+- **Sin ver todavía:** el primer sello con la regla nueva, en el lote diario del 27-dic (09:00 UTC).
+- **Retos anteriores:** 73, 76, 79, 80 y 81 siguen con su regla y no ocupan cobro.
+- **Vuelta atrás:** worker `releases/compose-antes-20261226-163457.yml`, API `releases/compose-antes-20261226-163517.yml` (conserva el worker nuevo) y recrear cada servicio.
+
 ### 2026-12-26 22:16 UTC · Nada queda abierto en ningún módulo · worker `5639ff44`, API `2eb76442`, `db/123`, PropLine `releases/2eb76442` (PR #598 y #599)
 - **Autorización:** «Despliega y cierra» del titular, a la pregunta de si fusionar el PR 598, desplegarlo y cerrar lo atrasado. CI 12 de 12 en los dos PR.
 - **Qué cambia:** `docs/cierres_auditoria_20261226.md`. Migración `db/123` ensayada con `ROLLBACK` y aplicada antes del worker.
