@@ -150,6 +150,8 @@ class Settings:
     # Seguimiento sin publicar de tarjetas (tabla tarjetas_seg, 2026-10-14). ENCENDIDO por
     # defecto: no publica nada y activarlo por entorno exigiría recrear el worker.
     tarjetas_seg_enabled: bool = os.getenv("TARJETAS_SEG_ENABLED", "1") in ("1", "true", "True")
+    # Destacado sellado de los partidos que el modelo no predice, con las cuotas (db/124, decisión del titular, 26-dic-2026).
+    destacado_sin_modelo_enabled: bool = os.getenv("DESTACADO_SIN_MODELO_ENABLED", "1") in ("1", "true", "True")
 
     # Dónde descargar la app, que enseña la página de invitación `/i/CODIGO`. Vacío = sin botón
     # (la app aún no está en una tienda).

@@ -5,6 +5,7 @@ import os
 # activarlo por entorno obligaría a recrear el worker). Las pruebas del job diario no
 # simulan su consulta, así que arrancan con él apagado; las suyas lo encienden a mano.
 os.environ.setdefault("TARJETAS_SEG_ENABLED", "0")
+os.environ.setdefault("DESTACADO_SIN_MODELO_ENABLED", "0")      # igual: sus pruebas lo encienden a mano
 
 
 import pytest  # noqa: E402
