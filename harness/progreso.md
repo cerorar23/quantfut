@@ -14,6 +14,13 @@
   una lista solo de aciertos haría creer que casi todos se ganan (son 20 de 97).
 - **Textos:** se retira la promesa de que los perdidos están a la vista. API, base y cadena de hashes no cambian; los de hoy se ven aunque fallen.
 
+## 2026-12-26 · Championship: segunda medición, sigue sin modelo (`medicion/championship-20261226`)
+
+- **No se activa:** 802 partidos, mejora del 1,25 % sobre la frecuencia de la liga con un intervalo que incluye 0 (C2). Igual que en noviembre.
+- **Riesgo para la Premier:** añadirla la empeora 0,0142 de log-loss, IC95 [−0,0007, +0,0290], sobre todo por tres recién ascendidos.
+- **Mercados:** las cuatro familias cumplen lo prometido, pero solo córners por equipo y tarjetas altas distinguen partidos; en más/menos goles y ambos marcan no aporta.
+- **No repetir cada pocas semanas:** solo había 96 partidos nuevos. Detalle: `docs/backtest_championship_20261226.md`.
+
 ## 2026-12-26 — El aviso de «sin cerrar» cubre todos los deportes
 - **Petición del titular:** que ningún módulo quede sin vigilar. `health.check_open_settlements` suma las tarjetas; NBA y tenis viven en
   bases que el worker no ve y los vigila `scripts/vigilar_cierres.py` (cron del host, una vez al día, solo lectura).
