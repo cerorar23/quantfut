@@ -10,6 +10,15 @@
   AdGem no documenta reversiones, así que no hay ruta de reversión.
 - **La fila de Tapjoy se conserva si tiene eventos (FK)**, apagada y sin listarse (`db/125`). Un GET a `/rewards/callback/adgem` se rechaza (405), para no caer en la rama sin firma de RevU.
 
+## 2026-12-27 · Avisos push: plan completo con tope de 7 (`push/avisos-app`)
+
+- **Decisión del titular:** 7 avisos al día como máximo (antes 5) y cada uno abre su sección.
+- **Una hora por tipo:** el lote se sella de madrugada en América; sin horas, todo saldría junto a las 08:00 en un único aviso que abre la bandeja.
+- **Silencio hasta las 08:00, no las 09:00:** en México el 27 % de los partidos empieza antes de las 09:00.
+- **Resultados activados de serie, también los malos días:** es lo que da confianza y ya se ven en la app.
+- **La app pregunta en Inicio, una vez, y solo con los envíos encendidos:** el permiso estaba escondido en Perfil y nadie lo activó.
+- **Los partidos de fútbol se rechazaban** por los `:` de su identificador, en el servidor y en la app. Detalle: `docs/notificaciones_push_20261227.md`.
+
 ## 2026-12-27 · Motor de córners por equipo con cuota desde 1,20 (`futbol/motor-corners-equipo`)
 
 - **Decisión del titular:** cuota real de 1,20 o más; probabilidad del 65 al 85 %.

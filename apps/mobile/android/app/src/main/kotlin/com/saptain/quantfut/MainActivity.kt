@@ -39,9 +39,18 @@ class MainActivity: FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel("quantfut_predictions", "Avisos de QuantFut", NotificationManager.IMPORTANCE_DEFAULT)
-            )
+            // Los canales de `Tipo.canal` (firebase_notificaciones.py). Los de resultados y monedas no suenan.
+            val normal = NotificationManager.IMPORTANCE_DEFAULT
+            getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
+                Triple("quantfut_predictions", R.string.canal_general, normal),
+                Triple("qf_pick_gratis", R.string.canal_pick_gratis, normal),
+                Triple("qf_escalera_parley", R.string.canal_escalera_parley, normal),
+                Triple("qf_vip", R.string.canal_vip, normal),
+                Triple("qf_partidos", R.string.canal_partidos, NotificationManager.IMPORTANCE_HIGH),
+                Triple("qf_resultados", R.string.canal_resultados, NotificationManager.IMPORTANCE_LOW),
+                Triple("qf_monedas", R.string.canal_monedas, NotificationManager.IMPORTANCE_LOW),
+                Triple("qf_cuenta", R.string.canal_cuenta, normal),
+            ).map { (id, nombre, importancia) -> NotificationChannel(id, getString(nombre), importancia) })
         }
     }
     // AdGem (SDK 7): el App ID llega del servidor (panel /control/recompensas), asi que se
@@ -98,6 +107,9 @@ class MainActivity: FlutterActivity() {
         // ID de publicidad para Meta (madid). Nunca en el hilo principal. Si la persona limito o
         // borro el ID en los ajustes del telefono, no se devuelve (politica de Google Play).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "quantfut/device").setMethodCallHandler { call, result ->
+            if (call.method == "timezone") {
+                result.success(java.util.TimeZone.getDefault().id); return@setMethodCallHandler
+            }
             if (call.method != "advertising") { result.notImplemented(); return@setMethodCallHandler }
             Thread {
                 val info = try { AdvertisingIdClient.getAdvertisingIdInfo(applicationContext) } catch (e: Exception) { null }

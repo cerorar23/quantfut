@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:intl/intl.dart';
 
@@ -395,6 +396,8 @@ class QuantFutApi extends ChangeNotifier {
         'diagnostics': services.diagnosticsAllowed,
         'push_enabled': services.notificationsAllowed,
         'push_sports': services.pushSports.toList()..sort(),
+        if (services.pushKinds != null)
+          'push_kinds': services.pushKinds!.toList()..sort(),
         'ads_measurement': services.adsAllowed,
       },
     );
@@ -428,8 +431,17 @@ class QuantFutApi extends ChangeNotifier {
         'token': token,
         'platform': Platform.isIOS ? 'ios' : 'android',
         'language': services.language,
+        'timezone': ?await deviceTimeZone(),
       },
     );
+  }
+
+  /// Pide el permiso del teléfono y registra el dispositivo. false: la persona o el teléfono dijeron que no.
+  Future<bool> enablePush() async {
+    final services = FirebaseServices.current!;
+    final token = await services.enableNotifications();
+    if (token != null) await registerDevice(token);
+    return services.notificationsAllowed;
   }
 
   Future<void> unregisterDevice() async {
@@ -444,6 +456,17 @@ class QuantFutApi extends ChangeNotifier {
   void dispose() {
     _client.close(force: true);
     super.dispose();
+  }
+}
+
+/// Zona IANA del teléfono (America/Mexico_City): el servidor avisa a la hora local. Sin ella usa la suya.
+Future<String?> deviceTimeZone() async {
+  try {
+    return await const MethodChannel(
+      'quantfut/device',
+    ).invokeMethod<String>('timezone');
+  } catch (_) {
+    return null;
   }
 }
 

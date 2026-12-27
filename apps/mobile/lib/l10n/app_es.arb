@@ -2488,6 +2488,23 @@
       }
     }
   },
+  "pushAskBody": "El pronóstico gratis por la mañana, el parley, la Escalera y los resultados. Máximo 7 avisos al día y ninguno de noche.",
+  "pushAskDenied": "El teléfono no permite los avisos de QuantFut. Actívalos en los ajustes del teléfono.",
+  "pushAskDone": "Avisos activados. Puedes elegir cuáles en Perfil › Notificaciones.",
+  "pushAskNo": "Ahora no",
+  "pushAskTitle": "¿Te avisamos cada día?",
+  "pushAskYes": "Sí, avísame",
+  "pushKindCoins": "Recordarme marcar la asistencia (monedas)",
+  "pushKindFree": "Pronóstico gratis del día",
+  "pushKindKickoff": "Empieza un partido que desbloqueaste",
+  "pushKindLadder": "Reto Escalera",
+  "pushKindParley": "Parley del día",
+  "pushKindResults": "Resultados del día",
+  "pushKindVip": "Pronósticos VIP listos",
+  "pushKindsTitle": "Qué quieres recibir",
+  "pushProfileValue": "Por tipo y deporte",
+  "pushQuietNote": "Máximo 7 avisos al día. Entre las 22:00 y las 08:00 no enviamos ninguno.",
+  "pushSportsTitle": "De qué deportes",
   "quoteBookAt": "{book} · {time}",
   "@quoteBookAt": {
     "description": "Casa de apuestas y hora local de la cuota de referencia.",

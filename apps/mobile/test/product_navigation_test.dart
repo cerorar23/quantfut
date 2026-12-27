@@ -302,6 +302,30 @@ void main() {
     matching: find.byKey(const ValueKey('sport-selected-mark')),
   );
 
+  testWidgets('cada aviso abre su sección aunque haya otra pantalla encima', (tester) async {
+    await open(tester, const ProductShell());
+    final dynamic shell = tester.state(find.byType(ProductShell));
+    for (final (route, tab, stream) in [
+      ('ladder', 1, 'ladder'),
+      ('parley', 1, 'parley'),
+      ('high', 1, 'high'),
+      ('history', 2, 'high'),
+      ('coins', 3, 'high'),
+      ('profile', 4, 'high'),
+    ]) {
+      final context = tester.element(find.byType(ProductShell));
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('encima'))));
+      await tester.pumpAndSettle();
+      shell.openTarget((route: route, matchId: null, eventId: null));
+      await tester.pumpAndSettle();
+      expect(find.text('encima'), findsNothing, reason: route);
+      expect((shell.tab, shell.stream), (tab, stream), reason: route);
+    }
+    shell.openTarget((route: 'match', matchId: 'eu.ucl:2627:lille-galatasaray:20261021', eventId: null));
+    await tester.pumpAndSettle();
+    expect(find.byType(LiveMatchDetail), findsOneWidget);
+  });
+
   testWidgets('el selector aparece en Inicio, Predicciones y Mercados y no en Coins ni Perfil', (
     tester,
   ) async {

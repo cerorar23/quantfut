@@ -1,6 +1,11 @@
 """Daily expiry of disposable Firebase records; never edits the business ledger."""
 from ..db import conn
 
+# La app vuelve a registrar el dispositivo en cada inicio de sesión (`updated_at`). FCM recomienda
+# retirar los tokens sin actividad en vez de esperar a que caduquen: en Android caducan a los 270 días
+# y en iOS nunca (firebase.google.com/docs/cloud-messaging/manage-tokens).
+DEVICE_STALE_DAYS = 60
+
 
 def clean() -> dict[str, int]:
     with conn() as c:
@@ -12,11 +17,13 @@ def clean() -> dict[str, int]:
                              AND n.expires_at < now()-interval '30 days')
                   OR EXISTS (SELECT 1 FROM push_devices d
                              WHERE d.installation_id=o.installation_id
-                             AND d.updated_at < now()-interval '90 days')""").rowcount
+                             AND d.updated_at < now()-make_interval(days=>%s))""",
+            (DEVICE_STALE_DAYS,)).rowcount
         notifications = c.execute(
             "DELETE FROM account_notifications WHERE expires_at < now()-interval '30 days'").rowcount
         devices = c.execute(
-            "DELETE FROM push_devices WHERE updated_at < now()-interval '90 days'").rowcount
+            "DELETE FROM push_devices WHERE updated_at < now()-make_interval(days=>%s)",
+            (DEVICE_STALE_DAYS,)).rowcount
         meta_identities = c.execute(
             "DELETE FROM meta_identities WHERE updated_at < now()-interval '90 days'").rowcount
         # Solo eventos ya resueltos: un pendiente se reintenta o caduca por MAX_AGE en meta_capi.

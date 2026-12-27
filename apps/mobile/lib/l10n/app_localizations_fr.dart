@@ -2766,6 +2766,61 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get pushAskBody =>
+      'Le pronostic gratuit le matin, le combiné, l’Échelle et les résultats. 7 alertes par jour au maximum et aucune la nuit.';
+
+  @override
+  String get pushAskDenied =>
+      'Votre téléphone bloque les alertes QuantFut. Activez-les dans les réglages du téléphone.';
+
+  @override
+  String get pushAskDone =>
+      'Alertes activées. Choisissez lesquelles dans Profil › Notifications.';
+
+  @override
+  String get pushAskNo => 'Pas maintenant';
+
+  @override
+  String get pushAskTitle => 'Une alerte chaque jour ?';
+
+  @override
+  String get pushAskYes => 'Oui, prévenez-moi';
+
+  @override
+  String get pushKindCoins => 'Me rappeler de pointer (pièces)';
+
+  @override
+  String get pushKindFree => 'Pronostic gratuit du jour';
+
+  @override
+  String get pushKindKickoff => 'Un match que vous avez débloqué commence';
+
+  @override
+  String get pushKindLadder => 'Défi Échelle';
+
+  @override
+  String get pushKindParley => 'Combiné du jour';
+
+  @override
+  String get pushKindResults => 'Résultats du jour';
+
+  @override
+  String get pushKindVip => 'Pronostics VIP prêts';
+
+  @override
+  String get pushKindsTitle => 'Ce que vous voulez recevoir';
+
+  @override
+  String get pushProfileValue => 'Par type et sport';
+
+  @override
+  String get pushQuietNote =>
+      '7 alertes par jour au maximum. Aucune entre 22:00 et 08:00.';
+
+  @override
+  String get pushSportsTitle => 'Quels sports';
+
+  @override
   String quoteBookAt(String book, String time) {
     return '$book · $time';
   }

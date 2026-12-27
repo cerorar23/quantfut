@@ -4584,6 +4584,108 @@ abstract class AppLocalizations {
   /// **'{count} de los últimos 5'**
   String propsLastFive(int count);
 
+  /// No description provided for @pushAskBody.
+  ///
+  /// In es, this message translates to:
+  /// **'El pronóstico gratis por la mañana, el parley, la Escalera y los resultados. Máximo 7 avisos al día y ninguno de noche.'**
+  String get pushAskBody;
+
+  /// No description provided for @pushAskDenied.
+  ///
+  /// In es, this message translates to:
+  /// **'El teléfono no permite los avisos de QuantFut. Actívalos en los ajustes del teléfono.'**
+  String get pushAskDenied;
+
+  /// No description provided for @pushAskDone.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisos activados. Puedes elegir cuáles en Perfil › Notificaciones.'**
+  String get pushAskDone;
+
+  /// No description provided for @pushAskNo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora no'**
+  String get pushAskNo;
+
+  /// No description provided for @pushAskTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Te avisamos cada día?'**
+  String get pushAskTitle;
+
+  /// No description provided for @pushAskYes.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí, avísame'**
+  String get pushAskYes;
+
+  /// No description provided for @pushKindCoins.
+  ///
+  /// In es, this message translates to:
+  /// **'Recordarme marcar la asistencia (monedas)'**
+  String get pushKindCoins;
+
+  /// No description provided for @pushKindFree.
+  ///
+  /// In es, this message translates to:
+  /// **'Pronóstico gratis del día'**
+  String get pushKindFree;
+
+  /// No description provided for @pushKindKickoff.
+  ///
+  /// In es, this message translates to:
+  /// **'Empieza un partido que desbloqueaste'**
+  String get pushKindKickoff;
+
+  /// No description provided for @pushKindLadder.
+  ///
+  /// In es, this message translates to:
+  /// **'Reto Escalera'**
+  String get pushKindLadder;
+
+  /// No description provided for @pushKindParley.
+  ///
+  /// In es, this message translates to:
+  /// **'Parley del día'**
+  String get pushKindParley;
+
+  /// No description provided for @pushKindResults.
+  ///
+  /// In es, this message translates to:
+  /// **'Resultados del día'**
+  String get pushKindResults;
+
+  /// No description provided for @pushKindVip.
+  ///
+  /// In es, this message translates to:
+  /// **'Pronósticos VIP listos'**
+  String get pushKindVip;
+
+  /// No description provided for @pushKindsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué quieres recibir'**
+  String get pushKindsTitle;
+
+  /// No description provided for @pushProfileValue.
+  ///
+  /// In es, this message translates to:
+  /// **'Por tipo y deporte'**
+  String get pushProfileValue;
+
+  /// No description provided for @pushQuietNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Máximo 7 avisos al día. Entre las 22:00 y las 08:00 no enviamos ninguno.'**
+  String get pushQuietNote;
+
+  /// No description provided for @pushSportsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'De qué deportes'**
+  String get pushSportsTitle;
+
   /// Casa de apuestas y hora local de la cuota de referencia.
   ///
   /// In es, this message translates to:
