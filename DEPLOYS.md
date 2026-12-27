@@ -42,6 +42,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Sin ver todavía:** el primer sello real con destacados de este tipo, en el lote del 29-dic (09:00 UTC).
 - **Vuelta atrás:** worker `releases/compose-antes-20261226-200551.yml` (`5444642a`, con la API `5c7cc6f3`); API `releases/compose-antes-20261226-200610.yml` (`5c7cc6f3`, conserva el worker nuevo) y recrear. No borrar `destacado_mercado`. Para solo dejar de elegir, `DESTACADO_SIN_MODELO_ENABLED=0` en el worker.
 
+### 2026-12-27 01:59 UTC · El parley deja de listar los perdidos y conserva el total · SOLO API `5c7cc6f3` (PR #605)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 605 y desplegarlo en la web. CI 12 de 12.
+- **Qué cambia:** `conversion-views.js` (vista del parley), versión de caché en `app.js` e `index.html`, y la descripción de `rutas_web.py`. Capa sobre `5444642a`. El worker no se toca: difiere de `main` solo en `api/rutas_web.py`, que no usa.
+- **Verificado:** 0 diferencias con `main` en la API, 0 reinicios, las tres redes, 11 rutas en 200 y `/parley-del-dia/` en el dominio real sin ✗ ni errores de consola.
+- **Visto al verificar:** «en total» era inexacto, porque el servidor solo envía 30 días. Se corrige en el PR siguiente.
+- **Vuelta atrás:** `cp -p releases/compose-antes-20261226-195926.yml docker-compose.yml` en `~/quantfut` y recrear `api`.
+
 ### 2026-12-26 22:53 UTC · Aviso de pronósticos sin cerrar también en tarjetas, NBA y tenis · worker y API `5444642a` y cron del host (PR #601)
 - **Autorización:** «si hazlo» del titular, a la oferta de ampliar el aviso a tarjetas, NBA y tenis. CI 12 de 12.
 - **Qué cambia:** `health.check_open_settlements` suma las tarjetas (worker, y API por el panel `/control`). Capa sobre `522e463f`; solo cambia `ingest/health.py`.
