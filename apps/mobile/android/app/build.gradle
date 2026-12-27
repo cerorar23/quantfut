@@ -63,7 +63,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation 'com.tapjoy:tapjoy-android-sdk:14.8.0'
+    implementation 'com.adgem:adgem-android:7.0.0'
     implementation 'com.google.android.gms:play-services-ads-identifier:18.2.0'
 }
 flutter {

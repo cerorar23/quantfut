@@ -12,17 +12,30 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.ads.identifier.AdvertisingIdClient
-import com.tapjoy.TJActionRequest
-import com.tapjoy.TJConnectListener
-import com.tapjoy.TJError
-import com.tapjoy.TJPlacement
-import com.tapjoy.TJPlacementListener
-import com.tapjoy.Tapjoy
-import com.tapjoy.TapjoyConnectFlag
-import java.util.Hashtable
+import com.adgem.android.AdGem
+import com.adgem.android.AdGemError
+import com.adgem.android.AdGemEvent
+import com.adgem.android.AdGemEventListener
+import com.adgem.android.FailReason
+import com.adgem.android.PlayerMetadata
 
 class MainActivity: FlutterActivity() {
     private var offerInFlight = false
+    companion object {
+        // El SDK retiene el listener hasta close(): nunca la Activity, solo este objeto.
+        private var adGemAppId: String? = null
+        private var pendingOffer: ((String?) -> Unit)? = null
+        private val adGemListener = AdGemEventListener { event ->
+            val reply = pendingOffer ?: return@AdGemEventListener
+            when (event) {
+                is AdGemEvent.OfferwallOpened -> reply(null)
+                is AdGemEvent.OfferwallFailed -> reply(
+                    if (event.reason == FailReason.REFUSED || event.error.kind == AdGemError.Kind.OFFERWALL_UNAVAILABLE)
+                        "adgem_unavailable" else "adgem_request")
+                else -> {}
+            }
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -31,73 +44,47 @@ class MainActivity: FlutterActivity() {
             )
         }
     }
-    // El user_id (uid del monedero) llega al servidor como `snuid` en el callback S2S;
-    // debe fijarse en el connect, antes de pedir cualquier placement.
-    private fun openTapjoy(sdkKey: String, userId: String, placementName: String, result: MethodChannel.Result) {
-        if (sdkKey.isEmpty() || userId.isEmpty() || placementName.isEmpty()) {
-            result.error("tapjoy_config", null, null); return
-        }
-        if (offerInFlight) {
-            result.error("tapjoy_busy", null, null); return
-        }
+    // AdGem (SDK 7): el App ID llega del servidor (panel /control/recompensas), asi que se
+    // configura al abrir el muro y solo una vez por App ID. El user_id (uid del monedero) es el
+    // player_id que vuelve en el postback S2S; el SDK nunca acredita monedas.
+    private fun openAdGem(appId: String, userId: String, result: MethodChannel.Result) {
+        if (appId.isEmpty() || userId.isEmpty()) { result.error("adgem_config", null, null); return }
+        if (offerInFlight) { result.error("adgem_busy", null, null); return }
         offerInFlight = true
         var answered = false
         val handler = Handler(Looper.getMainLooper())
         lateinit var timeout: Runnable
-        // Los errores del SDK pueden contener el HTML completo de una respuesta.
-        // Solo cruzan el canal códigos, nunca cuerpos ni URLs del proveedor.
-        fun reply(error: String?, sdkCode: Int? = null) {
+        lateinit var reply: (String?) -> Unit
+        // Solo cruzan el canal codigos, nunca mensajes ni cuerpos del proveedor.
+        reply = { error ->
             handler.post {
                 if (!answered) {
                     answered = true
                     offerInFlight = false
+                    if (pendingOffer === reply) pendingOffer = null
                     handler.removeCallbacks(timeout)
-                    if (error == null) result.success(true)
-                    else result.error(error, null, sdkCode?.let { mapOf("sdk_code" to it) })
+                    if (error == null) result.success(true) else result.error(error, null, null)
                 }
             }
         }
-        timeout = Runnable { reply("tapjoy_timeout") }
+        timeout = Runnable { reply("adgem_timeout") }
+        pendingOffer = reply
         handler.postDelayed(timeout, 45000)
-        fun request() {
-            if (answered) return
-            val placement = Tapjoy.getPlacement(placementName, object : TJPlacementListener {
-                override fun onRequestSuccess(p: TJPlacement) {
-                    if (!p.isContentAvailable) reply("tapjoy_unavailable")
-                }
-                override fun onRequestFailure(p: TJPlacement, e: TJError) { reply("tapjoy_request", e.code) }
-                override fun onContentReady(p: TJPlacement) {
-                    handler.post {
-                        if (!answered) {
-                            try { p.showContent() }
-                            catch (e: Exception) { reply("tapjoy_request") }
-                        }
-                    }
-                }
-                override fun onContentShow(p: TJPlacement) { reply(null) }
-                override fun onContentDismiss(p: TJPlacement) {}
-                override fun onPurchaseRequest(p: TJPlacement, r: TJActionRequest, productId: String) {}
-                override fun onRewardRequest(p: TJPlacement, r: TJActionRequest, itemId: String, quantity: Int) {}
-                override fun onClick(p: TJPlacement) {}
-            })
-            placement.requestContent()
-        }
-        if (Tapjoy.isConnected()) { request(); return }
-        val flags = Hashtable<String, Any>()
-        flags[TapjoyConnectFlag.USER_ID] = userId
-        Tapjoy.connect(this, sdkKey, flags, object : TJConnectListener() {
-            override fun onConnectSuccess() { request() }
-            override fun onConnectWarning(code: Int, message: String?) {}
-            override fun onConnectFailure(code: Int, message: String?) { reply("tapjoy_connect", code) }
-        })
+        try {
+            if (adGemAppId != appId) {
+                if (adGemAppId != null) AdGem.close()
+                AdGem.configure(applicationContext, appId, adGemListener)
+                adGemAppId = appId
+            }
+            AdGem.showOfferwall(this, PlayerMetadata.Builder(userId).build())
+        } catch (e: Exception) { reply("adgem_config") }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "quantfut/offers").setMethodCallHandler { call, result ->
-            if (call.method == "tapjoy") {
-                openTapjoy(call.argument("sdk_key") ?: "", call.argument("user_id") ?: "",
-                    call.argument("placement") ?: "", result)
+            if (call.method == "adgem") {
+                openAdGem(call.argument("app_id") ?: "", call.argument("user_id") ?: "", result)
             } else if (call.method != "open") { result.notImplemented() } else {
                 val uri = Uri.parse(call.argument<String>("url") ?: "")
                 if (uri.scheme != "https" || uri.host !in setOf("wall.revenueuniverse.com", "web.bitlabs.ai")) {

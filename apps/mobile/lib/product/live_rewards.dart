@@ -186,11 +186,10 @@ class _RewardsScreenState extends State<RewardsScreen>
         ),
       );
       const channel = MethodChannel('quantfut/offers');
-      if (result['sdk'] == 'tapjoy') {
-        await channel.invokeMethod<bool>('tapjoy', {
-          'sdk_key': result['sdk_key'],
+      if (result['sdk'] == 'adgem') {
+        await channel.invokeMethod<bool>('adgem', {
+          'app_id': result['app_id'],
           'user_id': result['user_id'],
-          'placement': 'coins_offerwall',
         });
       } else {
         await channel.invokeMethod<bool>('open', {'url': result['url']});
@@ -199,9 +198,9 @@ class _RewardsScreenState extends State<RewardsScreen>
       if (mounted) {
         final l10n = context.l10n;
         liveNotice(context, switch (e.code) {
-          'tapjoy_unavailable' => l10n.rewardsOffersUnavailable,
-          'tapjoy_timeout' => l10n.rewardsOffersTimeout,
-          'tapjoy_config' || 'invalid_url' => l10n.rewardsOffersConfig,
+          'adgem_unavailable' => l10n.rewardsOffersUnavailable,
+          'adgem_timeout' => l10n.rewardsOffersTimeout,
+          'adgem_config' || 'invalid_url' => l10n.rewardsOffersConfig,
           _ => l10n.rewardsOffersLoadFailed,
         });
       }

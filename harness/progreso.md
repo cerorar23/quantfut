@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · AdGem sustituye a Tapjoy en las monedas (`monedas/adgem-offerwall`)
+
+- **Decisión del titular:** quitar Tapjoy de la app y del panel y usar AdGem como offerwall.
+- **SDK nativo de Android y no el enlace web:** según su documentación, el enlace web es para propiedades «Desktop/Web». Una app usa el SDK.
+  El App ID llega del servidor, así que el SDK se configura al abrir el muro, una vez por App ID.
+- **Postback v3 (POST firmado con HMAC-SHA256 del cuerpo):** se deduplica por `conversion_id`. Si `amount` es 0 (instalación sin pago), se responde 200 sin acreditar.
+  AdGem no documenta reversiones, así que no hay ruta de reversión.
+- **La fila de Tapjoy se conserva si tiene eventos (FK)**, apagada y sin listarse (`db/125`). Un GET a `/rewards/callback/adgem` se rechaza (405), para no caer en la rama sin firma de RevU.
+
 ## 2026-12-27 · Motor de córners por equipo con cuota desde 1,20 (`futbol/motor-corners-equipo`)
 
 - **Decisión del titular:** cuota real de 1,20 o más; probabilidad del 65 al 85 %.
