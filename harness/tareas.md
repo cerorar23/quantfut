@@ -3,6 +3,10 @@
 > Recortado el 2026-11-10: aquí solo quedan las secciones con alguna tarea abierta. El backlog completo, con lo cerrado, está en
 > `harness/archivo/tareas_hasta_20261110.md`. Al cerrar la última tarea de una sección, muévela allí.
 
+## 26-dic-2026 · Destacado sellado de las ligas sin modelo (PR #606, `docs/destacado_sin_modelo_20261226.md`)
+- [x] Tabla `db/124`, elección antes del sello, ficha, historial y gratis del día. Desplegado el 27-dic 02:06 UTC (`7ba8546b`).
+- [ ] El 29-dic después de las 09:00 UTC: comprobar el primer lote con `destacados_mercado` (12 partidos de Championship) y su ficha al terminar.
+
 ## 24-dic-2026 · Tenis v2.3 (rama `tenis/v2-3-sombra`, `docs/tenis_capas_23_20261224.md`)
 - [x] Capa de mercado al corte, corrección de partidos largos, captura de cuotas en `tenis.precio_mercado`, compuertas y artefacto 2.3.
 - [x] Desplegado el 24-dic 22:37 UTC (`tenis-motor:fde73301`, DEPLOYS.md).
