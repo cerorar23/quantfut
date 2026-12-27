@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="canal_general">Avisos do QuantFut</string>
+    <string name="canal_pick_gratis">Palpite grátis</string>
+    <string name="canal_escalera_parley">Escada e múltipla</string>
+    <string name="canal_vip">Prognósticos VIP</string>
+    <string name="canal_partidos">Início de jogos</string>
+    <string name="canal_resultados">Resultados</string>
+    <string name="canal_monedas">Moedas</string>
+    <string name="canal_cuenta">Sua conta</string>
+</resources>

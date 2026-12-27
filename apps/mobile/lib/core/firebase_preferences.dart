@@ -42,6 +42,18 @@ class _FirebasePreferencesScreenState extends State<FirebasePreferencesScreen> {
     }
   }
 
+  Widget _groupTitle(String text) => Container(
+    width: double.infinity,
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: QfColors.divider)),
+    ),
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 12, color: QfColors.text2),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -148,8 +160,7 @@ class _FirebasePreferencesScreenState extends State<FirebasePreferencesScreen> {
                               ? null
                               : (value) => change(() async {
                                   if (value) {
-                                    final token = await services.enableNotifications();
-                                    if (token != null) await widget.api.registerDevice(token);
+                                    await widget.api.enablePush();
                                   } else {
                                     await widget.api.unregisterDevice();
                                     await services.disableNotifications();
@@ -159,6 +170,33 @@ class _FirebasePreferencesScreenState extends State<FirebasePreferencesScreen> {
                       ],
                     ),
                   ),
+                  _groupTitle(l10n.pushKindsTitle),
+                  for (final kind in kPushKinds)
+                    Container(
+                      decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: QfColors.divider)),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              pushKindLabel(kind, l10n),
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          QfSwitch(
+                            key: ValueKey('push-kind-$kind'),
+                            value: services.notificationsAllowed && services.wantsPushKind(kind),
+                            onChanged: services.notificationsAllowed && !busy
+                                ? (v) => change(() => services.setPushKind(kind, v))
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  _groupTitle(l10n.pushSportsTitle),
                   ...[
                     for (final sport in sportCatalog.ids.where(kPushSports.contains))
                       Container(
@@ -230,7 +268,7 @@ class _FirebasePreferencesScreenState extends State<FirebasePreferencesScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              l10n.prefsNotificationsOn,
+              '${l10n.pushQuietNote} ${l10n.prefsNotificationsOn}',
               style: const TextStyle(fontSize: 11, color: QfColors.muted),
             ),
             const SizedBox(height: 14),
@@ -576,6 +614,16 @@ class _FirebasePreferencesScreenState extends State<FirebasePreferencesScreen> {
   }
 }
 
+String pushKindLabel(String kind, AppLocalizations l10n) => switch (kind) {
+  'pick_gratis' => l10n.pushKindFree,
+  'parley' => l10n.pushKindParley,
+  'escalera' => l10n.pushKindLadder,
+  'resumen_resultados' => l10n.pushKindResults,
+  'vip_listos' => l10n.pushKindVip,
+  'inicio_partido' => l10n.pushKindKickoff,
+  _ => l10n.pushKindCoins,
+};
+
 class FirebaseInbox extends StatefulWidget {
   const FirebaseInbox({super.key, required this.api});
   final QuantFutApi api;
@@ -621,6 +669,13 @@ class _FirebaseInboxState extends State<FirebaseInbox> {
         'match_id': row['match_id'],
       });
       if (!mounted) return;
+      final target = id == null ? pushTarget({'route': row['route']}) : null;
+      final services = FirebaseServices.current;
+      if (target != null && target.route != 'inbox' && services != null) {
+        // La sección vive en la pantalla principal: ella cierra esta y cambia de pestaña.
+        services.opened.value = target;
+        return;
+      }
       if (id != null) {
         await Navigator.of(context).push(
           MaterialPageRoute<void>(

@@ -3,6 +3,13 @@
 > Recortado el 2026-11-10: aquí solo quedan las secciones con alguna tarea abierta. El backlog completo, con lo cerrado, está en
 > `harness/archivo/tareas_hasta_20261110.md`. Al cerrar la última tarea de una sección, muévela allí.
 
+## 27-dic-2026 · Avisos push, plan completo (`docs/notificaciones_push_20261227.md`)
+- [x] Servidor: tipos, tope 7, hora local por tipo, productor `avisos_push`; app 1.2.8+21: cada aviso abre su sección, pregunta en Inicio, preferencias por tipo.
+- [x] Desplegado apagado el 27-dic 20:09 UTC (`7f0f808e`): `db/120`, API y línea del crontab del host.
+- [ ] Titular: subir la app 1.2.8+21 a Play y, tras probar un envío real, encender «Notificaciones».
+- [ ] Comprobar un envío real en un teléfono antes de encenderlo para todos.
+- [ ] A las 4 semanas: `python -m qf.comercial.avisos_push --resumen` y quitar los tipos que nadie abre.
+
 ## 27-dic-2026 · Historial de 30 días (`docs/historial_30_dias_20261227.md`)
 - [x] Rutas de historial de fútbol, NBA y tenis; web y app conectadas; versión de la app 1.2.6+19.
 - [x] Desplegado el 27-dic (`b2d76303`, ver DEPLOYS.md).

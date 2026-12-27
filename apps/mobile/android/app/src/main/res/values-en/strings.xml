@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="canal_general">QuantFut alerts</string>
+    <string name="canal_pick_gratis">Free pick</string>
+    <string name="canal_escalera_parley">Ladder and parlay</string>
+    <string name="canal_vip">VIP predictions</string>
+    <string name="canal_partidos">Match start</string>
+    <string name="canal_resultados">Results</string>
+    <string name="canal_monedas">Coins</string>
+    <string name="canal_cuenta">Your account</string>
+</resources>

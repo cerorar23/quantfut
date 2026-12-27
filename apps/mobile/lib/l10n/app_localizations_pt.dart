@@ -2759,6 +2759,61 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get pushAskBody =>
+      'O palpite grátis pela manhã, a múltipla, a Escada e os resultados. No máximo 7 avisos por dia e nenhum à noite.';
+
+  @override
+  String get pushAskDenied =>
+      'O telefone não permite os avisos do QuantFut. Ative-os nos ajustes do telefone.';
+
+  @override
+  String get pushAskDone =>
+      'Avisos ativados. Escolha quais em Perfil › Notificações.';
+
+  @override
+  String get pushAskNo => 'Agora não';
+
+  @override
+  String get pushAskTitle => 'Quer um aviso por dia?';
+
+  @override
+  String get pushAskYes => 'Sim, me avise';
+
+  @override
+  String get pushKindCoins => 'Lembrar de marcar presença (moedas)';
+
+  @override
+  String get pushKindFree => 'Palpite grátis do dia';
+
+  @override
+  String get pushKindKickoff => 'Começa um jogo que você desbloqueou';
+
+  @override
+  String get pushKindLadder => 'Desafio Escada';
+
+  @override
+  String get pushKindParley => 'Múltipla do dia';
+
+  @override
+  String get pushKindResults => 'Resultados do dia';
+
+  @override
+  String get pushKindVip => 'Prognósticos VIP prontos';
+
+  @override
+  String get pushKindsTitle => 'O que você quer receber';
+
+  @override
+  String get pushProfileValue => 'Por tipo e esporte';
+
+  @override
+  String get pushQuietNote =>
+      'No máximo 7 avisos por dia. Nenhum entre 22:00 e 08:00.';
+
+  @override
+  String get pushSportsTitle => 'De quais esportes';
+
+  @override
   String quoteBookAt(String book, String time) {
     return '$book · $time';
   }
