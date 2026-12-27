@@ -39,16 +39,63 @@ def test_revu_rejects_forged_forwarded_ip(monkeypatch):
     assert not rewards.revu_valid(request,'1.2.3.5/32')
 
 
-def test_tapjoy_verifier_md5():
-    verifier=hashlib.md5(b'tx1:abc123:50:secreto').hexdigest()
-    def req(**q):
-        qs='&'.join(f'{k}={v}' for k,v in q.items()).encode()
-        return Request({'type':'http','headers':[],'query_string':qs})
-    ok=dict(id='tx1',snuid='abc123',currency='50',verifier=verifier)
-    assert rewards.tapjoy_valid(req(**ok),'secreto')
-    assert not rewards.tapjoy_valid(req(**{**ok,'currency':'500'}),'secreto')
-    assert not rewards.tapjoy_valid(req(**ok),'otro')
-    assert not rewards.tapjoy_valid(req(snuid='abc123',currency='50'),'secreto')
+def test_adgem_signature_hmac_sha256_of_raw_body():
+    body=b'{"request_id":"r1","data":{"player_id":"abc","conversion_id":"c1","amount":150}}'
+    sig=hmac.new(b'postback-key',body,hashlib.sha256).hexdigest()
+    assert rewards.adgem_valid(body,sig,'postback-key')
+    assert rewards.adgem_valid(body,sig.upper(),'postback-key')
+    assert not rewards.adgem_valid(body.replace(b'150',b'1500'),sig,'postback-key')
+    assert not rewards.adgem_valid(body,sig,'otra')
+    assert not rewards.adgem_valid(body,sig,'')
+    assert not rewards.adgem_valid(body,'',  'postback-key')
+
+
+@pytest.fixture
+def adgem_client(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    app=FastAPI();app.include_router(rewards.router)
+    calls=[]
+    monkeypatch.setattr(rewards,'query_one',lambda *a,**k:{'provider':'adgem','approved_ips':'','public_id':'123','enabled':True,'secret_enc':''})
+    monkeypatch.setattr(rewards,'provider_ready',lambda provider:True)
+    monkeypatch.setattr(rewards,'provider_secret',lambda provider,p=None:'postback-key')
+    monkeypatch.setattr(rewards,'provider_event',lambda *a:calls.append(a))
+    def post(payload: dict, key: str = 'postback-key'):
+        import json
+        body=json.dumps(payload).encode()
+        sig=hmac.new(key.encode(),body,hashlib.sha256).hexdigest()
+        return TestClient(app).post('/rewards/callback/adgem',content=body,headers={'Signature':sig,'Content-Type':'application/json'})
+    return post,calls,TestClient(app)
+
+
+def test_adgem_postback_credits_conversion(adgem_client):
+    post,calls,_=adgem_client
+    r=post({'request_id':'r1','timestamp':1,'data':{'player_id':'abc123','conversion_id':'conv-9','amount':150}})
+    assert r.status_code==200
+    assert calls==[('adgem','conv-9','abc123',150,'credit')]
+
+
+def test_adgem_postback_install_without_amount_is_acknowledged(adgem_client):
+    post,calls,_=adgem_client
+    r=post({'data':{'player_id':'abc123','conversion_id':'conv-1','amount':0,'conversion_type':'install'}})
+    assert r.status_code==200 and calls==[]
+
+
+@pytest.mark.parametrize('payload,key,status',[
+    ({'data':{'player_id':'abc','conversion_id':'c','amount':10}},'otra',401),
+    ({'data':{'player_id':'abc','amount':10}},'postback-key',422),
+    ({'data':{'player_id':'abc','conversion_id':'c','amount':-10}},'postback-key',422),
+    ({'nodata':1},'postback-key',422),
+])
+def test_adgem_postback_rejects_invalid(adgem_client,payload,key,status):
+    post,calls,_=adgem_client
+    assert post(payload,key).status_code==status and calls==[]
+
+
+def test_adgem_get_callback_never_reaches_unsigned_branch(adgem_client):
+    _,calls,client=adgem_client
+    r=client.get('/rewards/callback/adgem?uid=abc&actionid=c&currency=999&status=1')
+    assert r.status_code==405 and calls==[]
 
 
 @pytest.fixture

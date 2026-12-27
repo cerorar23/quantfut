@@ -21,15 +21,15 @@ class _Api extends QuantFutApi {
     JsonMap? body,
     bool retry = true,
   }) async {
-    if (path == '/mobile/v1/rewards/offers/tapjoy') {
+    if (path == '/mobile/v1/rewards/offers/adgem') {
       launches++;
-      return {'sdk': 'tapjoy', 'sdk_key': 'test-key', 'user_id': 'test-user'};
+      return {'sdk': 'adgem', 'app_id': '12345', 'user_id': 'test-user'};
     }
     return {
       'settings': {'enabled': true, 'unlock_cost': 100},
       'signed_in': true,
       'providers': [
-        {'provider': 'tapjoy', 'name': 'Tapjoy', 'available': true},
+        {'provider': 'adgem', 'name': 'AdGem', 'available': true},
       ],
       'wallet': {'balance': 0, 'spendable': 0},
     };
@@ -59,7 +59,7 @@ Future<void> _pump(WidgetTester tester, _Api api, String language) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('quantfut/offers');
-  const html = '<!doctype html><html><head><title>Tapjoy</title></head></html>';
+  const html = '<!doctype html><html><head><title>AdGem</title></head></html>';
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -68,11 +68,11 @@ void main() {
   for (final language in ['es', 'en', 'pt', 'fr', 'it', 'de']) {
     testWidgets('SDK HTML is never displayed in $language', (tester) async {
       messenger.setMockMethodCallHandler(channel, (call) async {
-        expect(call.method, 'tapjoy');
+        expect(call.method, 'adgem');
         expect(call.arguments['user_id'], 'test-user');
-        expect(call.arguments['placement'], 'coins_offerwall');
+        expect(call.arguments['app_id'], '12345');
         // También cubre el error recibido desde un puente nativo antiguo.
-        throw PlatformException(code: 'tapjoy', message: html);
+        throw PlatformException(code: 'adgem', message: html);
       });
       await _pump(tester, _Api(), language);
       final l10n = lookupAppLocalizations(Locale(language));
@@ -86,9 +86,9 @@ void main() {
   }
 
   for (final code in [
-    'tapjoy_unavailable',
-    'tapjoy_timeout',
-    'tapjoy_config',
+    'adgem_unavailable',
+    'adgem_timeout',
+    'adgem_config',
   ]) {
     testWidgets('$code shows an actionable message and allows retry', (
       tester,
@@ -101,8 +101,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, l10n.rewardsOffersCta));
       await tester.pumpAndSettle();
       final expected = switch (code) {
-        'tapjoy_unavailable' => l10n.rewardsOffersUnavailable,
-        'tapjoy_timeout' => l10n.rewardsOffersTimeout,
+        'adgem_unavailable' => l10n.rewardsOffersUnavailable,
+        'adgem_timeout' => l10n.rewardsOffersTimeout,
         _ => l10n.rewardsOffersConfig,
       };
       expect(find.text(expected), findsOneWidget);

@@ -816,7 +816,9 @@ Estado y documentación actual:
 - [ ] Cuentas de editor aprobadas RevU/BitLabs, IDs públicos y secretos del
   servidor; piloto de ofertas y comprobación comercial de cobros. El usuario
   confirmó que todavía no tiene cuentas: proveedores desactivados.
-- [ ] Tapjoy/Unity, ayeT, adjoe y Torox: evaluar tras el piloto e implementar
+- [x] Tapjoy retirado y sustituido por AdGem (SDK Android 7.0.0 + postback v3), 27-dic-2026 (`monedas/adgem-offerwall`).
+- [ ] AdGem: App ID y Postback Key en el panel, URL de postback v3, conversión de moneda y prueba de una oferta real acreditada.
+- [ ] ayeT, adjoe y Torox: evaluar tras el piloto e implementar
   únicamente los proveedores adicionales aprobados para la audiencia.
 - [ ] Persistencia segura de sesión, firma de distribución y pruebas iOS.
 
@@ -2461,7 +2463,7 @@ justa (1/prob) etiquetada donde no hay cuota publicada.
 - [x] Generar APK release con Tapjoy 14.8.0, comprobar firma vigente y entregar artefacto `.local/artifacts/QuantFut-ofertas-corregidas-20261012.apk`.
 
 - [x] Seguimiento Tapjoy: identificar `no_currency`, verificar clave/moneda/tarjeta y registrar BlueStacks como prueba con autorización explícita. Offerwall abrió Tapjoy Test CPA de 7 monedas.
-- [ ] Tapjoy comercial: aprobación de cuenta/aplicación y prueba de acreditación de una oferta confirmada; las ofertas de prueba no acreditan este hito.
+- [x] ~~Tapjoy comercial~~: descartado el 27-dic-2026, Tapjoy se retira en favor de AdGem.
 
 ## App — historial del Reto Escalera con detalle (2026-10-14)
 

@@ -77,7 +77,7 @@ class _Api extends QuantFutApi {
         },
         'signed_in': false,
         'providers': [
-          {'provider': 'tapjoy', 'name': 'Tapjoy', 'available': true},
+          {'provider': 'adgem', 'name': 'AdGem', 'available': true},
         ],
         'wallet': null,
         'ledger': [],

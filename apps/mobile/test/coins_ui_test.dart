@@ -41,7 +41,7 @@ Map<String, dynamic> rewards({
       {'provider': 'ayet', 'name': 'ayeT-Studios', 'available': false},
       {'provider': 'bitlabs', 'name': 'BitLabs', 'available': false},
       {'provider': 'revu', 'name': 'RevU', 'available': false},
-      {'provider': 'tapjoy', 'name': 'Tapjoy / Unity Offerwall', 'available': true},
+      {'provider': 'adgem', 'name': 'AdGem', 'available': true},
       {'provider': 'torox', 'name': 'Torox', 'available': false},
     ],
     'wallet': signedIn
@@ -202,7 +202,7 @@ void main() {
 
   testWidgets('ofertas: una tarjeta del proveedor listo y los demás en una línea', (tester) async {
     await open(tester, rewards(signedIn: true));
-    expect(find.byKey(const ValueKey('coins-offer-tapjoy')), findsOneWidget);
+    expect(find.byKey(const ValueKey('coins-offer-adgem')), findsOneWidget);
     expect(find.text('Ver ofertas'), findsOneWidget);
     expect(find.byKey(const ValueKey('coins-offer-adjoe')), findsNothing);
     expect(find.text('Pendiente de activar'), findsNothing);

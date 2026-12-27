@@ -16,6 +16,7 @@ from decimal import Decimal, InvalidOperation, ROUND_DOWN
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -28,9 +29,11 @@ from ..comercial import cifrado
 
 router = APIRouter(tags=['rewards'])
 bearer = HTTPBearer(auto_error=False)
-PROVIDERS = {'revu':'RevU', 'bitlabs':'BitLabs', 'tapjoy':'Tapjoy / Unity Offerwall',
+PROVIDERS = {'revu':'RevU', 'bitlabs':'BitLabs', 'adgem':'AdGem',
              'torox':'Torox','ayet':'ayeT-Studios','adjoe':'adjoe Playtime'}
-IMPLEMENTED = {'revu', 'bitlabs', 'tapjoy'}
+IMPLEMENTED = {'revu', 'bitlabs', 'adgem'}
+# Filas retiradas (p. ej. Tapjoy) se conservan si tienen eventos (FK), pero no se listan.
+LISTED = list(PROVIDERS)
 
 
 def settings() -> dict:
@@ -115,7 +118,7 @@ def overview(request: Request, response: Response, account: dict | None = Depend
     lang = mensajes.idioma(request.headers.get('accept-language'))
     cfg = public_settings()
     cfg['message'] = mensajes.traducir(cfg['message'], lang)
-    providers = query('SELECT provider,enabled FROM reward_providers ORDER BY provider')
+    providers = query('SELECT provider,enabled FROM reward_providers WHERE provider = ANY(%s) ORDER BY provider',(LISTED,))
     out = {'settings':cfg, 'signed_in':account is not None, 'providers':[
         {'provider':p['provider'],'name':PROVIDERS[p['provider']],
          'available':cfg['enabled'] and p['enabled'] and provider_ready(p['provider'])} for p in providers],
@@ -228,7 +231,7 @@ def unlock(body: UnlockIn, account: dict = Depends(verified_account)):
     return {'unlocked':True,'charged':cfg['unlock_cost']}
 
 
-ENV_SECRETS = {'bitlabs':'QF_BITLABS_SECRET', 'tapjoy':'QF_TAPJOY_SECRET'}
+ENV_SECRETS = {'bitlabs':'QF_BITLABS_SECRET', 'adgem':'QF_ADGEM_SECRET'}
 
 
 def provider_secret(provider: str, p: dict | None = None) -> str:
@@ -262,10 +265,10 @@ def launch(provider: str, account: dict = Depends(verified_account)):
         raise HTTPException(503,'Proveedor todavía no configurado')
     with conn() as c:
         uid = wallet(c,account['account_id'])['uid']
-    if provider == 'tapjoy':
-        # El offerwall de Tapjoy lo abre el SDK nativo: no hay URL. `user_id`
-        # debe pasarse como TJC_OPTION_USER_ID para que llegue como `snuid`.
-        return {'sdk':'tapjoy','sdk_key':p['public_id'],'user_id':uid}
+    if provider == 'adgem':
+        # El offerwall de AdGem lo abre su SDK nativo (propiedad de app móvil):
+        # no hay URL. `user_id` es el player_id que vuelve en el postback.
+        return {'sdk':'adgem','app_id':p['public_id'],'user_id':uid}
     url = (f"https://wall.revenueuniverse.com/{p['public_id']}/offers/{uid}" if provider == 'revu' else
            'https://web.bitlabs.ai/?'+urlencode({'token':p['public_id'],'uid':uid}))
     return {'url':url}
@@ -280,13 +283,12 @@ def bitlabs_valid(raw_url: str, secret: str) -> bool:
     return hmac.compare_digest(hmac.new(secret.encode(),original.encode(),hashlib.sha1).hexdigest(),signature)
 
 
-def tapjoy_valid(request: Request, secret: str) -> bool:
-    """MD5(id:snuid:currency:secret) del callback estándar de Tapjoy."""
-    q = request.query_params
-    if not secret or not q.get('id') or not q.get('verifier'):
+def adgem_valid(body: bytes, signature: str, secret: str) -> bool:
+    """Postback v3 de AdGem: HMAC-SHA256 (hex) del cuerpo crudo con la Postback Key."""
+    if not secret or not signature or len(signature) != 64:
         return False
-    expected = hashlib.md5(f"{q['id']}:{q.get('snuid','')}:{q.get('currency','')}:{secret}".encode()).hexdigest()
-    return hmac.compare_digest(expected, q['verifier'].lower())
+    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature.strip().lower())
 
 
 def revu_valid(request: Request, allowed: str) -> bool:
@@ -367,24 +369,7 @@ def callback(provider: str, request: Request):
         state='reversal' if offer_state == 'RECONCILED' or value.startswith('-') else 'credit'
         if state == 'reversal' and offer_state is None:
             tx=q.get('ref','')  # configure REF for legacy negative reconciliation
-    elif provider == 'tapjoy':
-        # Tapjoy reintenta cada 5 min durante 4 días ante cualquier respuesta
-        # distinta de 200/403: los errores definitivos deben ser 403.
-        if p['approved_ips'] and not revu_valid(request,p['approved_ips']):
-            raise HTTPException(403,'Origen no autorizado')
-        if not tapjoy_valid(request,provider_secret(provider,p)):
-            raise HTTPException(403,'Firma inválida')
-        q=request.query_params;uid=q.get('snuid','');tx=q['id'];value=q.get('currency','');state='credit'
-        if value.startswith('-'):
-            raise HTTPException(403,'Un crédito no puede ser negativo')
-        try:
-            provider_event(provider,tx,uid,coin_amount(value),state)
-        except HTTPException as e:
-            if e.status_code in (409,422):
-                raise HTTPException(403,e.detail) from None
-            raise
-        return PlainTextResponse('OK',headers={'Cache-Control':'no-store'})
-    else:
+    elif provider == 'revu':
         if not revu_valid(request,p['approved_ips']):
             raise HTTPException(403,'Origen no autorizado')
         q=request.query_params;uid=q.get('uid','');tx=q.get('actionid','');value=q.get('currency','')
@@ -392,6 +377,9 @@ def callback(provider: str, request: Request):
         if status not in ('1','2'):
             raise HTTPException(422,'Estado inválido')
         state='reversal' if status=='2' else 'credit'
+    else:
+        # AdGem solo envía postbacks v3 por POST (ruta `callback_adgem`).
+        raise HTTPException(405,'Método no admitido')
     if not tx or len(tx)>160 or not uid or len(uid)>64:
         raise HTTPException(422,'Transacción inválida')
     if state == 'credit' and value.startswith('-'):
@@ -400,13 +388,43 @@ def callback(provider: str, request: Request):
     return PlainTextResponse('OK',headers={'Cache-Control':'no-store'})
 
 
+@router.post('/rewards/callback/adgem', include_in_schema=False)
+async def callback_adgem(request: Request):
+    """Postback v3 (POST JSON firmado). AdGem reintenta solo 2 veces ante un
+    no-2xx; no envía reversiones. Deduplicación por `conversion_id`."""
+    import json
+    p = query_one("SELECT * FROM reward_providers WHERE provider='adgem'")
+    if not p or not provider_ready('adgem'):
+        raise HTTPException(503,'Proveedor no configurado')
+    if p['approved_ips'] and not revu_valid(request,p['approved_ips']):
+        raise HTTPException(403,'Origen no autorizado')
+    body = await request.body()
+    if not adgem_valid(body,request.headers.get('signature',''),provider_secret('adgem',p)):
+        raise HTTPException(401,'Firma inválida')
+    try:
+        data = json.loads(body)['data']
+        uid = str(data['player_id']); tx = str(data['conversion_id']); value = str(data.get('amount') or 0)
+    except (ValueError,KeyError,TypeError):
+        raise HTTPException(422,'Postback inválido') from None
+    if not tx or len(tx)>160 or not uid or len(uid)>64:
+        raise HTTPException(422,'Transacción inválida')
+    if value.startswith('-'):
+        raise HTTPException(422,'Un crédito no puede ser negativo')
+    coins = coin_amount(value)
+    # Las instalaciones sin pago llegan con amount=0: se confirman sin acreditar.
+    if coins > 0:
+        await run_in_threadpool(provider_event,'adgem',tx,uid,coins,'credit')
+    return Response(status_code=200,headers={'Cache-Control':'no-store'})
+
+
 @router.get('/control/recompensas',include_in_schema=False)
 def control(request: Request, user: str = Depends(console.require_console)):
-    providers=query('SELECT * FROM reward_providers ORDER BY provider')
+    providers=query('SELECT * FROM reward_providers WHERE provider = ANY(%s) ORDER BY provider',(LISTED,))
     for p in providers:
         p['ready']=provider_ready(p['provider']);p['name']=PROVIDERS[p['provider']]
         p['has_secret']=bool(p.pop('secret_enc',''));p['env_secret']=bool(os.getenv(ENV_SECRETS.get(p['provider'],'')))
     return panel._render(request,'rewards.html',user,'rewards',cfg=settings(),providers=providers,
+                         origin=os.getenv('QF_REWARDS_PUBLIC_ORIGIN','https://pronosticosdeportivos.pro').rstrip('/'),
                          ledger=query('SELECT ledger_id,account_id,delta,balance_after,kind,created_at FROM reward_ledger ORDER BY ledger_id DESC LIMIT 100'),
                          referrals=query('SELECT * FROM reward_referrals ORDER BY created_at DESC LIMIT 100'))
 

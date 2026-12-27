@@ -30,7 +30,7 @@ Actualizada el **2026-11-11**. Antes tenía 105 líneas con calendario y estados
 
 **Credenciales, cuentas y trámites**
 - Meta: compra de prueba en la web con `META_TEST_EVENT_CODE`, build de Play con `QF_META_ENABLED=true` y app de iOS (`apps/mobile/docs/META_COMPRAS_TITULAR.md`).
-- Cuentas de editor RevU/BitLabs; evaluar Tapjoy/Unity, ayeT, adjoe y Torox tras el piloto.
+- Cuentas de editor RevU/BitLabs; AdGem sustituye a Tapjoy (27-dic): falta App ID + Postback Key en `/control/recompensas` y probar una oferta real; evaluar ayeT, adjoe y Torox tras el piloto.
 - iOS: Mac y Apple Developer (APNs y firma); registrar `*.lproj/InfoPlist.strings` en Xcode.
 - Validar el acceso con Google y la entrega FCM con un usuario real (`FIREBASE_AUTH_ENABLED` ya está en 1 en el servidor).
 - Compilar y publicar la app.

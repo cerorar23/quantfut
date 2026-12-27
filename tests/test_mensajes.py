@@ -22,7 +22,7 @@ SOLO_ADMIN = {
     "Transacción duplicada con datos distintos", "La reversión no coincide con el crédito",
     "Proveedor no configurado", "Firma inválida", "Estado de oferta no válido",
     "Origen no autorizado", "Un crédito no puede ser negativo", "Estado inválido",
-    "Transacción inválida", "Indica siete recompensas enteras entre 0 y 1000000",
+    "Transacción inválida", "Postback inválido", "Método no admitido", "Indica siete recompensas enteras entre 0 y 1000000",
     "Proveedor inválido", "Identificador público inválido", "Lista de IP no válida",
     "Faltan credenciales o la integración de este proveedor", "Evento duplicado con datos distintos",
     "Falta QF_SECRETS_KEY en el servidor: no se puede guardar la secret key cifrada",

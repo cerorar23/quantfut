@@ -12,18 +12,18 @@ def clave(monkeypatch):
 
 
 def test_roundtrip_y_nonce_aleatorio(clave):
-    a, b = cifrado.cifrar('s3cret', 'reward_provider:tapjoy'), cifrado.cifrar('s3cret', 'reward_provider:tapjoy')
+    a, b = cifrado.cifrar('s3cret', 'reward_provider:adgem'), cifrado.cifrar('s3cret', 'reward_provider:adgem')
     assert a != b and 's3cret' not in a
-    assert cifrado.descifrar(a, 'reward_provider:tapjoy') == 's3cret'
+    assert cifrado.descifrar(a, 'reward_provider:adgem') == 's3cret'
 
 
 def test_contexto_distinto_o_dato_alterado_falla(clave):
-    t = cifrado.cifrar('s3cret', 'reward_provider:tapjoy')
+    t = cifrado.cifrar('s3cret', 'reward_provider:adgem')
     with pytest.raises(cifrado.CifradoError):
         cifrado.descifrar(t, 'reward_provider:bitlabs')
     ultimo = 'A' if t[-1] != 'A' else 'B'
     with pytest.raises(cifrado.CifradoError):
-        cifrado.descifrar(t[:-1] + ultimo, 'reward_provider:tapjoy')
+        cifrado.descifrar(t[:-1] + ultimo, 'reward_provider:adgem')
 
 
 def test_sin_clave_falla_cerrado(monkeypatch):
