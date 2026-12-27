@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-26 — El parley ya no lista los perdidos (`web/parley-solo-ganados`)
+- **Petición del titular:** quitar los parleys perdidos de «Últimos 30» y «Día por día» en `/parley-del-dia/`.
+- **El total se queda:** la lista va siempre junto a «X de N ganados», y la ganancia y la curva siguen contando los perdidos. Sin esa cifra,
+  una lista solo de aciertos haría creer que casi todos se ganan (son 20 de 97).
+- **Textos:** se retira la promesa de que los perdidos están a la vista. API, base y cadena de hashes no cambian; los de hoy se ven aunque fallen.
+
 ## 2026-12-26 — El aviso de «sin cerrar» cubre todos los deportes
 - **Petición del titular:** que ningún módulo quede sin vigilar. `health.check_open_settlements` suma las tarjetas; NBA y tenis viven en
   bases que el worker no ve y los vigila `scripts/vigilar_cierres.py` (cron del host, una vez al día, solo lectura).
