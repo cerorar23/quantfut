@@ -102,6 +102,7 @@ def doble_oportunidad(event, market):
 
 def football_rows(event, match_id, observed, kickoff, tag, allowed_books=None):
     from ..publish.picks import canonical_book
+    from .propline_cierres import _team_of
     rows = []
     doble = {(b["key"], nombre): codigo for b in event.get("bookmakers", []) for m in b.get("markets", [])
              if m.get("key") == "double_chance" and m.get("period") is None
@@ -126,8 +127,10 @@ def football_rows(event, match_id, observed, kickoff, tag, allowed_books=None):
                     continue
                 market = "team_totals_" + team_side
             elif market == "team_corners":
-                team_side = "home" if q["team"] == event["home_team"] else "away" if q["team"] == event["away_team"] else None
-                if team_side is None:
+                # PropLine suele mandar `team` vacío y el equipo solo en la descripción («Total Corners 4.5 - Chelsea»), igual que
+                # en los cierres. Exigir `team` dejaba sin cuotas previas al partido a los córners por equipo.
+                team_side = _team_of(dict(team=q["team"], description=q["market_description"]), event["home_team"], event["away_team"])
+                if team_side not in ("home", "away"):
                     continue
                 market = "corners_" + team_side
             elif q["team"] is not None:

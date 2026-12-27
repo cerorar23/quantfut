@@ -306,7 +306,7 @@ void main() {
       expect(win.markets.single.probability, .7);
       expect(win.markets.single.outcome, 'win');
       expect(win.status, 'finished');
-      expect(win.score, '100.0 – 90.0');
+      expect(win.score, '100 – 90');
       expect(win.seal, 'abc');
       expect(loss.markets.single.selection, 'New York Knicks');
       expect(loss.markets.single.probability, closeTo(.7, 1e-9));

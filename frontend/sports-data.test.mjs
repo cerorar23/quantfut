@@ -227,16 +227,45 @@ test('la ventana de NBA pinta el logo de cada equipo si el manifiesto lo trae y 
   assert.ok(loading.includes('is-initial') && !loading.includes('/web/imagenes/'));
 });
 
-import { loadFootballFeatured, HISTORY_SINCE } from './sports-data.js';
+import { loadSportHistory, HISTORY_SINCE } from './sports-data.js';
 
-test('el historial arranca el 26 de octubre y pide al servidor el destacado de fútbol desde esa fecha', async () => {
+test('el historial de fútbol pide los 30 días al servidor y separa los destacados', async () => {
   assert.equal(HISTORY_SINCE, '2026-10-26');
   let url = '';
-  const rows = [{ local: 'A', visitante: 'B', kickoff_utc: event.tipoff_utc, outcome: 'win' }, { local: 'A', visitante: 'B', kickoff_utc: event.tipoff_utc, outcome: null }];
-  const r = await loadFootballFeatured(async u => { url = u; return { ok: true, json: async () => ({ items: rows }) }; });
-  assert.equal(url, '/mobile/v1/markets/destacados?desde=2026-10-26');
-  assert.equal(r.status, 'ready'); assert.equal(r.items.length, 1);
-  assert.equal((await loadFootballFeatured(async () => ({ ok: false }))).status, 'error');
+  const base = { local: 'A', visitante: 'B', kickoff_utc: event.tipoff_utc };
+  const rows = [{ ...base, outcome: 'win', fuente: 'destacado' }, { ...base, outcome: 'loss', fuente: 'alta' }, { ...base, outcome: null, fuente: 'alta' }];
+  const r = await loadResults(async u => { url = u; return { ok: true, json: async () => ({ items: rows }) }; });
+  assert.equal(url, '/mobile/v1/markets/historial?por_familia=0');
+  assert.equal(r.status, 'ready'); assert.equal(r.items.length, 2); assert.deepEqual(r.featured.map(x => x.outcome), ['win']);
+  assert.equal((await loadResults(async () => ({ ok: false }))).status, 'error');
+});
+
+test('historial de NBA y tenis: solo el destacado de cada partido resuelto; sin servidor es null, no un cero', async () => {
+  const total = { id: 't1', market: 'game_total', side: 'over', team: null, line: 210.5, probability: .8, price: 1.25, book: 'pinnacle',
+    sealed_at: '2026-12-20T18:00:00Z', seal: 'abc', player: null, player_id: null, outcome: 'loss' };
+  const partido = (id, extra) => ({ id, fecha: '2026-12-20', local: { nombre: 'Miami Heat' }, visitante: { nombre: 'New York Knicks' }, inicio_utc: '2026-12-20T20:00:00Z',
+    resultado: { local: 100, visitante: 90 }, pronostico: { sellado_en: '2026-12-20T18:00:00Z', hash: 'abc', p_local: .7 }, markets: [], destacado: null, ...extra });
+  const urls = [], json = body => async u => { urls.push(u); return { ok: true, json: async () => body }; };
+  const nba = await loadSportHistory('nba', json({ partidos: [partido(1, { destacado: total }), partido(2), partido(3, { resultado: null, destacado: total })] }));
+  assert.deepEqual(nba.map(e => [e.id, e.markets.map(m => m.outcome), e.destacado]), [[1, ['loss'], 't1'], [2, [], null]]);
+  assert.equal(nba[0].markets[0].selection, 'Más de 210.5 puntos');
+  const winner = { id: 'winner', label: 'Ganador', selection: 'T1', probability: .8, price: null, outcome: 'win' };
+  const tenis = await loadSportHistory('tenis', json({ state: 'ok', events: [{ sport: 'tenis', id: 'x', home: 'T1', away: 'T2', start: '2026-11-20T10:00:00Z', seal: 's',
+    markets: [winner, { ...winner, id: 'tiebreak-1' }], destacado: winner }] }));
+  assert.deepEqual(tenis[0].markets.map(m => m.id), ['winner']);
+  assert.deepEqual(urls, ['/nba/v1/historial', '/web/deportes/tenis/historial']);
+  assert.equal(await loadSportHistory('nba', async () => ({ ok: false })), null);
+  assert.equal(await loadSportHistory('tenis', json({ state: 'unavailable', events: [] })), null);
+});
+
+test('el historial del servidor manda y la ventana corta solo añade lo que falta', () => {
+  const e = (id, outcome, sport = 'tenis') => ({ sport, id, home: id, away: 'X', start: '2026-11-20T15:00:00Z', score: '2 - 0', destacado: 'm',
+    markets: [{ id: 'm', selection: `sel-${id}`, probability: .8, outcome, price: null }] });
+  const views = createHubViews({ state: { dayOffset: 0, sport: 'todos', resultSport: 'todos' }, esc: x => String(x ?? ''), ensureHome: () => ({ status: 'ready', data: { agenda: [] } }),
+    ensureSport: s => ({ status: 'ready', events: s === 'tenis' ? [e('repetido', 'win'), e('nuevo', 'win')] : [] }),
+    ensureResults: () => ({ status: 'ready', items: [], featured: [], events: { nba: [e('nba1', 'loss', 'nba')], tenis: [e('repetido', 'win')] } }),
+    addDays: () => new Date('2026-11-20T12:00:00Z'), localDay: d => d.toISOString().slice(0, 10), dayLabel: () => 'Hoy', realDate: () => '20 nov', realTime: () => '14:00', fmtOdds: String, fmtPct: String, dayRail: () => '', liveEvidence: () => '' });
+  assert.match(views.history(), /2 de 3 pronósticos acertados/);
 });
 
 test('el historial solo junta destacados (fútbol, NBA y tenis) y Alta probabilidad desde el 26 de octubre', () => {
@@ -249,8 +278,8 @@ test('el historial solo junta destacados (fútbol, NBA y tenis) y Alta probabili
   ];
   const results = { status: 'ready',
     items: [{ local: 'A', visitante: 'B', kickoff_utc: '2026-10-26T18:00:00Z', outcome: 'win', texto: 'alta', prob: .8, ref_price: 1.25, home_goals: 1, away_goals: 0 },
-            { local: 'A', visitante: 'B', kickoff_utc: '2026-10-25T18:00:00Z', outcome: 'win', texto: 'vieja', prob: .8, ref_price: 1.25, home_goals: 1, away_goals: 0 }],
-    featured: [{ local: 'C', visitante: 'D', kickoff_utc: '2026-10-27T18:00:00Z', outcome: 'loss', texto: 'dest', prob: .65, ref_price: null, home_goals: 0, away_goals: 1 }] };
+            { local: 'A', visitante: 'B', kickoff_utc: '2026-10-25T18:00:00Z', outcome: 'win', texto: 'vieja', prob: .8, ref_price: 1.25, home_goals: 1, away_goals: 0 },
+            { local: 'C', visitante: 'D', kickoff_utc: '2026-10-27T18:00:00Z', outcome: 'loss', texto: 'dest', prob: .65, ref_price: null, home_goals: 0, away_goals: 1 }] };
   const views = createHubViews({ state: { dayOffset: 0, sport: 'todos', resultSport: 'todos' }, esc: x => String(x ?? ''), ensureHome: () => ({ status: 'ready', data: { agenda: [] } }), ensureSport: s => (s === 'tenis' ? { status: 'ready', events } : { status: 'ready', events: [] }), ensureResults: () => results,
     addDays: () => new Date('2026-10-27T12:00:00Z'), localDay: d => d.toISOString().slice(0, 10), dayLabel: () => 'Hoy', realDate: () => '27 oct', realTime: () => '14:00', fmtOdds: String, fmtPct: String, dayRail: () => '', liveEvidence: () => '' });
   const html = views.history();

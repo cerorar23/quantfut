@@ -1,6 +1,15 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · Historial de 30 días en fútbol, NBA y tenis (`historial/30-dias-todas-las-lineas`)
+
+- **Decisión del titular:** ventana de 30 días y todas las líneas llenas.
+- **Lo cuenta el servidor:** la app contaba sobre lo que alcanzaba a descargar (±4 días en NBA, 500 filas en fútbol) y por eso salía vacío.
+- **La ventana acaba en el último partido resuelto, no hoy:** en diciembre no hay tenis; se enseñan las fechas para no engañar.
+- **«Acertados» en vez de «Publicado»:** las líneas de jugador de NBA no pasan la regla de publicación (aciertan 56-59 % y prometen 71-73 %).
+- **Córners por equipo sigue vacío:** no hay sellos y las casas admitidas solo dan líneas cerca del 50 %. No se rellena hacia atrás.
+  Se corrigió que el lector horario descartara `team_corners` (`team: null`). Detalle: `docs/historial_30_dias_20261227.md`.
+
 ## 2026-12-26 · Destacado sellado de las ligas sin modelo (`futbol/destacado-sin-modelo`)
 
 - **Decisión del titular:** sellar con las cuotas el destacado de Championship, 2. Bundesliga, Suiza y Noruega, sin encender el modelo.

@@ -841,7 +841,11 @@ def destacados_resueltos(desde: date) -> list[dict]:
                      "FROM matches m JOIN teams th ON th.team_id=m.home_team_id "
                      "JOIN teams ta ON ta.team_id=m.away_team_id "
                      "WHERE m.status='finished' AND m.home_goals IS NOT NULL AND m.kickoff_utc >= %s "
-                     "ORDER BY m.kickoff_utc, m.match_id LIMIT 600", (corte,))
+                     # Solo los que tienen destacado registrado y sin tope: un LIMIT dejaba fuera los partidos más recientes.
+                     "AND (EXISTS (SELECT 1 FROM predictions p WHERE p.match_id=m.match_id "
+                     "AND jsonb_typeof(p.data_completeness->'web_destacado'->'fila')='object') "
+                     "OR EXISTS (SELECT 1 FROM destacado_mercado d WHERE d.match_id=m.match_id)) "
+                     "ORDER BY m.kickoff_utc, m.match_id", (corte,))
     out = []
     from ..publish.destacado_web import obtener
     for p in partidos:

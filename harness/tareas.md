@@ -3,6 +3,11 @@
 > Recortado el 2026-11-10: aquí solo quedan las secciones con alguna tarea abierta. El backlog completo, con lo cerrado, está en
 > `harness/archivo/tareas_hasta_20261110.md`. Al cerrar la última tarea de una sección, muévela allí.
 
+## 27-dic-2026 · Historial de 30 días (`docs/historial_30_dias_20261227.md`)
+- [x] Rutas de historial de fútbol, NBA y tenis; web y app conectadas; versión de la app 1.2.6+19.
+- [ ] Desplegar en este orden: `nba-api`, API, exportador de tenis del host, worker. La app nueva se publica después.
+- [ ] Decisión del titular: cómo llenar «Córners por equipo» (más casas o menos probabilidad).
+
 ## 26-dic-2026 · Destacado sellado de las ligas sin modelo (PR #606, `docs/destacado_sin_modelo_20261226.md`)
 - [x] Tabla `db/124`, elección antes del sello, ficha, historial y gratis del día. Desplegado el 27-dic 02:06 UTC (`7ba8546b`).
 - [ ] El 29-dic después de las 09:00 UTC: comprobar el primer lote con `destacados_mercado` (12 partidos de Championship) y su ficha al terminar.

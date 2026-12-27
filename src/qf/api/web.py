@@ -28,6 +28,12 @@ def tennis_forecasts(response: Response):
     return public_data()
 
 
+@router.get("/web/deportes/tenis/historial")
+def tennis_history(request: Request):
+    from . import historial_mercados
+    return historial_mercados.respuesta(historial_mercados.tenis(), request.headers.get("accept-encoding"))
+
+
 @router.get("/web/deportes/tenis/cuotas")
 def tennis_quotes(request: Request):
     from .cuotas_web import tennis_response

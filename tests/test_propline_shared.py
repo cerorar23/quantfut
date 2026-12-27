@@ -839,3 +839,17 @@ def test_con_wal_presente_no_se_abre_como_inmutable(tmp_path, monkeypatch):
     _solo_lectura_sin_auxiliares(monkeypatch)
     with pytest.raises(sqlite3.OperationalError):       # ignorar un WAL daría datos viejos
         pl.newest(tmp_path, "/v1/sports/tennis/odds", NOW)
+
+
+def test_corners_por_equipo_se_leen_aunque_el_equipo_solo_venga_en_la_descripcion():
+    """PropLine manda `team: null` y «Total Corners - Equipo»: sin leer la descripción no entraba ninguna cuota previa."""
+    from qf.ingest.propline_ingest import football_rows
+    e = event()
+    lado = lambda p: [dict(name="Over", price=-110, point=p), dict(name="Under", price=-110, point=p)]
+    corners = lambda desc, p, period=None: dict(key="team_corners", period=period, team=None, description=desc, outcomes=lado(p))
+    e["bookmakers"][0]["markets"] = [
+        corners(f"Total Corners - {e['home_team']}", 5.5), corners(f"Total Corners O/U - {e['away_team']}", 4.5),
+        corners("Total Corners - Otro Club", 3.5), corners("Total Corners", 9.5), corners(f"Total Corners 1.5 - {e['home_team']}", 1.5, "h1")]
+    rows = football_rows(e, "match", NOW, pl.parse_time(e["commence_time"]), "hourly:1")
+    assert {(r[2], r[3], r[4]) for r in rows} == {("corners_home", "over", 5.5), ("corners_home", "under", 5.5),
+                                                  ("corners_away", "over", 4.5), ("corners_away", "under", 4.5)}

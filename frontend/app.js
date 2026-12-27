@@ -3,9 +3,9 @@ import { loadAgenda, loadFicha, loadForecastHome, loadForecastMatch, localDay, f
 import { createMembershipUI } from './membership.js?v=secciones-20261117';
 import { routeFromLocation, cleanUrl, historyEntry, deporteBoot } from './rutas.js?v=generica-20261113';
 import { fijarDeportes, normalizarDeportes, deportesNavegacion, urlCatalogo, fijarPaginaDeporte, normalizarPantallas, pantallaResuelta, datosAviso, nombreDeporte, nombreFamilia } from './rutas.js?v=generica-20261113';
-import { createRealViews } from './real-views.js?v=secciones-20261117';
-import { conCupos, loadSportWeb, loadResults, loadFootballFeatured, loadImages, loadTennisStats, loadNbaStats, loadNbaAvailability, loadNbaMarkets, loadTennisQuotes, applyTennisQuotes, featuredModelMarket, nbaCode, ordenLiquidado, loadPartidoContrato, esDeporteGenerico } from './sports-data.js?v=cupos-20261116';
-import { createSportWindow } from './sports-window.js?v=pronosticos-ventana-20261117';
+import { createRealViews } from './real-views.js?v=historial30-20261227';
+import { conCupos, loadSportWeb, loadResults, loadSportHistory, loadImages, loadTennisStats, loadNbaStats, loadNbaAvailability, loadNbaMarkets, loadTennisQuotes, applyTennisQuotes, featuredModelMarket, nbaCode, ordenLiquidado, loadPartidoContrato, esDeporteGenerico } from './sports-data.js?v=historial30-20261227';
+import { createSportWindow } from './sports-window.js?v=historial30-20261227';
 import { imageMarkup, installImageFallback } from './sport-images.js?v=imagenes-20261028b';
 import { authHeaders } from './cuenta-api.js?v=b298f1c04385';
 import { createConversionViews } from './conversion-views.js?v=parley-ganados-20261226b';
@@ -468,9 +468,9 @@ function ensureNbaAvailability(id) {
 function ensureResults() {
   if(resultsCache)return resultsCache;
   resultsCache={status:'loading',items:[]}; const generation=realGeneration;
-  Promise.all([loadResults(),loadFootballFeatured()]).then(([alta,featured])=>{
+  Promise.all([loadResults(),loadSportHistory('nba'),loadSportHistory('tenis')]).then(([futbol,nba,tenis])=>{
     if(generation!==realGeneration)return;
-    resultsCache=alta.status==='ready'&&featured.status==='ready'?{status:'ready',items:alta.items,featured:featured.items}:{status:'error',items:[],featured:[]};
+    resultsCache={...futbol,events:{nba,tenis}};
     rerenderIfIdle();
   });
   return resultsCache;

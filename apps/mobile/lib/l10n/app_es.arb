@@ -1093,7 +1093,21 @@
   "@h2hRecentMatches": {
     "description": "Título de la sección de últimos enfrentamientos en H2H"
   },
-  "historyWebSince": "Historial web desde el 26/10/2026",
+  "historyRange": "Últimos {days} días con partidos: {from} – {to}",
+  "@historyRange": {
+    "description": "Fechas del historial que cuentan los aciertos de Mercados y resultados",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "homeAgendaTitle": "Agenda",
   "@homeAgendaTitle": {
     "description": "Título de la sección de agenda"
@@ -1463,6 +1477,7 @@
   "marketHomeScores": "Marca el local",
   "marketHtBtts": "Ambos anotan en el 1er tiempo",
   "marketHtGoal": "Gol en el 1er tiempo",
+  "marketNo": "No",
   "marketOverLine": "Más de {line}",
   "@marketOverLine": {
     "description": "Selección de un mercado de línea (puntos, asistencias, total). {line} es la línea ya formateada, p. ej. 24,5.",
@@ -1484,6 +1499,7 @@
   },
   "marketUnknown": "Mercado",
   "marketWinToNil": "Gana a cero",
+  "marketYes": "Sí",
   "marketsAndResults": "Mercados y resultados",
   "marketsEvidenceAt": "Evidencia al {date}",
   "@marketsEvidenceAt": {
@@ -1519,7 +1535,7 @@
   "marketsNoLineLabel": "sin línea confirmada",
   "marketsNoPublications": "Sin publicaciones aún",
   "marketsNoResolved": "Sin pronósticos resueltos",
-  "marketsPublished": "Publicado {won}/{cases}",
+  "marketsPublished": "Acertados {won}/{cases}",
   "@marketsPublished": {
     "placeholders": {
       "won": {
@@ -1530,7 +1546,7 @@
       }
     }
   },
-  "marketsPublishedWon": "{won}/{cases} publicados acertados · {percent}",
+  "marketsPublishedWon": "{won}/{cases} acertados · {percent}",
   "@marketsPublishedWon": {
     "placeholders": {
       "won": {

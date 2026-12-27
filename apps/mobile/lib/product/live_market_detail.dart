@@ -86,7 +86,7 @@ class _MarketDetailScreenState extends State<MarketDetailScreen> {
       return;
     }
     try {
-      final rows = await loadFootballHistory(widget.api);
+      final rows = (await loadFootballHistory(widget.api)).rows;
       if (!mounted) return;
       setState(
         () => history = [
@@ -145,7 +145,8 @@ class _MarketDetailScreenState extends State<MarketDetailScreen> {
       subtitle: subtitle,
       color: widget.color,
       today: history == null ? null : PublishedRecord(todays.length, todayWon),
-      overall: history == null ? widget.record : historyRecord(history!),
+      // Cuenta el servidor sobre los 30 días; la lista de abajo solo trae los más recientes de la familia.
+      overall: widget.record,
       todayCount: widget.upcoming.length + widget.locked.length,
       onVip: widget.onVip,
       onLines: widget.family.lines.isEmpty

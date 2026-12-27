@@ -1,6 +1,7 @@
 """API de lectura de la web NBA v2 (solo SELECT, transacción de solo lectura por petición).
 
 * GET /nba/v1/cartelera?fecha=AAAA-MM-DD     partidos del día con su pronóstico sellado más reciente y el estado del sello
+* GET /nba/v1/historial                      aciertos de los últimos 30 días por familia, con un pronóstico sellado por partido
 * GET /nba/v1/partido/{id}                   resumen y distribuciones de equipo (cuantiles de 0,5 % a 99,5 %)
 * GET /nba/v1/partido/{id}/estadisticas      forma, récord, cara a cara y clasificación a la fecha del partido (marcadores finales de la temporada regular)
 * GET /nba/v1/partido/{id}/mercados          todas las líneas evaluables, cuotas, casas, resultados finales y proyecciones de jugadores
@@ -11,14 +12,15 @@
 La web estática vive en /nba/v2/. Errores como {"codigo": ...}: la web los traduce a los 6 idiomas; el servidor no manda texto visible.
 """
 from datetime import date, datetime, timedelta, UTC
+import gzip
 import json
 import os
 import threading
 from contextlib import contextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 import numpy as np
 import psycopg
@@ -29,6 +31,7 @@ from ..v2.contratos_apuesta import ProbabilidadesContrato, desde_masas
 from ..v2.equipos import TRICODES
 from . import estadisticas
 from .comun import PARTIDOS, prob_mas_de, contrato_linea
+from .historial import Historial
 
 ESTATICOS = Path(__file__).parent / "static"
 CALIBRACION = Path(os.environ.get("NBA_CALIBRACION_JSON", Path(__file__).parent / "calibracion_v2.json"))
@@ -139,6 +142,19 @@ def crear_app(dsn: str | None = None) -> FastAPI:
         with conexion() as db:
             filas = db.execute(PARTIDOS + " AND e.fecha_juego_et = %s ORDER BY e.entidad_id", (fecha,)).fetchall()
             return {"fecha": fecha.isoformat(), "partidos": [resumen_partido(db, f) for f in filas]}
+
+    app.state.historial = Historial(conexion, resumen_partido)
+
+    @app.get("/nba/v1/historial")
+    def historial(request: Request):
+        foto = app.state.historial.foto()
+        if foto is None:
+            raise HTTPException(503, {"codigo": "historial_preparando"}, headers={"Retry-After": "30"})
+        cuerpo = json.dumps(foto, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        cabeceras = {"Cache-Control": "public, max-age=300", "Vary": "Accept-Encoding"}
+        if "gzip" in request.headers.get("accept-encoding", "").lower():
+            cuerpo, cabeceras["Content-Encoding"] = gzip.compress(cuerpo, 5), "gzip"
+        return Response(cuerpo, media_type="application/json", headers=cabeceras)
 
     @app.get("/nba/v1/mercados")
     def mercados(fecha: date = Query(...)):
@@ -449,4 +465,6 @@ def crear_app(dsn: str | None = None) -> FastAPI:
 
 
 def app_desde_entorno() -> FastAPI:
-    return crear_app()
+    app = crear_app()
+    app.state.historial.iniciar()
+    return app
