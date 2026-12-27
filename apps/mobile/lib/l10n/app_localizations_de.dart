@@ -2753,6 +2753,61 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get pushAskBody =>
+      'Der Gratis-Tipp am Morgen, die Kombiwette, die Leiter und die Ergebnisse. Höchstens 7 Mitteilungen am Tag, keine in der Nacht.';
+
+  @override
+  String get pushAskDenied =>
+      'Dein Telefon blockiert QuantFut-Mitteilungen. Aktiviere sie in den Telefoneinstellungen.';
+
+  @override
+  String get pushAskDone =>
+      'Mitteilungen aktiv. Auswahl unter Profil › Mitteilungen.';
+
+  @override
+  String get pushAskNo => 'Nicht jetzt';
+
+  @override
+  String get pushAskTitle => 'Täglich benachrichtigen?';
+
+  @override
+  String get pushAskYes => 'Ja, gern';
+
+  @override
+  String get pushKindCoins => 'An den Check-in erinnern (Münzen)';
+
+  @override
+  String get pushKindFree => 'Gratis-Tipp des Tages';
+
+  @override
+  String get pushKindKickoff => 'Ein freigeschaltetes Spiel beginnt';
+
+  @override
+  String get pushKindLadder => 'Leiter-Challenge';
+
+  @override
+  String get pushKindParley => 'Kombiwette des Tages';
+
+  @override
+  String get pushKindResults => 'Ergebnisse des Tages';
+
+  @override
+  String get pushKindVip => 'VIP-Prognosen bereit';
+
+  @override
+  String get pushKindsTitle => 'Was du erhalten möchtest';
+
+  @override
+  String get pushProfileValue => 'Nach Art und Sportart';
+
+  @override
+  String get pushQuietNote =>
+      'Höchstens 7 Mitteilungen am Tag. Keine zwischen 22:00 und 08:00 Uhr.';
+
+  @override
+  String get pushSportsTitle => 'Welche Sportarten';
+
+  @override
   String quoteBookAt(String book, String time) {
     return '$book · $time';
   }

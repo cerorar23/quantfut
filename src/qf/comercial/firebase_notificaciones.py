@@ -4,11 +4,12 @@ Run `python -m qf.comercial.firebase_notificaciones --limit 30` from the trusted
 server once configured. Delivery is at least once if the network acknowledgement
 or database commit is lost; event_id remains stable across retries.
 
-Reglas de envío (apps/mobile/docs/PLAN_NOTIFICACIONES_PUSH_20261119.md §5, titular 19-nov-2026):
+Reglas de envío (apps/mobile/docs/PLAN_NOTIFICACIONES_PUSH_20261119.md §5, titular 19-nov y 27-dic-2026):
 - cada tipo de aviso tiene su canal Android, su nivel de interrupción iOS y su prioridad;
 - tope de TOPE_DIARIO envíos de contenido por dispositivo y día local (`general` y `cuenta` no cuentan);
 - horas de silencio locales: lo que cae dentro se retrasa al final del silencio o, si el aviso ya
   habrá caducado, se queda solo en la bandeja;
+- cada tipo abre su sección de la app (`Tipo.ruta`) y puede salir a una hora concreta (`enviar_en`);
 - los avisos de contenido esperan AGRUPAR y los que coinciden en un dispositivo salen en un solo envío;
 - los datos de cada tipo están acotados (CLAVES): un aviso VIP no puede llevar el pronóstico, y ninguno
   lleva cuota.
@@ -30,10 +31,12 @@ from .firebase import admin_app
 
 SPORTS = ("futbol", "nba", "tenis")
 ICONOS = {"futbol": "⚽", "nba": "🏀", "tenis": "🎾"}
-TOPE_DIARIO = 5
+TOPE_DIARIO = 7                 # decisión del titular, 27-dic-2026 (antes 5)
+SILENCIO = (22, 8)              # horas locales; el pick gratis sale a las 08:00
 AGRUPAR = timedelta(minutes=5)
 ZONA_POR_DEFECTO = "America/Bogota"
-_MATCH = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
+# Los partidos de fútbol son «eu.ucl:2627:lille-galatasaray:20261021»; los de NBA y tenis, números.
+_MATCH = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.:-]{0,119}$")
 _CLAVE = re.compile(r"^[a-z_]{1,30}$")
 _PROHIBIDO = re.compile(r"cuota|odds|price|precio")
 
@@ -47,21 +50,22 @@ class Tipo:
     relevancia: float = 0.5
     contenido: bool = True  # cuenta para el tope y se puede apagar por tipo
     alta: bool = False    # prioridad FCM alta en Android (solo avisos urgentes y visibles)
+    ruta: str | None = None  # sección que abre la app; con partido manda el partido
     diario: bool = True   # el siguiente del mismo tipo y día reemplaza al anterior
 
 
 TIPOS = {
     "general": Tipo("quantfut_predictions", "aviso", 8, contenido=False, diario=False),
-    "cuenta": Tipo("qf_cuenta", "cuenta", 0, relevancia=0.6, contenido=False, diario=False),
-    "vip_listos": Tipo("qf_vip", "VIP", 1, relevancia=0.9),
-    "pick_gratis": Tipo("qf_pick_gratis", "pick gratis", 2, relevancia=0.8),
-    "escalera": Tipo("qf_escalera_parley", "escalera", 3, relevancia=0.7),
-    "parley": Tipo("qf_escalera_parley", "parley", 4, relevancia=0.7),
-    "inicio_partido": Tipo("qf_partidos", "inicio de partido", 5, relevancia=0.6, alta=True, diario=False),
-    "resumen_resultados": Tipo("qf_resultados", "resultados", 6, nivel="passive", relevancia=0.3),
-    "recordatorio_monedas": Tipo("qf_monedas", "asistencia", 7, nivel="passive", relevancia=0.2),
+    "cuenta": Tipo("qf_cuenta", "cuenta", 0, relevancia=0.6, contenido=False, ruta="profile", diario=False),
+    "vip_listos": Tipo("qf_vip", "VIP", 1, relevancia=0.9, ruta="high"),
+    "pick_gratis": Tipo("qf_pick_gratis", "pick gratis", 2, relevancia=0.8, ruta="high"),
+    "escalera": Tipo("qf_escalera_parley", "escalera", 3, relevancia=0.7, ruta="ladder"),
+    "parley": Tipo("qf_escalera_parley", "parley", 4, relevancia=0.7, ruta="parley"),
+    "inicio_partido": Tipo("qf_partidos", "inicio de partido", 5, relevancia=0.6, alta=True, ruta="high", diario=False),
+    "resumen_resultados": Tipo("qf_resultados", "resultados", 6, nivel="passive", relevancia=0.3, ruta="history"),
+    "recordatorio_monedas": Tipo("qf_monedas", "asistencia", 7, nivel="passive", relevancia=0.2, ruta="coins"),
 }
-POR_DEFECTO = ["pick_gratis", "escalera", "parley", "vip_listos"]
+POR_DEFECTO = ["pick_gratis", "escalera", "parley", "vip_listos", "resumen_resultados"]
 ELEGIBLES = [k for k, t in TIPOS.items() if t.contenido]
 SIEMPRE = [k for k, t in TIPOS.items() if not t.contenido]
 
@@ -141,7 +145,7 @@ def textos(kind: str, params: dict, lang: str, zona: str | None = None,
                 t("Tus {n} pronósticos VIP de hoy ya están sellados.", n=_entero(p["n"], 1, 500)))
     if kind == "resumen_resultados":
         total = _entero(p["total"], 1, 500)
-        return (t("Resultados de ayer"),
+        return (t("📊 Resultados del día"),
                 t("{aciertos} de {total} acertados.", aciertos=_entero(p["aciertos"], 0, total), total=total))
     if kind == "inicio_partido":
         if not isinstance(p["partido"], str) or not p["partido"]:
@@ -182,12 +186,12 @@ def _validar(kind: str, params: dict, sport: str | None) -> None:
 
 def enqueue(account_id: int, event_key: str, expires_at: datetime,
             match_id: str | None = None, sport: str | None = None, *,
-            kind: str = "general", params: dict | None = None) -> int:
+            kind: str = "general", params: dict | None = None, enviar_en: datetime | None = None) -> int:
     """Only trusted server code may enqueue an already-authorized publication.
 
     `sport` ('futbol'|'nba'|'tenis') respeta `firebase_preferences.push_sports`; sin deporte el aviso es
     general y no se filtra. `kind` respeta `push_kinds` (NULL = POR_DEFECTO). El aviso queda en la
-    bandeja aunque el push de ese deporte o tipo esté apagado."""
+    bandeja aunque el push de ese deporte o tipo esté apagado. `enviar_en` retrasa el envío (no la bandeja)."""
     params = params or {}
     if sport is not None and sport not in SPORTS:
         raise ValueError("Invalid sport")
@@ -219,7 +223,8 @@ def enqueue(account_id: int, event_key: str, expires_at: datetime,
         notification_id = notification["notification_id"]
         c.execute(
             f"""INSERT INTO notification_outbox (notification_id,installation_id,account_id,next_attempt_at)
-                SELECT n.notification_id,d.installation_id,d.account_id,now()+%(espera)s
+                SELECT n.notification_id,d.installation_id,d.account_id,
+                       GREATEST(now()+%(espera)s, coalesce(%(enviar_en)s::timestamptz, now()))
                 FROM account_notifications n
                 JOIN push_devices d ON d.account_id=n.account_id
                 JOIN firebase_preferences p ON p.account_id=n.account_id
@@ -228,7 +233,7 @@ def enqueue(account_id: int, event_key: str, expires_at: datetime,
                 AND {_PERMITIDO}
                 ON CONFLICT DO NOTHING""",
             {"id": notification_id, "espera": AGRUPAR if TIPOS[kind].contenido else timedelta(0),
-             "siempre": SIEMPRE, "defecto": POR_DEFECTO})
+             "siempre": SIEMPRE, "defecto": POR_DEFECTO, "enviar_en": enviar_en})
         return notification_id
 
 
@@ -268,6 +273,8 @@ def message_for(row: dict, ahora: datetime | None = None):
         data["kind"] = kind
     if row["match_id"]:
         data.update(route="match", match_id=row["match_id"])
+    elif TIPOS[kind].ruta:
+        data["route"] = TIPOS[kind].ruta
     return _mensaje(row["token"], title, body, data, TIPOS[kind], kind, row["expires_at"],
                     _colapso(kind, row["notification_id"], local))
 

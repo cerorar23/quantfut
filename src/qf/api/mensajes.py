@@ -369,9 +369,9 @@ AVISOS_PUSH: dict[str, tuple[str, str, str, str, str]] = {
         "Your {n} VIP predictions for today are sealed.", "Seus {n} prognósticos VIP de hoje já estão selados.",
         "Vos {n} pronostics VIP du jour sont scellés.", "I tuoi {n} pronostici VIP di oggi sono sigillati.",
         "Deine {n} VIP-Prognosen für heute sind versiegelt."),
-    "Resultados de ayer": (
-        "Yesterday’s results", "Resultados de ontem", "Résultats d’hier", "Risultati di ieri",
-        "Ergebnisse von gestern"),
+    "📊 Resultados del día": (
+        "📊 Results of the day", "📊 Resultados do dia", "📊 Résultats du jour", "📊 Risultati del giorno",
+        "📊 Ergebnisse des Tages"),
     "{aciertos} de {total} acertados.": (
         "{aciertos} of {total} correct.", "{aciertos} de {total} acertos.", "{aciertos} sur {total} réussis.",
         "{aciertos} su {total} corretti.", "{aciertos} von {total} richtig."),

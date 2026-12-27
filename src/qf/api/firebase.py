@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import cuentas as api, ratelimit
 from ..comercial import cuentas, firebase
-from ..comercial.firebase_notificaciones import POR_DEFECTO as DEFAULT_KINDS
+from ..comercial.firebase_notificaciones import POR_DEFECTO as DEFAULT_KINDS, SILENCIO, TIPOS
 from ..comercial.cuentas import CuentaError
 from ..db import conn, query, query_one
 
@@ -145,7 +145,7 @@ class PreferencesIn(BaseModel):
     # Tipos de aviso. None = no tocar lo guardado (apps anteriores a P1). NULL en BD = DEFAULT_KINDS.
     # Incluir `recordatorio_monedas` registra el consentimiento explícito (Apple 4.5.4); quitarlo lo retira.
     push_kinds: list[PushKind] | None = Field(default=None, max_length=7)
-    # Horas de silencio locales (0-23; iguales = sin silencio). None = no tocar (por defecto 22 y 9).
+    # Horas de silencio locales (0-23; iguales = sin silencio). None = no tocar (por defecto 22 y 8).
     quiet_start: int | None = Field(default=None, ge=0, le=23)
     quiet_end: int | None = Field(default=None, ge=0, le=23)
 
@@ -161,7 +161,8 @@ def preferences(account: dict = Depends(api.current_account)):
                        FROM firebase_preferences WHERE account_id=%s''',
                     (ALL_SPORTS, DEFAULT_KINDS, account['account_id']))
     return row or {**PreferencesIn().model_dump(), 'ads_measurement': True, 'push_sports': ALL_SPORTS,
-                   'push_kinds': DEFAULT_KINDS, 'push_promo_consent': False, 'quiet_start': 22, 'quiet_end': 9}
+                   'push_kinds': DEFAULT_KINDS, 'push_promo_consent': False, 
+                   'quiet_start': SILENCIO[0], 'quiet_end': SILENCIO[1]}
 
 
 @router.post('/preferences')
@@ -174,7 +175,7 @@ def save_preferences(body: PreferencesIn, account: dict = Depends(api.current_ac
                                                        push_promo_consent_at, quiet_start, quiet_end)
                      VALUES (%(account)s,%(language)s,%(analytics)s,%(diagnostics)s,%(push)s,%(ads)s,%(sports)s,
                              %(kinds)s,CASE WHEN %(promo)s THEN now() END,
-                             coalesce(%(quiet_start)s,22),coalesce(%(quiet_end)s,9))
+                             coalesce(%(quiet_start)s,22),coalesce(%(quiet_end)s,8))
                      ON CONFLICT (account_id) DO UPDATE SET
                      language=EXCLUDED.language, analytics=EXCLUDED.analytics, diagnostics=EXCLUDED.diagnostics,
                      push_enabled=EXCLUDED.push_enabled,
@@ -207,19 +208,20 @@ class DeviceIn(BaseModel):
     platform: Literal['android', 'ios']
     language: Language = 'es'
     # Zona IANA del dispositivo (horas de silencio y hora del sello). None = conservar la guardada.
-    timezone: str | None = Field(default=None, max_length=64)
+    timezone: str | None = Field(default=None, max_length=200)
 
     @field_validator('timezone')
     @classmethod
     def _valid_zone(cls, value):
         if value is None:
             return value
+        # Una zona rara («GMT+03:00») no debe dejar al dispositivo sin avisos: se usa la de por defecto.
+        if not _ZONE.fullmatch(value):
+            return None
         try:
             ZoneInfo(value)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError('unknown time zone') from exc
-        if not _ZONE.fullmatch(value):
-            raise ValueError('unknown time zone')
+        except (ZoneInfoNotFoundError, ValueError):
+            return None
         return value
 
 
@@ -266,7 +268,8 @@ def notifications(account: dict = Depends(api.current_account),
                     AND (%s::bigint IS NULL OR notification_id<%s)
                     ORDER BY notification_id DESC LIMIT %s''',
                  (account['account_id'], before, before, limit))
-    return {'notifications': rows}
+    # Al tocar un aviso de la bandeja se abre lo mismo que al tocar la notificación.
+    return {'notifications': [{**r, 'route': 'match' if r['match_id'] else TIPOS[r['kind']].ruta} for r in rows]}
 
 
 @router.post('/notifications/{notification_id}/read', status_code=204)

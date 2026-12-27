@@ -30,6 +30,7 @@ def run(args, **kwargs):
 
 
 RETENTION_DAYS = 30
+DELIVER_ALERT = BACKUPS.parent / "deliver_alert"
 
 
 def rotate(directory: Path, retention_days: int = RETENTION_DAYS, now: float | None = None) -> list[str]:
@@ -85,6 +86,17 @@ def alert(text: str) -> None:
                    cwd=REPO, check=False, timeout=60)
 
 
+def alert_due(marker: Path, every: int = 3600, now: float | None = None) -> bool:
+    """`deliver` runs every 5 minutes: a lasting failure alerts once per hour, not twelve times."""
+    now = time.time() if now is None else now
+    if marker.exists() and now - marker.stat().st_mtime < every:
+        return False
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+    os.utime(marker, (now, now))
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("daily", "deliver"))
@@ -96,9 +108,10 @@ def main():
             run(["docker", "exec", "quantfut-api-1", "python", "-m", "qf.comercial.cuentas_mantenimiento"])
             print(json.dumps(backup()))
         else:
-            run(["docker", "exec", "quantfut-api-1", "python", "-m", "qf.comercial.firebase_notificaciones", "--limit", "30"])
+            run(["docker", "exec", "quantfut-api-1", "python", "-m", "qf.comercial.avisos_push"])
     except Exception as exc:  # noqa: BLE001 - alert, then fail the cron job visibly
-        alert(f"Fallo en firebase_operations {mode}: {type(exc).__name__}")
+        if mode == "daily" or alert_due(DELIVER_ALERT):
+            alert(f"Fallo en firebase_operations {mode}: {type(exc).__name__}")
         raise
 
 

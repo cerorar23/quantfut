@@ -1,11 +1,11 @@
--- 120: tipos de aviso push, horas de silencio y zona horaria del dispositivo (19-nov-2026).
+-- 120: tipos de aviso push, horas de silencio y zona horaria del dispositivo (19-nov-2026; revisado el 27-dic-2026).
 -- Fase P1 de apps/mobile/docs/PLAN_NOTIFICACIONES_PUSH_20261119.md.
 --
 -- account_notifications.kind   = tipo de aviso; 'general' = avisos anteriores a esta migración.
 -- account_notifications.params = datos para componer el texto en el idioma y la hora local de cada
 --                                dispositivo (nunca contenido protegido: lo valida el código).
 -- firebase_preferences.push_kinds = tipos elegidos; NULL = los de por defecto (pick_gratis, escalera,
---                                parley, vip_listos). 'general' y 'cuenta' no se pueden apagar por tipo.
+--                                parley, vip_listos, resumen_resultados). 'general' y 'cuenta' no se pueden apagar por tipo.
 -- firebase_preferences.push_promo_consent_at = consentimiento explícito para el recordatorio de
 --                                monedas (Apple 4.5.4); sin él ese tipo no se envía.
 -- firebase_preferences.quiet_start/quiet_end = horas de silencio locales (iguales = sin silencio).
@@ -28,7 +28,7 @@ ALTER TABLE firebase_preferences ADD CONSTRAINT firebase_preferences_push_kinds_
 ALTER TABLE firebase_preferences ADD COLUMN IF NOT EXISTS push_promo_consent_at TIMESTAMPTZ;
 ALTER TABLE firebase_preferences ADD COLUMN IF NOT EXISTS quiet_start SMALLINT NOT NULL DEFAULT 22
     CHECK (quiet_start BETWEEN 0 AND 23);
-ALTER TABLE firebase_preferences ADD COLUMN IF NOT EXISTS quiet_end SMALLINT NOT NULL DEFAULT 9
+ALTER TABLE firebase_preferences ADD COLUMN IF NOT EXISTS quiet_end SMALLINT NOT NULL DEFAULT 8
     CHECK (quiet_end BETWEEN 0 AND 23);
 
 ALTER TABLE push_devices ADD COLUMN IF NOT EXISTS timezone TEXT

@@ -43,7 +43,7 @@ def test_cada_tipo_tiene_canal_y_los_de_contenido_se_eligen():
     assert set(notif.POR_DEFECTO) <= set(notif.ELEGIBLES)
     assert set(notif.ELEGIBLES) == set(api.PushKind.__args__)
     assert notif.SIEMPRE == ["general", "cuenta"]
-    assert notif.TOPE_DIARIO == 5                      # decisión del titular, 19-nov-2026
+    assert notif.TOPE_DIARIO == 7                      # decisión del titular, 27-dic-2026
     assert [k for k, t in notif.TIPOS.items() if t.alta] == ["inicio_partido"]
 
 
@@ -104,11 +104,29 @@ def test_mensaje_por_tipo_canal_ios_y_reemplazo_del_mismo_dia():
     assert m.apns.headers["apns-collapse-id"] == "pick_gratis:2026-11-19"
     assert m.apns.payload.aps.thread_id == "pick_gratis"
     assert m.apns.payload.aps.custom_data == {"interruption-level": "active", "relevance-score": 0.8}
+    futbol = message_for({**row, "match_id": "eu.ucl:2627:lille-galatasaray:20261021"}, ahora)
+    assert futbol.data["match_id"] == "eu.ucl:2627:lille-galatasaray:20261021"
     pasivo = message_for({**row, "kind": "resumen_resultados", "params": {"aciertos": 1, "total": 2}}, ahora)
     assert pasivo.apns.headers["apns-priority"] == "5"
     assert pasivo.apns.payload.aps.custom_data["interruption-level"] == "passive"
     inicio = message_for({**row, "kind": "inicio_partido", "params": {"partido": "A – B", "minutos": 30}}, ahora)
     assert inicio.android.priority == "high" and inicio.android.notification.channel_id == "qf_partidos"
+
+
+def test_cada_aviso_abre_su_seccion():
+    base = {"token": "device-token-123456789", "language": "es", "timezone": None, "notification_id": 41,
+            "match_id": None, "expires_at": FUTURO, "sport": None}
+    datos = {"escalera": {"escalon": 2}, "parley": {"patas": 2, "prob": 67}, "vip_listos": {"n": 4},
+             "resumen_resultados": {"aciertos": 1, "total": 2}, "recordatorio_monedas": {"monedas": 5}}
+    rutas = {k: message_for({**base, "kind": k, "params": p}).data["route"] for k, p in datos.items()}
+    assert rutas == {"escalera": "ladder", "parley": "parley", "vip_listos": "high",
+                     "resumen_resultados": "history", "recordatorio_monedas": "coins"}
+
+
+@pytest.mark.parametrize("malo", ["https://fuera.example", "../private", "a/b", ":x", "a b", "x" * 121])
+def test_match_id_solo_admite_identificadores(malo):
+    with pytest.raises(ValueError, match="match"):
+        enqueue(7, "k", FUTURO, malo, "futbol")
 
 
 def test_aviso_agrupado_ordena_por_prioridad_y_abre_la_bandeja():
@@ -185,7 +203,7 @@ def test_preferencias_get_por_defecto(monkeypatch):
     out = api.preferences({"account_id": 7})
     assert out["push_sports"] == ["futbol", "nba", "tenis"]
     assert out["push_kinds"] == notif.POR_DEFECTO and out["push_promo_consent"] is False
-    assert (out["quiet_start"], out["quiet_end"]) == (22, 9)
+    assert (out["quiet_start"], out["quiet_end"]) == (22, 8) == notif.SILENCIO
     assert seen[0][:2] == (["futbol", "nba", "tenis"], notif.POR_DEFECTO)
 
 
@@ -194,5 +212,4 @@ def test_dispositivo_valida_la_zona_horaria():
     assert api.DeviceIn(**base).timezone is None
     assert api.DeviceIn(**base, timezone="America/Argentina/Buenos_Aires").timezone == "America/Argentina/Buenos_Aires"
     for mala in ("Marte/Olympus", "../etc/passwd", "GMT0"):
-        with pytest.raises(ValidationError):
-            api.DeviceIn(**base, timezone=mala)
+        assert api.DeviceIn(**base, timezone=mala).timezone is None     # se registra igual, con la zona por defecto

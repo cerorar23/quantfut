@@ -34,6 +34,26 @@ enum NotificationStatus { permissionDenied, iosPending }
 /// Deportes que admite el servidor en `push_sports` (`/app/v1/firebase/preferences`).
 const kPushSports = ['futbol', 'nba', 'tenis'];
 
+/// Tipos de aviso que admite el servidor en `push_kinds`, en el orden en que se enseñan.
+const kPushKinds = [
+  'pick_gratis',
+  'parley',
+  'escalera',
+  'resumen_resultados',
+  'vip_listos',
+  'inicio_partido',
+  'recordatorio_monedas',
+];
+
+/// Los que vienen activados (`POR_DEFECTO` en `firebase_notificaciones.py`).
+const kPushKindsDefault = {
+  'pick_gratis',
+  'parley',
+  'escalera',
+  'resumen_resultados',
+  'vip_listos',
+};
+
 class FirebaseServices extends ChangeNotifier {
   FirebaseServices._(this.preferences);
   static FirebaseServices? current;
@@ -44,9 +64,13 @@ class FirebaseServices extends ChangeNotifier {
   bool notificationsAllowed = false;
   /// Deportes de los que se quieren avisos push (el servidor filtra el envío por esta lista).
   Set<String> pushSports = {'futbol', 'nba', 'tenis'};
+
+  /// Tipos elegidos; null = la persona no los ha tocado y manda el valor por defecto del servidor.
+  Set<String>? pushKinds;
+  bool pushAskAnswered = true;
   String language = 'es';
   NotificationStatus? notificationStatus;
-  final openedMatch = ValueNotifier<String?>(null);
+  final opened = ValueNotifier<PushTarget?>(null);
   final foregroundMessage = ValueNotifier<RemoteMessage?>(null);
   final List<StreamSubscription<dynamic>> _subscriptions = [];
 
@@ -72,6 +96,10 @@ class FirebaseServices extends ChangeNotifier {
     if (savedSports != null) {
       services.pushSports = savedSports.where(kPushSports.contains).toSet();
     }
+    final savedKinds = await services.preferences.getStringList('push_kinds');
+    services.pushKinds = savedKinds?.where(kPushKinds.contains).toSet();
+    services.pushAskAnswered =
+        await services.preferences.getBool('push_ask_answered') ?? false;
     // La app decide el idioma (elección guardada → dispositivo → español).
     services.language = AppLocale.instance.code;
     await FirebaseAppCheck.instance.activate(
@@ -287,6 +315,25 @@ class FirebaseServices extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool wantsPushKind(String kind) =>
+      (pushKinds ?? kPushKindsDefault).contains(kind);
+
+  Future<void> setPushKind(String kind, bool on) async {
+    if (!kPushKinds.contains(kind)) return;
+    final next = {...pushKinds ?? kPushKindsDefault};
+    on ? next.add(kind) : next.remove(kind);
+    pushKinds = next;
+    await preferences.setStringList('push_kinds', next.toList()..sort());
+    notifyListeners();
+  }
+
+  /// La pregunta de Inicio se hace una sola vez, se acepte o no.
+  Future<void> answerPushAsk() async {
+    pushAskAnswered = true;
+    await preferences.setBool('push_ask_answered', true);
+    notifyListeners();
+  }
+
   Future<void> disableNotifications() async {
     notificationsAllowed = false;
     await preferences.setBool('push_consent', false);
@@ -296,12 +343,11 @@ class FirebaseServices extends ChangeNotifier {
   }
 
   void _openMessage(RemoteMessage message) {
-    final matchId = notificationMatchId(message.data);
-    if (matchId != null) openedMatch.value = matchId;
+    opened.value = pushTarget(message.data) ?? opened.value;
   }
 
   Future<void> clearAccountData() async {
-    openedMatch.value = null;
+    opened.value = null;
     foregroundMessage.value = null;
     await FirebaseAnalytics.instance.setUserId(id: null);
     await FirebaseCrashlytics.instance.setUserIdentifier('');
@@ -310,11 +356,39 @@ class FirebaseServices extends ChangeNotifier {
   }
 }
 
+/// Secciones que puede abrir un aviso (`Tipo.ruta` en `firebase_notificaciones.py`).
+const kPushRoutes = {
+  'high',
+  'ladder',
+  'parley',
+  'history',
+  'coins',
+  'profile',
+  'inbox',
+};
+
+/// Adónde lleva un aviso: un partido (`matchId`) o una sección. `eventId` lo marca como leído.
+typedef PushTarget = ({String route, String? matchId, int? eventId});
+
+/// null: aviso sin destino conocido (solo se abre la app).
+PushTarget? pushTarget(Map<String, dynamic> data) {
+  final eventId = int.tryParse('${data['event_id']}');
+  final matchId = notificationMatchId(data);
+  if (matchId != null) {
+    return (route: 'match', matchId: matchId, eventId: eventId);
+  }
+  final route = data['route'];
+  return kPushRoutes.contains(route)
+      ? (route: route as String, matchId: null, eventId: eventId)
+      : null;
+}
+
+/// Los partidos de fútbol son `eu.ucl:2627:lille-galatasaray:20261021`; los de NBA y tenis, números.
 String? notificationMatchId(Map<String, dynamic> data) {
   final id = data['match_id'];
   if (data['route'] != 'match' ||
       id is! String ||
-      !RegExp(r'^[A-Za-z0-9_-]{1,100}$').hasMatch(id)) {
+      !RegExp(r'^[A-Za-z0-9_-][A-Za-z0-9_.:-]{0,119}$').hasMatch(id)) {
     return null;
   }
   return id;

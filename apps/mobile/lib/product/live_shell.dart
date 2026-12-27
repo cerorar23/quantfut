@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/firebase_preferences.dart';
 import '../core/firebase_services.dart';
 import '../core/meta_events.dart';
 import '../l10n/app_locale.dart';
@@ -328,7 +329,7 @@ class _ProductShellState extends State<ProductShell>
     unawaited(loadSports());
     sportCatalogNotifier.addListener(_catalogChanged);
     WidgetsBinding.instance.addObserver(this);
-    services?.openedMatch.addListener(openNotification);
+    services?.opened.addListener(openNotification);
     services?.foregroundMessage.addListener(showNotification);
     services?.addListener(configurationChanged);
     tokenSubscription = services?.messaging.onTokenRefresh.listen((
@@ -552,7 +553,7 @@ class _ProductShellState extends State<ProductShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     sportCatalogNotifier.removeListener(_catalogChanged);
-    services?.openedMatch.removeListener(openNotification);
+    services?.opened.removeListener(openNotification);
     services?.foregroundMessage.removeListener(showNotification);
     services?.removeListener(configurationChanged);
     tokenSubscription?.cancel();
@@ -575,27 +576,89 @@ class _ProductShellState extends State<ProductShell>
   }
 
   void openNotification() {
-    final id = services?.openedMatch.value;
-    if (!mounted || id == null || !api.firebaseConnected) return;
-    services!.openedMatch.value = null;
-    detail(id);
+    final target = services?.opened.value;
+    if (!mounted || target == null) return;
+    services!.opened.value = null;
+    openTarget(target);
+  }
+
+  /// Cada aviso abre su sección: cierra lo que haya encima y cambia de pestaña (o abre el partido).
+  void openTarget(PushTarget target) {
+    if (target.eventId != null && api.firebaseConnected) {
+      unawaited(
+        api
+            .request(
+              '/app/v1/firebase/notifications/${target.eventId}/read',
+              body: {},
+            )
+            .catchError((_) => null),
+      );
+    }
+    unawaited(services?.event('push_open_${target.route}'));
+    final shell = ModalRoute.of(context);
+    Navigator.of(context).popUntil((route) => route == shell || route.isFirst);
+    switch (target.route) {
+      case 'match':
+        detail(target.matchId!);
+      case 'inbox':
+        if (!api.firebaseConnected) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => FirebaseInbox(api: api)),
+        );
+      case 'coins':
+        setState(() => tab = 3);
+      case 'profile':
+        setState(() => tab = 4);
+      case final section:
+        // Alta probabilidad y sus resultados son de fútbol; Escalera y Parley mezclan deportes.
+        if (sport != kFootball) changeSport(kFootball);
+        setState(() {
+          tab = section == 'history' ? 2 : 1;
+          if (section != 'history') stream = section;
+        });
+    }
+  }
+
+  /// «¿Te avisamos cada día?»: solo si los envíos están encendidos y la persona no ha contestado.
+  bool get askForPush =>
+      services != null &&
+      !services!.pushAskAnswered &&
+      !services!.notificationsAllowed &&
+      api.firebaseConnected &&
+      data != null &&
+      featureEnabled(data!, 'notificaciones');
+
+  Future<void> answerPush(bool yes) async {
+    var allowed = false;
+    try {
+      if (yes) allowed = await api.enablePush();
+      await services?.answerPushAsk();
+    } catch (e) {
+      if (mounted) liveNotice(context, '$e');
+      return;
+    }
+    if (!yes || !mounted) return;
+    liveNotice(
+      context,
+      allowed ? context.l10n.pushAskDone : context.l10n.pushAskDenied,
+    );
   }
 
   void showNotification() {
     final message = services?.foregroundMessage.value;
     if (!mounted || message == null || !api.firebaseConnected) return;
     services!.foregroundMessage.value = null;
-    final id = notificationMatchId(message.data);
+    final target = pushTarget(message.data);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           message.notification?.title ?? context.l10n.shellNewAlert,
         ),
-        action: id == null
+        action: target == null
             ? null
             : SnackBarAction(
                 label: context.l10n.shellView,
-                onPressed: () => detail(id),
+                onPressed: () => openTarget(target),
               ),
       ),
     );
@@ -896,6 +959,7 @@ class _ProductShellState extends State<ProductShell>
       stream = value;
     }),
     onOpenCoins: () => setState(() => tab = 3),
+    onPushAnswer: askForPush ? answerPush : null,
   );
 
   /// Selector de deporte fijo arriba de Inicio, Predicciones y Mercados.

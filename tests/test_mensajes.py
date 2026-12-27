@@ -75,7 +75,7 @@ def test_avisos_push_tienen_las_cinco_traducciones_con_los_mismos_datos():
         assert all(nombres(t) == nombres(es) for t in tr), es
     assert (aviso_push("Tus {n} pronósticos VIP de hoy ya están sellados.", "de", n=4)
             == "Deine 4 VIP-Prognosen für heute sind versiegelt.")
-    assert aviso_push("Resultados de ayer", "ja") == "Resultados de ayer"
+    assert aviso_push("📊 Resultados del día", "ja") == "📊 Resultados del día"
 
 
 def _mensajes_del_codigo():

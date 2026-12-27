@@ -489,7 +489,7 @@ class _LiveProfileScreenState extends State<LiveProfileScreen> {
                 _row(
                   key: const ValueKey('profile-notificaciones'),
                   title: l10n.profileNotifications,
-                  value: 'Por deporte ›',
+                  value: '${l10n.pushProfileValue} ›',
                   onTap: () {
                     if (FirebaseServices.current != null) {
                       Navigator.of(context).push(

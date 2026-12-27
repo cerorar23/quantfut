@@ -74,7 +74,7 @@ def test_tipos_por_defecto_y_consentimiento_de_monedas(envios):
     notif.enqueue(account, "monedas-1", expira, kind="recordatorio_monedas", params={"monedas": 50})
     notif.enqueue(account, "resumen-1", expira, kind="resumen_resultados", params={"aciertos": 1, "total": 2})
     notif.enqueue(account, "parley-1", expira, kind="parley", params={"patas": 3, "prob": 41})
-    assert [r["kind"] for r in _outbox(account)] == ["parley"]    # opcionales apagados por defecto
+    assert [r["kind"] for r in _outbox(account)] == ["resumen_resultados", "parley"]    # monedas, solo con consentimiento
 
     sin_consentimiento, _ = _cuenta(push_kinds=["recordatorio_monedas"])
     notif.enqueue(sin_consentimiento, "monedas-2", expira, kind="recordatorio_monedas", params={"monedas": 50})
@@ -106,18 +106,18 @@ def test_horas_de_silencio_retrasan_o_dejan_en_la_bandeja(envios):
     account, _ = _cuenta(push_kinds=["parley", "inicio_partido"])
     largo = datetime.now(timezone.utc) + timedelta(days=2)
     notif.enqueue(account, "parley-s", largo, kind="parley", params={"patas": 2, "prob": 50})
-    corto = _hoy(23) + timedelta(hours=2)          # caduca antes de las 09:00
+    corto = _hoy(23) + timedelta(hours=2)          # caduca antes de las 08:00
     notif.enqueue(account, "inicio-s", max(corto, datetime.now(timezone.utc) + timedelta(minutes=5)),
                   kind="inicio_partido", params={"partido": "A – B", "minutos": 30})
     _vaciar_cola(_hoy(23))
     por_tipo = {f["kind"]: f for f in _outbox(account)}
     assert por_tipo["parley"]["sent_at"] is None
-    assert por_tipo["parley"]["next_attempt_at"] == _hoy(9) + timedelta(days=1)
+    assert por_tipo["parley"]["next_attempt_at"] == _hoy(8) + timedelta(days=1)
     if corto > datetime.now(timezone.utc) + timedelta(minutes=5):
         assert por_tipo["inicio_partido"]["last_error"] == "quiet_hours"
 
 
-def test_tope_de_cinco_al_dia_y_los_de_cuenta_no_cuentan(envios):
+def test_tope_diario_y_los_de_cuenta_no_cuentan(envios):
     expira = datetime.now(timezone.utc) + timedelta(days=2)
     account, _ = _cuenta(push_kinds=["pick_gratis", "escalera", "parley", "vip_listos", "resumen_resultados",
                                      "inicio_partido"])
@@ -132,3 +132,28 @@ def test_tope_de_cinco_al_dia_y_los_de_cuenta_no_cuentan(envios):
     assert sum(1 for f in _outbox(account) if f["sent_at"]) == notif.TOPE_DIARIO + 1
     assert por_tipo["parley"]["last_error"] == "daily_cap" and por_tipo["parley"]["sent_at"] is None
     assert por_tipo["cuenta"]["sent_at"] is not None
+
+
+def test_enviar_en_espera_a_su_hora(envios):
+    account, _ = _cuenta()
+    ahora = datetime.now(timezone.utc)
+    cuando = ahora + timedelta(hours=3)
+    notif.enqueue(account, "parley-h", ahora + timedelta(days=1), kind="parley", params={"patas": 2, "prob": 60}, enviar_en=cuando)
+    assert _outbox(account)[0]["next_attempt_at"] == cuando
+    _vaciar_cola(_hoy(15))
+    assert _outbox(account)[0]["sent_at"] is None
+
+
+def test_productor_no_repite_y_respeta_el_interruptor(envios, monkeypatch):
+    from qf.api import mobile
+    from qf.comercial import avisos_push
+    account, _ = _cuenta()
+    futuro = datetime.now(timezone.utc) + timedelta(hours=9)
+    monkeypatch.setattr(avisos_push, "PRODUCTORES", (lambda ahora, cuentas: [
+        avisos_push._aviso(c, "parley", "hoy", futuro, ahora, {"patas": 2, "prob": 60})
+        for c in cuentas if c["account_id"] == account],))
+    monkeypatch.setattr(mobile, "features", lambda: {"notificaciones": {"enabled": False}})
+    assert avisos_push.producir() == {"estado": "apagado"} and _outbox(account) == []
+    monkeypatch.setattr(mobile, "features", lambda: {"notificaciones": {"enabled": True}})
+    assert avisos_push.producir()["avisos"] == {"parley": 1}
+    assert avisos_push.producir()["avisos"] == {} and len(_outbox(account)) == 1
