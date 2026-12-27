@@ -20,9 +20,17 @@ class _Api extends QuantFutApi {
     paths.add(path);
     lastQuery = query;
     if (fail) throw const ApiFailure('sin red');
-    if (path.endsWith('/destacados')) return {'items': <JsonMap>[]};
     final now = DateTime.now().toUtc().toIso8601String();
     return {
+      'dias': 30,
+      'desde': '2026-11-27T12:00:00Z',
+      'hasta': '2026-12-27T12:00:00Z',
+      // Los totales cuentan todo lo resuelto aunque `items` traiga solo lo más reciente.
+      'total': {'ganados': 41, 'resueltos': 50},
+      'familias': [
+        {'id': 'corners_team', 'ganados': 1, 'resueltos': 1},
+        {'id': 'goals', 'ganados': 40, 'resueltos': 49},
+      ],
       'items': [
         {
           'local': 'Cuiaba',
@@ -170,7 +178,7 @@ void main() {
       expect(find.text(family.title), findsOneWidget, reason: family.id);
     }
     expect(find.text('${football.length + 1}'), findsOneWidget);
-    expect(find.text('Publicado 1/1'), findsOneWidget);
+    expect(find.text('Acertados 1/1'), findsOneWidget);
 
     await tester.tap(find.text('GOLES'));
     await advance(tester);
@@ -179,8 +187,13 @@ void main() {
       expect(find.text(family.title), findsOneWidget, reason: family.id);
     }
     expect(find.text('Ambos marcan'), findsOneWidget);
-    expect(find.textContaining('2/3 publicados'), findsOneWidget);
-    expect(find.text('Publicado 1/2'), findsOneWidget);
+    expect(find.textContaining('41/50 acertados'), findsOneWidget);
+    expect(find.text('Acertados 40/49'), findsOneWidget);
+    expect(find.text('Abiertos 2 · Resueltos 49'), findsOneWidget);
+    expect(
+      find.textContaining('Últimos 30 días con partidos: 27/11/2026'),
+      findsOneWidget,
+    );
     expect(
       find.textContaining('no alertas en vivo'),
       findsNothing,
@@ -196,11 +209,7 @@ void main() {
     await advance(tester);
     await tester.tap(find.text('Goles del partido'));
     await advance(tester);
-    expect(api.paths, [
-      '/mobile/v1/markets/history',
-      '/mobile/v1/markets/destacados',
-    ]);
-    expect(api.lastQuery!['desde'], '2026-10-26');
+    expect(api.paths, ['/mobile/v1/markets/historial']);
     expect(find.text('Tasa de acierto'), findsOneWidget);
     expect(find.text('HOY (2)'), findsOneWidget); // 1 abierto + 1 VIP
     expect(find.text('Cruz Azul'), findsOneWidget);
@@ -211,7 +220,7 @@ void main() {
     expect(find.text('@1,50'), findsOneWidget);
     expect(find.text('bet365'), findsOneWidget);
     expect(find.text('TI'), findsOneWidget);
-    expect(find.text('1/2'), findsOneWidget); // General, del servidor
+    expect(find.text('40/49'), findsOneWidget); // General, del servidor
     expect(find.text('1/1'), findsOneWidget); // Hoy: el de hoy acertó
 
     await tester.tap(find.text('ANTERIORES'));

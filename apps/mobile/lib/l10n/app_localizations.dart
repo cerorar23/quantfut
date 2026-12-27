@@ -2196,11 +2196,11 @@ abstract class AppLocalizations {
   /// **'ÚLTIMOS ENFRENTAMIENTOS'**
   String get h2hRecentMatches;
 
-  /// No description provided for @historyWebSince.
+  /// Fechas del historial que cuentan los aciertos de Mercados y resultados
   ///
   /// In es, this message translates to:
-  /// **'Historial web desde el 26/10/2026'**
-  String get historyWebSince;
+  /// **'Últimos {days} días con partidos: {from} – {to}'**
+  String historyRange(int days, String from, String to);
 
   /// Título de la sección de agenda
   ///
@@ -2790,6 +2790,12 @@ abstract class AppLocalizations {
   /// **'Gol en el 1er tiempo'**
   String get marketHtGoal;
 
+  /// No description provided for @marketNo.
+  ///
+  /// In es, this message translates to:
+  /// **'No'**
+  String get marketNo;
+
   /// Selección de un mercado de línea (puntos, asistencias, total). {line} es la línea ya formateada, p. ej. 24,5.
   ///
   /// In es, this message translates to:
@@ -2819,6 +2825,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Gana a cero'**
   String get marketWinToNil;
+
+  /// No description provided for @marketYes.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí'**
+  String get marketYes;
 
   /// No description provided for @marketsAndResults.
   ///
@@ -2883,13 +2895,13 @@ abstract class AppLocalizations {
   /// No description provided for @marketsPublished.
   ///
   /// In es, this message translates to:
-  /// **'Publicado {won}/{cases}'**
+  /// **'Acertados {won}/{cases}'**
   String marketsPublished(int won, int cases);
 
   /// No description provided for @marketsPublishedWon.
   ///
   /// In es, this message translates to:
-  /// **'{won}/{cases} publicados acertados · {percent}'**
+  /// **'{won}/{cases} acertados · {percent}'**
   String marketsPublishedWon(int won, int cases, String percent);
 
   /// No description provided for @marketsRadarNote.

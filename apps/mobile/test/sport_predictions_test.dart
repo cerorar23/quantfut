@@ -241,10 +241,10 @@ void main() {
       expect(find.text('8'), findsOneWidget); // familias en el radar
       expect(find.text('MODELO ACTIVO'), findsOneWidget);
       // Solo cuentan los publicados: el 98 % queda fuera de la banda 60–95 %.
-      expect(find.text('Publicado 1/1'), findsOneWidget);
-      expect(find.text('Publicado 0/1'), findsOneWidget);
+      expect(find.text('Acertados 1/1'), findsOneWidget);
+      expect(find.text('Acertados 0/1'), findsOneWidget);
       expect(find.text('Sin publicaciones aún'), findsNWidgets(2));
-      expect(find.text('1/2 publicados acertados · 50,0 %'), findsOneWidget);
+      expect(find.text('1/2 acertados · 50,0 %'), findsOneWidget);
 
       await tester.tap(find.text('JUGADORES'));
       await tester.pump(const Duration(milliseconds: 400));

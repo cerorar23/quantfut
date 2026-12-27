@@ -396,7 +396,7 @@ List<SportEvent> nbaV2Events(Iterable<JsonMap> games) {
       markets: markets,
       sealedAt: valid ? sealed : start,
       seal: valid ? pick['hash'] as String : '',
-      score: finished ? '$homePoints – $awayPoints' : null,
+      score: finished ? '${homePoints.round()} – ${awayPoints.round()}' : null,
       plannedSeal: _stamp(game['sello_previsto']),
     );
   }

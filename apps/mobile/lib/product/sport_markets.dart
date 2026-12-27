@@ -122,11 +122,14 @@ class FamilyPicks {
 
 /// Agrupa por familia los pronósticos publicados del feed. Salen todas las familias del deporte (aunque estén
 /// vacías) y las desconocidas que traiga el servidor; primero las de mayor acierto, luego el orden canónico.
+/// Los resueltos salen de [history] (30 días, un pronóstico por familia y partido, elegido por el servidor); sin él,
+/// del destacado de cada partido del feed.
 List<FamilyPicks> familyPicks(
   AppLocalizations l10n,
   SportId sport,
   SportFeed feed, [
   QuotesOverlay quotes = QuotesOverlay.empty,
+  List<SportEvent>? history,
 ]) {
   final labels = <String, String>{};
   final byFamily = <String, FamilyPicks>{};
@@ -150,7 +153,8 @@ List<FamilyPicks> familyPicks(
       final f = of(marketFamily(m), m.label);
       // El historial web cuenta el destacado del servidor, aunque la regla
       // de publicación actual no lo incluya en el overlay de cuotas.
-      if (m.eligible &&
+      if (history == null &&
+          m.eligible &&
           inPublishedHistory(e.start) &&
           featured?.id == m.id &&
           (m.outcome == 'win' || m.outcome == 'loss')) {
@@ -158,6 +162,13 @@ List<FamilyPicks> familyPicks(
       }
       if (m.outcome == null && _open(e) && isPublished(e, m, quotes)) {
         f.open.add((e, m));
+      }
+    }
+  }
+  for (final e in history ?? const <SportEvent>[]) {
+    for (final m in e.markets) {
+      if (m.eligible && (m.outcome == 'win' || m.outcome == 'loss')) {
+        of(marketFamily(m), m.label).settled.add((e, m));
       }
     }
   }
@@ -206,13 +217,53 @@ class SportMarkets extends StatefulWidget {
 
 class _SportMarketsState extends State<SportMarkets> {
   int _tabIndex = 0;
+  SportHistory? _history;
+  bool _loadingHistory = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  @override
+  void didUpdateWidget(covariant SportMarkets oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.api != widget.api || oldWidget.sport != widget.sport) {
+      _history = null;
+      _loadHistory();
+    }
+  }
+
+  Future<void> _loadHistory() async {
+    final sport = widget.sport;
+    if (sport != kNba && sport != kTennis) return;
+    _loadingHistory = true;
+    final value = await loadSportHistory(widget.api, sport);
+    if (!mounted || sport != widget.sport) return;
+    setState(() {
+      _loadingHistory = false;
+      _history = value ?? _history;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final retry = widget.onRetry ?? () async {};
-    if (!widget.feed.ready) return SportFeedError(onRetry: retry);
+    final reload = widget.onRetry ?? () async {};
+    if (!widget.feed.ready) return SportFeedError(onRetry: reload);
+    // Mientras llega el historial no se enseña una cuenta a medias.
+    if (_loadingHistory && _history == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    Future<void> retry() => Future.wait([reload(), _loadHistory()]);
     final l10n = context.l10n;
-    final families = familyPicks(l10n, widget.sport, widget.feed, widget.quotes);
+    final families = familyPicks(
+      l10n,
+      widget.sport,
+      widget.feed,
+      widget.quotes,
+      _history?.events,
+    );
     final accent = sportCatalog.spec(widget.sport).accent;
     final won = families.fold<int>(0, (s, f) => s + f.won);
     final resolved = families.fold<int>(0, (s, f) => s + f.resolved);
@@ -281,9 +332,11 @@ class _SportMarketsState extends State<SportMarkets> {
                   clock: clock,
                   accent: accent,
                   colors: [for (final f in families) marketLook(f.family).$1],
-                  evidence: resolved > 0
-                      ? l10n.sportHitWindow(resolved)
-                      : l10n.sfRangeNote,
+                  evidence:
+                      _history?.range?.text(l10n) ??
+                      (resolved > 0
+                          ? l10n.sportHitWindow(resolved)
+                          : l10n.sfRangeNote),
                   overall: PublishedRecord(resolved, won),
                 ),
                 if (tabLabels != null) ...[

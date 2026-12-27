@@ -22,20 +22,28 @@ def main():
         feed = projector.projection(root, fixture_root=root / "api_tennis/originals")
         if feed["state"] not in ("ok", "partial"):
             raise RuntimeError("No hay una fuente verificada para actualizar tenis")
-        payload = json.dumps(feed, ensure_ascii=False, allow_nan=False).encode()
-        # Solo la proyección explícita entra en el volumen existente. No se montan
-        # directorios privados ni se copian modelos, parámetros o respuestas originales.
-        writer = """import json,sys,os
+        write(feed, "tennis.json")
+        history = projector.history(root, fixture_root=root / "api_tennis/originals")
+        if history["state"] in ("ok", "partial"):
+            write(history, "tennis-historial.json")
+        print(json.dumps(dict(at=feed["generated_at"], events=len(feed["events"]), history=len(history["events"]), problems=feed["problems"], public_only=True)))
+
+
+def write(value, name):
+    """Solo la proyección explícita entra en el volumen existente: ni directorios privados, ni modelos, ni respuestas originales."""
+    writer = """import json,sys,os
 from pathlib import Path
+name=sys.argv[1]
+assert name in ('tennis.json','tennis-historial.json')
 value=json.load(sys.stdin)
 assert value.get('sport')=='tenis' and value.get('state') in ('ok','partial')
 folder=Path('/srv/quantfut/artifacts/public-sports');folder.mkdir(parents=True,exist_ok=True)
 temp=folder/('tennis-public-'+str(os.getpid())+'.tmp')
 temp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
-os.replace(temp,folder/'tennis.json')
+os.replace(temp,folder/name)
 """
-        subprocess.run(["docker", "exec", "-i", "quantfut-api-1", "python", "-c", writer], input=payload, check=True, timeout=30)
-        print(json.dumps(dict(at=feed["generated_at"], events=len(feed["events"]), problems=feed["problems"], public_only=True)))
+    subprocess.run(["docker", "exec", "-i", "quantfut-api-1", "python", "-c", writer, name],
+                   input=json.dumps(value, ensure_ascii=False, allow_nan=False).encode(), check=True, timeout=30)
 
 
 if __name__ == "__main__":

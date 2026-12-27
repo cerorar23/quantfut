@@ -42,6 +42,14 @@ String sportPickText(AppLocalizations l10n, SportMarket m) {
             lineText(num.parse(over.group(2)!.replaceAll(',', '.'))),
           );
     // l10n-ignore-end
+    if (family == 'tiebreak') {
+      final side = switch (m.selection) {
+        'Sí' => l10n.marketYes, // l10n-ignore: dato del feed
+        'No' => l10n.marketNo,
+        _ => m.selection,
+      };
+      return '${sportFamilyTitle(l10n, family, fallback: m.label)}: $side';
+    }
     return '${sportFamilyTitle(l10n, family, fallback: m.label)}: $selection';
   }
   if (m.market == 'winner' || line == null) return m.selection;

@@ -1,6 +1,6 @@
 import { publicForecasts, forecastGames, featuredMarket } from './fichas-data.js?v=real-20261029';
 import { createHistorialViews } from './historial-views.js?v=secciones-20261117';
-import { featuredSportMarket, bestBySafety, marketQuote, withNbaMarkets, HISTORY_SINCE } from './sports-data.js?v=cupos-20261116';
+import { featuredSportMarket, bestBySafety, marketQuote, withNbaMarkets, HISTORY_SINCE } from './sports-data.js?v=historial30-20261227';
 
 export function createHubViews(ctx) {
   const {state,esc,ensureHome,addDays,localDay,dayLabel,realDate,realTime,fmtOdds,fmtPct}=ctx;
@@ -205,12 +205,14 @@ export function createHubViews(ctx) {
     return `<div class="win-pk"><section class="win-pk-hero ${feat?'has-featured':''}" aria-labelledby="picks-title"><div class="cyber-card cyber-card--holo win-pk-hero-copy"><p class="eyebrow">Fútbol / NBA / Tenis</p><h1 id="picks-title">Pronósticos del día</h1><p class="lead">Selecciones calculadas y selladas por el motor, con su probabilidad y su registro. Elige deporte y fecha para ver lo publicado.</p>${summary(onDay,source)}<p class="win-pk-links"><button type="button" class="text-link" data-route="historial">Ver historial verificable ↗</button></p></div>${feat}</section>${board(source)}</div>`;
   }
 
-  // Historial: desde HISTORY_SINCE, solo los Destacados (fútbol, NBA y tenis) y Alta probabilidad (fútbol).
+  // Historial de 30 días (lo entrega cada servidor): Destacados (fútbol, NBA y tenis) y Alta probabilidad (fútbol).
   function allResults(source) {
     const rows=results(),row=(sport,r)=>({sport,home:r.local,away:r.visitante,start:r.kickoff_utc,text:r.texto,outcome:r.outcome,price:r.ref_price,book:r.ref_book||null,prob:r.prob,score:`${r.home_goals} – ${r.away_goals}`});
-    const items=[...(rows.items||[]),...(rows.featured||[])].map(r=>row('futbol',r));
-    for(let e of source.events.filter(e=>e.sport==='nba'||e.sport==='tenis')) {
-      if(e.sport==='nba'&&e.v2) e=withNbaMarkets(e,ctx.ensureNbaMarkets?.(e));
+    const items=(rows.items||[]).map(r=>row('futbol',r));
+    // Los partidos de la ventana corta solo completan lo que el historial aún no trae (o todo, si no está disponible).
+    const past=['nba','tenis'].flatMap(s=>rows.events?.[s]||[]),known=new Set(past.map(e=>`${e.sport}:${e.id}`));
+    for(let e of [...past,...source.events.filter(e=>(e.sport==='nba'||e.sport==='tenis')&&!known.has(`${e.sport}:${e.id}`))]) {
+      if(e.sport==='nba'&&e.v2&&!known.has(`nba:${e.id}`)) e=withNbaMarkets(e,ctx.ensureNbaMarkets?.(e));
       const m=featuredSportMarket(e);
       if(m&&['win','loss'].includes(m.outcome)) {
         // La casa de la cuota va con ella: NBA la trae en `book` (nombre para mostrar vía marketQuote); en tenis, `price_book` (cuota de referencia previa al sello).

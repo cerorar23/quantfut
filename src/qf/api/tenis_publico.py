@@ -16,6 +16,11 @@ import time
 UTC = timezone.utc
 # Un partido de tenis dura horas: pasado este margen sin resultado oficial la fuente lo dejó sin cerrar.
 NO_RESULT_AFTER = timedelta(hours=36)
+# Historial por familia (titular, 2026-12-27): 30 días hasta el último partido resuelto, nunca antes del 26-oct-2026.
+HISTORY_DAYS = 30
+HISTORY_START = datetime(2026, 10, 26, tzinfo=UTC)
+# Mercados de dos salidas: el pronóstico es siempre el lado más probable. El resto, solo en la banda 60-95 % de la app.
+TWO_WAY = frozenset({"winner", "sets_total", "tiebreak"})
 
 
 def _utc(value):
@@ -124,7 +129,7 @@ def _outcome(contract, row, best_of):
     return "push" if abs(value) < 1e-12 else "win" if value > 0 else "loss"
 
 
-def projection(root, now=None, fixture_root=None):
+def projection(root, now=None, fixture_root=None, back=timedelta(days=7)):
     now = now or datetime.now(UTC)
     root = Path(root)
     if not (root / "predictions").is_dir():
@@ -139,7 +144,7 @@ def projection(root, now=None, fixture_root=None):
             start, sealed = _utc(value["provider_start"]), _utc(value["sealed_at"])
             if sealed >= start or sealed > now:
                 raise ValueError("Invalid publication time")
-            if not now - timedelta(days=7) <= start <= now + timedelta(days=7):
+            if not now - back <= start <= now + timedelta(days=7):
                 continue
             forecast = value["forecast"]
             players, p = forecast["players"], forecast["winner"]["final_winner"]
@@ -185,6 +190,85 @@ def projection(root, now=None, fixture_root=None):
             problems += 1
     events.sort(key=lambda event: (event["start"], event["id"]))
     return dict(sport="tenis", state="ok" if not problems else "partial", generated_at=now.isoformat(), events=events, problems=problems)
+
+
+def _likely_side(market):
+    """El lado más probable de un mercado de dos salidas. El sello guarda uno; el otro es su complemento exacto (1 − p − devuelta)."""
+    kind, p, push = market["id"].split("-")[0], market["probability"], market.get("push_probability") or 0
+    if kind not in ("sets_total", "tiebreak") or p >= .5 or not _prob(1 - p - push):
+        return market
+    text = market["selection"]
+    for a, b in (("Más de", "Menos de"), ("Menos de", "Más de"), ("Sí", "No"), ("No", "Sí")):
+        if text.startswith(a):
+            text = b + text[len(a):]
+            break
+    else:
+        return market
+    outcome = {"win": "loss", "loss": "win"}.get(market["outcome"], market["outcome"])
+    return {**market, "selection": text, "probability": 1 - p - push, "outcome": outcome}
+
+
+def _best_by_family(markets):
+    """Un pronóstico resuelto por familia y partido: el más probable (banda 60-95 % salvo en los de dos salidas)."""
+    best = {}
+    for market in map(_likely_side, markets):
+        kind, p = market["id"].split("-")[0], market["probability"]
+        if market["outcome"] not in ("win", "loss") or (kind not in TWO_WAY and not .60 <= p <= .95):
+            continue
+        if kind not in best or (p, market["id"]) > (best[kind]["probability"], best[kind]["id"]):
+            best[kind] = market
+    return best
+
+
+def history(root, now=None, fixture_root=None):
+    """Historial público: solo sellos anteriores al inicio y ya resueltos, un pronóstico por familia y partido."""
+    try:
+        from .destacado_valor import elegir_destacado
+    except ImportError:                       # en el host corre como script suelto, con la regla copiada al lado
+        from destacado_valor import elegir_destacado
+    now = now or datetime.now(UTC)
+    feed = projection(root, now, fixture_root, back=now - HISTORY_START)
+    done = [e for e in feed["events"] if e["status"] == "finished" and _utc(e["start"]) <= now]
+    if not done:
+        return dict(sport="tenis", state=feed["state"], generated_at=now.isoformat(), days=HISTORY_DAYS, since=None, until=None, families=[], events=[])
+    until = max(_utc(e["start"]) for e in done)
+    since = max(until - timedelta(days=HISTORY_DAYS), HISTORY_START)
+    events, count = [], {}
+    for event in done:
+        if _utc(event["start"]) < since:
+            continue
+        # El destacado se elige sobre los mercados tal como se publicaron, igual que en la web.
+        featured = elegir_destacado(event["markets"], prob="probability", precio=lambda m: 1 / m["probability"])
+        best = _best_by_family(event["markets"])
+        for kind, market in best.items():
+            won, total = count.get(kind, (0, 0))
+            count[kind] = (won + (market["outcome"] == "win"), total + 1)
+        if best:
+            events.append({**event, "markets": list(best.values()), "destacado": featured if featured and featured["outcome"] in ("win", "loss") else None})
+    return dict(sport="tenis", state=feed["state"], generated_at=now.isoformat(), days=HISTORY_DAYS, since=since.isoformat(), until=until.isoformat(),
+                families=[dict(id=k, won=w, resolved=n) for k, (w, n) in sorted(count.items())], events=events)
+
+
+def read_public_history(path, now=None):
+    """Lo que sirve la API: campos permitidos; ausente o con más de un día sin generarse, no disponible (nunca un cero falso)."""
+    now = now or datetime.now(UTC)
+    empty = dict(sport="tenis", state="unavailable", days=HISTORY_DAYS, since=None, until=None, families=[], events=[])
+    fields = ("id", "label", "selection", "probability", "price", "reference", "push_probability", "outcome")
+    try:
+        value = json.loads(Path(path).read_text(encoding="utf-8"))
+        if value.get("sport") != "tenis" or value.get("state") not in ("ok", "partial") or now - _utc(value["generated_at"]) > timedelta(days=1):
+            return empty
+        events = []
+        for event in value["events"]:
+            clean = {k: event.get(k) for k in ("id", "sport", "home", "away", "start", "league", "surface", "sealed_at", "seal", "status", "score")}
+            clean["markets"] = [{k: m.get(k) for k in fields} for m in event["markets"] if _prob(m.get("probability"))]
+            featured = event.get("destacado")
+            clean["destacado"] = {k: featured.get(k) for k in fields} if featured else None
+            events.append(clean)
+        return dict(sport="tenis", state=value["state"], generated_at=value["generated_at"], days=value["days"], since=value["since"], until=value["until"],
+                    families=[{k: f[k] for k in ("id", "won", "resolved")} for f in value["families"]], events=events)
+    except (OSError, ValueError, KeyError, TypeError):
+        return empty
 
 
 def read_public_feed(path, now=None):

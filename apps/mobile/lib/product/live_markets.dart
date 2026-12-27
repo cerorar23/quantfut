@@ -60,13 +60,13 @@ class MarketsDashboard extends StatefulWidget {
 }
 
 class _MarketsDashboardState extends State<MarketsDashboard> {
-  late Future<(MarketCatalog, List<JsonMap>)> _content;
+  late Future<(MarketCatalog, FootballHistory)> _content;
   int _tabIndex = 0;
 
-  Future<(MarketCatalog, List<JsonMap>)> _load() {
+  Future<(MarketCatalog, FootballHistory)> _load() {
     final history = loadFootballHistory(widget.api);
     final cached = MarketCatalog.current;
-    if (cached != null) return history.then((rows) => (cached, rows));
+    if (cached != null) return history.then((h) => (cached, h));
     return (MarketCatalog.load(), history).wait;
   }
 
@@ -102,7 +102,7 @@ class _MarketsDashboardState extends State<MarketsDashboard> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<(MarketCatalog, List<JsonMap>)>(
+  Widget build(BuildContext context) => FutureBuilder<(MarketCatalog, FootballHistory)>(
     future: _content,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
@@ -117,7 +117,7 @@ class _MarketsDashboardState extends State<MarketsDashboard> {
           ),
         ]);
       }
-      final (catalog, rows) = snapshot.data!;
+      final (catalog, history) = snapshot.data!;
       final families = [
         ...catalog.forSport(sportFootball),
         MarketFamily.publishedOnly(
@@ -128,7 +128,7 @@ class _MarketsDashboardState extends State<MarketsDashboard> {
       final upcoming = jsonRows(widget.alta['proximos']);
       final locked = jsonRows(widget.alta['vip']);
       List<JsonMap> familyRows(String id) => [
-        for (final r in rows)
+        for (final r in history.rows)
           if ((familyMarkets[id] ?? const <String>[]).contains(r['market']))
             r,
       ];
@@ -159,12 +159,12 @@ class _MarketsDashboardState extends State<MarketsDashboard> {
                         .contains(p['market']),
                   )
                   .length,
-              familyRows(f.id).length,
+              history.family(f.id).cases,
             ),
             color: marketLook(f.id).$1,
             icon: marketLook(f.id).$2,
-            percent: historyRecord(familyRows(f.id)).observed,
-            record: historyRecord(familyRows(f.id)),
+            percent: history.family(f.id).observed,
+            record: history.family(f.id),
             todayAvatars: familyAvatars(f.id),
           ),
       ];
@@ -185,8 +185,8 @@ class _MarketsDashboardState extends State<MarketsDashboard> {
             MarketsHero(
               clock: clock,
               colors: [for (final f in families) marketLook(f.id).$1],
-              evidence: context.l10n.historyWebSince,
-              overall: historyRecord(rows),
+              evidence: history.range?.text(context.l10n) ?? context.l10n.marketsNoPublications,
+              overall: history.total,
             ),
             const SizedBox(height: 12),
             QfTabs(

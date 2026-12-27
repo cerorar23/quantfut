@@ -125,6 +125,34 @@ function destacadoPublicado(event) {
   return quoted.length ? bestBySafety(quoted, m => m.probability, m => m.price) : featuredModelMarket(markets);
 }
 
+const nbaMarketValid = m => m && NBA_LABELS[m.market] && typeof m.id === 'string' && stamp(m.sealed_at) && typeof m.seal === 'string'
+  && typeof m.probability === 'number' && Number.isFinite(m.probability) && m.probability >= 0 && m.probability <= 1
+  && (m.market === 'winner' ? typeof m.team === 'string' && ['local', 'visit'].includes(m.side)
+    : typeof m.line === 'number' && Number.isFinite(m.line) && (m.market === 'handicap' ? ['local', 'visit'] : ['over', 'under']).includes(m.side))
+  && (!m.market.startsWith('player_') || (Number.isInteger(m.player_id) && typeof m.player === 'string'));
+
+function nbaMarket(m, event) {
+  const scores = typeof event.score === 'string' ? event.score.split(' – ').map(Number) : [];
+  const eligible = Date.parse(m.sealed_at) < Date.parse(event.start);
+  const label = m.player ? `${NBA_LABELS[m.market].replace(' del jugador', '')} de ${m.player}`
+    : m.market === 'team_points' ? `Puntos de ${m.team}` : NBA_LABELS[m.market];
+  const selection = m.market === 'winner' ? m.team : m.market === 'handicap' ? `${m.team} ${m.line > 0 ? '+' : ''}${m.line}`
+    : `${m.side === 'over' ? 'Más de' : 'Menos de'} ${m.line} ${NBA_UNITS[m.market]}`;
+  let actual = null;
+  if (eligible && event.status === 'finished' && scores.length === 2 && scores.every(Number.isFinite)) {
+    if (m.market === 'winner' || m.market === 'handicap') actual = m.team === event.home ? scores[0] - scores[1] : scores[1] - scores[0];
+    else if (m.market === 'game_total') actual = scores[0] + scores[1];
+    else if (m.market === 'team_points') actual = m.team === event.home ? scores[0] : scores[1];
+  }
+  const value = actual == null ? null : m.market === 'handicap' ? actual + m.line : actual;
+  const threshold = ['winner', 'handicap'].includes(m.market) ? 0 : m.line;
+  const computed = value == null ? null : value === threshold ? 'push'
+    : ((m.side === 'under' ? value < threshold : value > threshold) ? 'win' : 'loss');
+  const outcome = !eligible ? null : ['win', 'loss', 'push', 'void'].includes(m.outcome) ? m.outcome : computed;
+  const quote = marketQuote(m);
+  return { ...m, label, selection, eligible, revised: !eligible, outcome, reference: quote.model ? 'Probabilidad estadística' : quote.source };
+}
+
 export async function loadNbaMarkets(event, fetcher = fetch) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
   try {
@@ -132,35 +160,10 @@ export async function loadNbaMarkets(event, fetcher = fetch) {
     if (!response.ok) throw new Error('Sin mercados');
     const data = await response.json();
     if (data?.partido_id !== event.id || !Array.isArray(data.markets) || !Array.isArray(data.projections)) throw new Error('Formato inesperado');
-    const valid = m => m && NBA_LABELS[m.market] && typeof m.id === 'string' && stamp(m.sealed_at) && typeof m.seal === 'string'
-      && typeof m.probability === 'number' && Number.isFinite(m.probability) && m.probability >= 0 && m.probability <= 1
-      && (m.market === 'winner' ? typeof m.team === 'string' && ['local', 'visit'].includes(m.side)
-        : typeof m.line === 'number' && Number.isFinite(m.line) && (m.market === 'handicap' ? ['local', 'visit'] : ['over', 'under']).includes(m.side))
-      && (!m.market.startsWith('player_') || (Number.isInteger(m.player_id) && typeof m.player === 'string'));
-    if (!data.markets.every(valid) || !data.projections.every(p => p && ['puntos', 'rebotes', 'asistencias', 'triples'].includes(p.market)
+    if (!data.markets.every(nbaMarketValid) || !data.projections.every(p => p && ['puntos', 'rebotes', 'asistencias', 'triples'].includes(p.market)
       && Number.isInteger(p.player_id) && typeof p.player === 'string' && stamp(p.sealed_at)
       && ['estimate', 'p10', 'p50', 'p90', 'p_juega'].every(k => typeof p[k] === 'number' && Number.isFinite(p[k])))) throw new Error('Formato inesperado');
-    const scores = typeof event.score === 'string' ? event.score.split(' – ').map(Number) : [];
-    const markets = data.markets.map(m => {
-      const eligible = Date.parse(m.sealed_at) < Date.parse(event.start);
-      const label = m.player ? `${NBA_LABELS[m.market].replace(' del jugador', '')} de ${m.player}`
-        : m.market === 'team_points' ? `Puntos de ${m.team}` : NBA_LABELS[m.market];
-      const selection = m.market === 'winner' ? m.team : m.market === 'handicap' ? `${m.team} ${m.line > 0 ? '+' : ''}${m.line}`
-        : `${m.side === 'over' ? 'Más de' : 'Menos de'} ${m.line} ${NBA_UNITS[m.market]}`;
-      let actual = null;
-      if (eligible && event.status === 'finished' && scores.length === 2 && scores.every(Number.isFinite)) {
-        if (m.market === 'winner' || m.market === 'handicap') actual = m.team === event.home ? scores[0] - scores[1] : scores[1] - scores[0];
-        else if (m.market === 'game_total') actual = scores[0] + scores[1];
-        else if (m.market === 'team_points') actual = m.team === event.home ? scores[0] : scores[1];
-      }
-      const value = actual == null ? null : m.market === 'handicap' ? actual + m.line : actual;
-      const threshold = ['winner', 'handicap'].includes(m.market) ? 0 : m.line;
-      const computed = value == null ? null : value === threshold ? 'push'
-        : ((m.side === 'under' ? value < threshold : value > threshold) ? 'win' : 'loss');
-      const outcome = !eligible ? null : ['win', 'loss', 'push', 'void'].includes(m.outcome) ? m.outcome : computed;
-      const quote = marketQuote(m);
-      return { ...m, label, selection, eligible, revised: !eligible, outcome, reference: quote.model ? 'Probabilidad estadística' : quote.source };
-    });
+    const markets = data.markets.map(m => nbaMarket(m, event));
     // `destacado` lo calcula el servidor; se conserva solo su id (null = ningún mercado cumple la regla; undefined = el servidor no lo mandó).
     const destacado = data.destacado === undefined ? undefined : typeof data.destacado?.id === 'string' ? data.destacado.id : null;
     return { status: 'ready', markets, projections: data.projections, destacado };
@@ -326,30 +329,41 @@ export async function loadNbaAvailability(eventId, fetcher = fetch) {
   } catch { return { status: 'error', data: null }; } finally { clearTimeout(timer); }
 }
 
-export async function loadResults(fetcher=fetch) {
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-  try {
-    const response=await fetcher('/mobile/v1/markets/history?limit=500',{signal:controller.signal,cache:'no-store'});
-    if(!response.ok)throw new Error();
-    const data=await response.json();if(!Array.isArray(data.items))throw new Error();
-    return {status:'ready',items:data.items.filter(r=>['win','loss'].includes(r.outcome)&&r.local&&r.visitante&&stamp(r.kickoff_utc))};
-  } catch {return {status:'error',items:[]};}
-  finally {clearTimeout(timer);}
-}
-
 // El historial de la web empieza el 26 de octubre (día local): de ahí hacia atrás no se muestra nada.
 export const HISTORY_SINCE='2026-10-26';
 
-// Destacado de fútbol de cada partido terminado (lo calcula el servidor: recorre cada partido).
-export async function loadFootballFeatured(fetcher=fetch) {
+async function historyJson(url,fetcher) {
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
   try {
-    const response=await fetcher(`/mobile/v1/markets/destacados?desde=${HISTORY_SINCE}`,{signal:controller.signal,cache:'no-store'});
-    if(!response.ok)throw new Error();
-    const data=await response.json();if(!Array.isArray(data.items))throw new Error();
-    return {status:'ready',items:data.items.filter(r=>['win','loss'].includes(r.outcome)&&r.local&&r.visitante&&stamp(r.kickoff_utc))};
-  } catch {return {status:'error',items:[]};}
-  finally {clearTimeout(timer);}
+    const response=await fetcher(url,{signal:controller.signal});
+    if(!response.ok)throw new Error('Sin historial');
+    return await response.json();
+  } finally {clearTimeout(timer);}
+}
+
+// Historial de los últimos 30 días. Lo calcula cada servidor (pronósticos ya sellados y resueltos); aquí solo se valida y se pinta.
+// Fútbol: Alta probabilidad + Destacados; `featured` son solo los destacados (uno por partido), que la cartelera usa para los terminados.
+export async function loadResults(fetcher=fetch) {
+  try {
+    const data=await historyJson('/mobile/v1/markets/historial?por_familia=0',fetcher);if(!Array.isArray(data.items))throw new Error();
+    const items=data.items.filter(r=>['win','loss'].includes(r.outcome)&&r.local&&r.visitante&&stamp(r.kickoff_utc));
+    return {status:'ready',items,featured:items.filter(r=>r.fuente==='destacado')};
+  } catch {return {status:'error',items:[],featured:[]};}
+}
+
+// NBA y tenis: los partidos resueltos con su destacado. `null` = no disponible: la pantalla se queda con los días que ya tiene cargados.
+export async function loadSportHistory(sport,fetcher=fetch) {
+  try {
+    if(sport==='nba') {
+      const data=await historyJson('/nba/v1/historial',fetcher);if(!Array.isArray(data.partidos))throw new Error();
+      const featured=new Map(data.partidos.map(p=>[p.id,p.destacado]));
+      return nbaV2Events(data.partidos).filter(e=>e.status==='finished').map(e=>{
+        const m=featured.get(e.id);
+        return {...e,markets:nbaMarketValid(m)?[nbaMarket(m,e)]:[],destacado:nbaMarketValid(m)?m.id:null};
+      });
+    }
+    return tennisEvents(await historyJson('/web/deportes/tenis/historial',fetcher)).map(e=>({...e,markets:e.destacado?[e.destacado]:[]}));
+  } catch {return null;}
 }
 
 // Código de tres letras del manifiesto de logos a partir del nombre que publican las cuotas («Los Angeles Lakers» → LAL).

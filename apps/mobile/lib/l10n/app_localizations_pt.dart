@@ -1246,7 +1246,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get h2hRecentMatches => 'ÚLTIMOS CONFRONTOS';
 
   @override
-  String get historyWebSince => 'Histórico da web desde 26/10/2026';
+  String historyRange(int days, String from, String to) {
+    return 'Últimos $days dias com jogos: $from – $to';
+  }
 
   @override
   String get homeAgendaTitle => 'Agenda';
@@ -1627,6 +1629,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get marketHtGoal => 'Gol no 1º tempo';
 
   @override
+  String get marketNo => 'Não';
+
+  @override
   String marketOverLine(String line) {
     return 'Mais de $line';
   }
@@ -1644,6 +1649,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get marketWinToNil => 'Vence sem sofrer gol';
+
+  @override
+  String get marketYes => 'Sim';
 
   @override
   String get marketsAndResults => 'Mercados e resultados';
@@ -1683,12 +1691,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String marketsPublished(int won, int cases) {
-    return 'Publicado $won/$cases';
+    return 'Acertados $won/$cases';
   }
 
   @override
   String marketsPublishedWon(int won, int cases, String percent) {
-    return '$won/$cases publicados acertados · $percent';
+    return '$won/$cases acertados · $percent';
   }
 
   @override

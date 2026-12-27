@@ -528,7 +528,11 @@ def markets_history(response: Response,
     response.headers['Cache-Control'] = 'no-store'
     if not features()['alta_probabilidad']['enabled']:
         return {'items': []}
-    markets = market.split(',') if market else None
+    return {'items': alta_resueltas(market.split(',') if market else None, limit)}
+
+
+def alta_resueltas(markets: list[str] | None = None, limit: int | None = None, desde: datetime | None = None) -> list[dict]:
+    """Alta probabilidad (las dos tablas) ya resuelta, de lo más reciente a lo más antiguo. Sin `limit` van todas."""
     def history(table: str, results: str, key: str, sealed: str) -> list[dict]:
         return query(f'''SELECT a.match_id, m.league_id, m.kickoff_utc,
         COALESCE(th.display_name, th.canonical_name) AS local,
@@ -543,7 +547,8 @@ def markets_history(response: Response,
         JOIN {results} r ON r.{key}=a.{key}
         WHERE r.outcome IN ('win','loss') AND {acceso_reglas.RANGO_WHERE}
           AND (%s::text[] IS NULL OR a.market = ANY(%s))
-        ORDER BY m.kickoff_utc DESC, a.match_id LIMIT %s''', (HIGH_MIN, HIGH_MAX, markets, markets, limit))
+          AND (%s::timestamptz IS NULL OR m.kickoff_utc >= %s)
+        ORDER BY m.kickoff_utc DESC, a.match_id LIMIT %s''', (HIGH_MIN, HIGH_MAX, markets, markets, desde, desde, limit))
     rows = history('alta_prob_picks', 'alta_prob_results', 'alta_id', alta_prob_datos._sql_sellado())
     if settings.alta_prob_ext_enabled:
         try:
@@ -560,7 +565,14 @@ def markets_history(response: Response,
         row['prob'] = round(float(row['prob']), 2)
         row['ref_book'] = partido_mercados.nombre_casa(row.get('ref_book'))
         poner_escudos(row)
-    return {'items': rows}
+    return rows
+
+
+@router.get('/mobile/v1/markets/historial')
+def markets_historial(request: Request, por_familia: int = Query(80, ge=0, le=500)):
+    """Últimos 30 días de fútbol: aciertos por familia (cuentan todos) y las filas más recientes de cada una (0 = todas)."""
+    from . import historial_mercados
+    return historial_mercados.respuesta(historial_mercados.futbol(por_familia), request.headers.get('accept-encoding'))
 
 
 @router.get('/mobile/v1/markets/destacados')
