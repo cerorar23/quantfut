@@ -348,6 +348,7 @@ class _ProductShellState extends State<ProductShell>
       await api.syncMetaDevice();
       await showPrivacyNotice();
       await maybeShowTour();
+      await startPush();
     });
     reload();
   }
@@ -619,29 +620,14 @@ class _ProductShellState extends State<ProductShell>
     }
   }
 
-  /// «¿Te avisamos cada día?»: solo si los envíos están encendidos y la persona no ha contestado.
-  bool get askForPush =>
-      services != null &&
-      !services!.pushAskAnswered &&
-      !services!.notificationsAllowed &&
-      api.firebaseConnected &&
-      data != null &&
-      featureEnabled(data!, 'notificaciones');
-
-  Future<void> answerPush(bool yes) async {
-    var allowed = false;
+  /// Primera vez con cuenta: enciende los avisos. Android 13+ e iOS piden antes su permiso.
+  Future<void> startPush() async {
+    if (services?.pushUndecided != true || !api.firebaseConnected || !mounted) return;
     try {
-      if (yes) allowed = await api.enablePush();
-      await services?.answerPushAsk();
-    } catch (e) {
-      if (mounted) liveNotice(context, '$e');
-      return;
+      await api.enablePush();
+    } catch (_) {
+      /* El registro se reintenta al volver a conectar la cuenta. */
     }
-    if (!yes || !mounted) return;
-    liveNotice(
-      context,
-      allowed ? context.l10n.pushAskDone : context.l10n.pushAskDenied,
-    );
   }
 
   void showNotification() {
@@ -959,7 +945,6 @@ class _ProductShellState extends State<ProductShell>
       stream = value;
     }),
     onOpenCoins: () => setState(() => tab = 3),
-    onPushAnswer: askForPush ? answerPush : null,
   );
 
   /// Selector de deporte fijo arriba de Inicio, Predicciones y Mercados.

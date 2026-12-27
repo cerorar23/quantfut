@@ -2753,27 +2753,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get pushAskBody =>
-      'Der Gratis-Tipp am Morgen, die Kombiwette, die Leiter und die Ergebnisse. Höchstens 7 Mitteilungen am Tag, keine in der Nacht.';
-
-  @override
-  String get pushAskDenied =>
-      'Dein Telefon blockiert QuantFut-Mitteilungen. Aktiviere sie in den Telefoneinstellungen.';
-
-  @override
-  String get pushAskDone =>
-      'Mitteilungen aktiv. Auswahl unter Profil › Mitteilungen.';
-
-  @override
-  String get pushAskNo => 'Nicht jetzt';
-
-  @override
-  String get pushAskTitle => 'Täglich benachrichtigen?';
-
-  @override
-  String get pushAskYes => 'Ja, gern';
-
-  @override
   String get pushKindCoins => 'An den Check-in erinnern (Münzen)';
 
   @override

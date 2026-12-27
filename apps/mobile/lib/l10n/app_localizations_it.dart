@@ -2763,27 +2763,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get pushAskBody =>
-      'Il pronostico gratuito al mattino, la multipla, la Scala e i risultati. Massimo 7 avvisi al giorno e nessuno di notte.';
-
-  @override
-  String get pushAskDenied =>
-      'Il telefono non consente gli avvisi di QuantFut. Attivali nelle impostazioni del telefono.';
-
-  @override
-  String get pushAskDone =>
-      'Avvisi attivati. Scegli quali in Profilo › Notifiche.';
-
-  @override
-  String get pushAskNo => 'Non ora';
-
-  @override
-  String get pushAskTitle => 'Vuoi un avviso al giorno?';
-
-  @override
-  String get pushAskYes => 'Sì, avvisami';
-
-  @override
   String get pushKindCoins => 'Ricordami di segnare la presenza (monete)';
 
   @override

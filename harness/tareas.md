@@ -6,7 +6,9 @@
 ## 27-dic-2026 · Avisos push, plan completo (`docs/notificaciones_push_20261227.md`)
 - [x] Servidor: tipos, tope 7, hora local por tipo, productor `avisos_push`; app 1.2.8+21: cada aviso abre su sección, pregunta en Inicio, preferencias por tipo.
 - [x] Desplegado apagado el 27-dic 20:09 UTC (`7f0f808e`): `db/120`, API y línea del crontab del host.
-- [ ] Titular: subir la app 1.2.8+21 a Play y, tras probar un envío real, encender «Notificaciones».
+- [x] Envío real probado el 27-dic 23:19 UTC con la 1.2.8: aceptado por FCM y abierto en el dispositivo del titular a los 7 s.
+- [x] App 1.2.9+22: avisos encendidos de fábrica; se quita la pregunta de Inicio.
+- [ ] Titular: subir la app 1.2.9+22 a Play y encender «Notificaciones».
 - [ ] Comprobar un envío real en un teléfono antes de encenderlo para todos.
 - [ ] A las 4 semanas: `python -m qf.comercial.avisos_push --resumen` y quitar los tipos que nadie abre.
 

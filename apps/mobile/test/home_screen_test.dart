@@ -138,7 +138,6 @@ Future<void> pump(
   ValueChanged<String>? onPredictions,
   VoidCallback? onCoins,
   ValueChanged<DateTime>? onPickDate,
-  Future<void> Function(bool)? onPushAnswer,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -164,7 +163,6 @@ Future<void> pump(
           onOpenMatch: onMatch ?? (_) {},
           onOpenPredictions: onPredictions ?? (_) {},
           onOpenCoins: onCoins ?? () {},
-          onPushAnswer: onPushAnswer,
         ),
       ),
     ),
@@ -180,23 +178,6 @@ Finder get scroller => find
     .first;
 
 void main() {
-  for (final code in ['es', 'de', 'fr']) {
-    testWidgets('pregunta por los avisos bajo el pronóstico del día ($code)', (tester) async {
-      final answers = <bool>[];
-      await pump(tester, code: code, size: const Size(320, 900));
-      expect(find.byKey(const ValueKey('push-ask')), findsNothing);
-      await pump(tester, code: code, size: const Size(320, 900), onPushAnswer: (yes) async => answers.add(yes));
-      expect(tester.takeException(), isNull);
-      for (final key in ['push-ask-yes', 'push-ask-no']) {
-        await tester.ensureVisible(find.byKey(ValueKey(key)));
-        await tester.pump();
-        await tester.tap(find.byKey(ValueKey(key)));
-        await tester.pump();
-      }
-      expect(answers, [true, false]);
-    });
-  }
-
   setUpAll(() async {
     for (final f in {
       'Gilroy Medium': 'fonts/Gilroy-Medium.ttf',

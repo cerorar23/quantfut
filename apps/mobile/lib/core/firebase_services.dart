@@ -28,6 +28,10 @@ Future<void> firebaseBackgroundMessage(RemoteMessage message) async {
 /// lo que la persona eligió antes, incluido un «no», se respeta siempre.
 bool consentDefault(bool? stored) => stored ?? true;
 
+/// Avisos encendidos de fábrica (decisión del titular, 2026-12-27): se activan solos una vez,
+/// si nadie eligió todavía. Un «no» guardado, en la app o en el permiso del teléfono, se respeta.
+bool pushStartsOn(bool? stored) => stored == null;
+
 /// Motivo por el que no hay notificaciones; el texto se traduce al mostrarlo.
 enum NotificationStatus { permissionDenied, iosPending }
 
@@ -67,7 +71,9 @@ class FirebaseServices extends ChangeNotifier {
 
   /// Tipos elegidos; null = la persona no los ha tocado y manda el valor por defecto del servidor.
   Set<String>? pushKinds;
-  bool pushAskAnswered = true;
+
+  /// Nadie ha encendido ni apagado los avisos en este teléfono.
+  bool pushUndecided = false;
   String language = 'es';
   NotificationStatus? notificationStatus;
   final opened = ValueNotifier<PushTarget?>(null);
@@ -90,16 +96,15 @@ class FirebaseServices extends ChangeNotifier {
     services.adsAllowed = consentDefault(
       await services.preferences.getBool('ads_consent'),
     );
-    services.notificationsAllowed =
-        await services.preferences.getBool('push_consent') ?? false;
+    final savedPush = await services.preferences.getBool('push_consent');
+    services.notificationsAllowed = savedPush ?? false;
+    services.pushUndecided = pushStartsOn(savedPush);
     final savedSports = await services.preferences.getStringList('push_sports');
     if (savedSports != null) {
       services.pushSports = savedSports.where(kPushSports.contains).toSet();
     }
     final savedKinds = await services.preferences.getStringList('push_kinds');
     services.pushKinds = savedKinds?.where(kPushKinds.contains).toSet();
-    services.pushAskAnswered =
-        await services.preferences.getBool('push_ask_answered') ?? false;
     // La app decide el idioma (elección guardada → dispositivo → español).
     services.language = AppLocale.instance.code;
     await FirebaseAppCheck.instance.activate(
@@ -292,6 +297,7 @@ class FirebaseServices extends ChangeNotifier {
         settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional;
     notificationsAllowed = allowed;
+    pushUndecided = false;
     await preferences.setBool('push_consent', allowed);
     await messaging.setAutoInitEnabled(allowed);
     notificationStatus = allowed ? null : NotificationStatus.permissionDenied;
@@ -327,16 +333,15 @@ class FirebaseServices extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// La pregunta de Inicio se hace una sola vez, se acepte o no.
-  Future<void> answerPushAsk() async {
-    pushAskAnswered = true;
-    await preferences.setBool('push_ask_answered', true);
-    notifyListeners();
-  }
-
   Future<void> disableNotifications() async {
     notificationsAllowed = false;
+    pushUndecided = false;
     await preferences.setBool('push_consent', false);
+    await forgetPushToken();
+  }
+
+  /// Al cerrar sesión el teléfono deja de recibir avisos, pero la elección se conserva para la próxima.
+  Future<void> forgetPushToken() async {
     await messaging.setAutoInitEnabled(false);
     await messaging.deleteToken();
     notifyListeners();

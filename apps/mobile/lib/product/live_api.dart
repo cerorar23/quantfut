@@ -315,7 +315,7 @@ class QuantFutApi extends ChangeNotifier {
       final services = FirebaseServices.current;
       if (services != null) {
         try {
-          await services.disableNotifications();
+          await services.forgetPushToken();
         } finally {
           await services.auth.signOut();
           await services.clearAccountData();

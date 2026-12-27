@@ -1,6 +1,14 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · Avisos push encendidos de fábrica (`app/avisos-encendidos`, app 1.2.9+22)
+
+- **Decisión del titular:** al instalar la app por primera vez, el interruptor de avisos viene encendido. Sustituye a la pregunta de Inicio.
+- **Se activa una sola vez, con cuenta y tras el recorrido inicial.** Un «no» guardado, en la app o en el permiso del teléfono, se respeta siempre.
+- **Vale para todo el que no haya elegido**, también quien actualiza: el teléfono no distingue bien una instalación nueva de una actualización.
+- **Cerrar sesión ya no cuenta como apagarlos:** antes guardaba un «no» y al volver a entrar los avisos seguían apagados.
+- El recordatorio de monedas sigue exigiendo su consentimiento aparte.
+
 ## 2026-12-27 · AdGem sustituye a Tapjoy en las monedas (`monedas/adgem-offerwall`)
 
 - **Decisión del titular:** quitar Tapjoy de la app y del panel y usar AdGem como offerwall.

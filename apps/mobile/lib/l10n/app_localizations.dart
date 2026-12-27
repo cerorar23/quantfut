@@ -4584,42 +4584,6 @@ abstract class AppLocalizations {
   /// **'{count} de los últimos 5'**
   String propsLastFive(int count);
 
-  /// No description provided for @pushAskBody.
-  ///
-  /// In es, this message translates to:
-  /// **'El pronóstico gratis por la mañana, el parley, la Escalera y los resultados. Máximo 7 avisos al día y ninguno de noche.'**
-  String get pushAskBody;
-
-  /// No description provided for @pushAskDenied.
-  ///
-  /// In es, this message translates to:
-  /// **'El teléfono no permite los avisos de QuantFut. Actívalos en los ajustes del teléfono.'**
-  String get pushAskDenied;
-
-  /// No description provided for @pushAskDone.
-  ///
-  /// In es, this message translates to:
-  /// **'Avisos activados. Puedes elegir cuáles en Perfil › Notificaciones.'**
-  String get pushAskDone;
-
-  /// No description provided for @pushAskNo.
-  ///
-  /// In es, this message translates to:
-  /// **'Ahora no'**
-  String get pushAskNo;
-
-  /// No description provided for @pushAskTitle.
-  ///
-  /// In es, this message translates to:
-  /// **'¿Te avisamos cada día?'**
-  String get pushAskTitle;
-
-  /// No description provided for @pushAskYes.
-  ///
-  /// In es, this message translates to:
-  /// **'Sí, avísame'**
-  String get pushAskYes;
-
   /// No description provided for @pushKindCoins.
   ///
   /// In es, this message translates to:
