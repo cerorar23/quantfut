@@ -27,7 +27,12 @@ _TTL_AJUSTES = 10.0
 RANGO_SQL = '''LEFT JOIN LATERAL (SELECT r.prob_min, r.prob_max FROM acceso_reglas r
         WHERE r.stream = 'alta_probabilidad' AND r.vigente_desde <= b.batch_date
         ORDER BY r.vigente_desde DESC, r.regla_id DESC LIMIT 1) rg ON TRUE'''
-RANGO_WHERE = 'a.prob BETWEEN COALESCE(rg.prob_min, %s) AND COALESCE(rg.prob_max, %s)'
+# Los córners por equipo se publican desde el 65 % (decisión del titular, 27-dic-2026: cuota de 1,20 o más); el resto, desde el
+# mínimo de la regla. Es `publish.corners_equipo.PROB_MIN`.
+CORNERS_EQUIPO_MIN = 0.65
+RANGO_WHERE = f"""a.prob BETWEEN CASE WHEN a.market IN ('corners_home', 'corners_away')
+            THEN LEAST({CORNERS_EQUIPO_MIN}, rg.prob_min) ELSE COALESCE(rg.prob_min, %s) END
+        AND COALESCE(rg.prob_max, %s)"""
 
 
 @dataclass(frozen=True)

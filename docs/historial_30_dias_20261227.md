@@ -37,6 +37,8 @@ Cada servidor entrega el historial ya contado; la app y la web solo lo pintan. N
 Los jugadores de NBA aciertan entre el 56 y el 59 % con una probabilidad prometida de 71–73 %: siguen sin recomendarse abiertos.
 
 ## Lo que sigue vacío: córners por equipo
+> Resuelto después con un motor propio: `docs/corners_equipo_20261227.md`. Lo de abajo es el estado anterior.
+
 No hay ni un pronóstico sellado en 30 días, y no se puede rellenar sin inventarlo.
 - **Fallo corregido:** PropLine manda `team_corners` con `team: null` y el equipo solo en la descripción. El lector horario lo descartaba, así que
   ninguna cuota llegaba antes del partido (solo las del cierre). `propline_ingest.football_rows` usa ahora `_team_of`, como los cierres.
