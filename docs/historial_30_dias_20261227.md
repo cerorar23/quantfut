@@ -44,6 +44,18 @@ No hay ni un pronóstico sellado en 30 días, y no se puede rellenar sin inventa
   línea aprobada pide 80–95 %. Se probó añadirla a la ampliada: 0 pronósticos en 8 lotes simulados. Ese cambio se retiró.
 - **Para llenarla** hace falta una decisión: admitir casas con líneas alternativas (BetMGM, DraftKings, Hard Rock…) o publicar con menos probabilidad.
 
+### Medición de un motor propio, sin cuota (27-dic-2026)
+El cálculo ya existe (`model/estadisticas_mercado.py`: córners medios de cada equipo + supremacía del Motor A). Se repasaron 90 días de producción,
+con los partidos anteriores a cada uno y la última predicción guardada antes del inicio. Es una simulación: no son pronósticos sellados ni entran en el historial.
+
+| Líneas ya habilitadas, una por partido | Partidos en 90 días | Prometido | Real |
+|---|---|---|---|
+| 70-85 % | 1.087 | 77,5 % | 76,7 % |
+| 80-95 % | 1.337 | 91,2 % | 93,3 % |
+
+- En los últimos 30 días, la banda 70-85 % da 339 partidos (77,6 % → 76,7 %). La de 80-95 % sale casi siempre «local, más de 1,5»: acierta mucho y dice poco.
+- Límites: usa el resultado 3 h después del partido aunque en producción pudiera llegar más tarde, y no hay cuota de casa con que comparar el precio.
+
 ## Otros arreglos
 - Los marcadores de NBA salían «122.0 – 100.0» en la app.
 - El Sí/No del tie-break se traduce a los 6 idiomas.

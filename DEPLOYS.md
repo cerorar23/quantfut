@@ -33,6 +33,18 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 17:16–17:25 UTC · Historial de 30 días en fútbol, NBA y tenis · `nba-api`, API, tenis del host y worker `b2d76303` (PR #610)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 610 y desplegar API y web, NBA, tenis y worker si pasaba el CI. La primera pasada falló en NBA (faltaba un texto en 6 idiomas); se corrigió antes de fusionar. CI final 12 de 12.
+- **Qué cambia:** `docs/historial_30_dias_20261227.md`. Sin migraciones y sin cambios de cron.
+- **nba-api (17:16):** `nba-api:historial-b3f6d84c` = `nba-api:cortes-cab62970` + `app.py`, `historial.py` e `i18n.json` (`~/quantfut/releases/nba-api-historial-b3f6d84c/`), con las mismas opciones y redes.
+- **API (17:23):** `quantfut-api:b2d76303`. **Tenis del host (17:23):** `~/quantfut-public-sports/current` apunta a `releases/b2d76303`, que ahora lleva también `destacado_valor.py`. **Worker (17:25):** `quantfut-worker:b2d76303`.
+- **Verificado:** 0 diferencias con `main` en API y worker, las tres redes de la API, `/health` 200 y las tres rutas de historial en 200 en el dominio (fútbol 3.527 pronósticos, NBA 95 partidos, tenis 294). `/historial/` muestra los tres deportes sin errores de consola. `nba-api`: 116 MB de 384 y 0 reinicios.
+- **Aviso:** el worker se recreó sin una espera válida (el comando que miraba si estaba libre fallaba). No se cortó nada: las tareas de las 17:25 habían terminado a las 17:25:10 y la siguiente corrió bien. `docker top` necesita la columna `pid`: `docker top quantfut-worker-1 -eo pid,args`.
+- **Sin ver todavía:** cuotas de córners por equipo entrando antes del partido, en la próxima captura con partidos nuevos.
+- **Vuelta atrás (nba-api):** `docker stop nba-api && docker rm nba-api && docker rename nba-api-antes-historial-b3f6d84c nba-api && docker update --restart unless-stopped nba-api && docker start nba-api`.
+- **Vuelta atrás (API y worker):** en `~/quantfut`, `cp -p releases/compose-antes-20261227-112314.yml docker-compose.yml` y recrear los dos (`21a74789` y `7ba8546b`). Solo el worker: `releases/compose-antes-20261227-112533.yml`.
+- **Vuelta atrás (tenis):** `ln -sfn /home/qf/quantfut-public-sports/releases/bea262b ~/quantfut-public-sports/current`.
+
 ### 2026-12-27 02:15 UTC · La cuenta del parley dice que es de los últimos 30 días · SOLO API `21a74789` (PR #607)
 - **Autorización:** la misma del PR #605 («Fusiona y despliega»): corrige un texto de ese cambio. CI 12 de 12.
 - **Qué cambia:** «en total» pasa a «en los últimos 30 días», que es lo que envía `informe_publico_v2`. Capa sobre `7ba8546b`, con la otra sesión ya terminada. El worker sigue en `7ba8546b`.
