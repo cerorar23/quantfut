@@ -33,6 +33,15 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 02:06 UTC · Destacado sellado de las ligas sin modelo · worker y API `7ba8546b`, `db/124` (PR #606)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 606 y desplegarlo. CI 12 de 12.
+- **Qué cambia:** `docs/destacado_sin_modelo_20261226.md`. No enciende ningún modelo. Sin cambios de cron.
+- **Orden:** `db/124` ensayada con `ROLLBACK` y aplicada antes que el worker; después worker y API. Capa sobre `5444642a` (worker) y `5c7cc6f3` (API, PR #605 de otra sesión, desplegado a las 01:59 UTC); lo demás coincidía con `main`.
+- **Verificado:** 0 diferencias con `main`, 0 reinicios, `/health` 200, las tres redes de la API y 1.146 lotes de la cadena correctos con el código nuevo.
+- **Simulacro sin escribir**, con las cuotas de esa hora: los 12 partidos de Championship del 29-dic tendrían destacado. El 27 y el 28-dic no hay partidos de estas ligas.
+- **Sin ver todavía:** el primer sello real con destacados de este tipo, en el lote del 29-dic (09:00 UTC).
+- **Vuelta atrás:** worker `releases/compose-antes-20261226-200551.yml` (`5444642a`, con la API `5c7cc6f3`); API `releases/compose-antes-20261226-200610.yml` (`5c7cc6f3`, conserva el worker nuevo) y recrear. No borrar `destacado_mercado`. Para solo dejar de elegir, `DESTACADO_SIN_MODELO_ENABLED=0` en el worker.
+
 ### 2026-12-26 22:53 UTC · Aviso de pronósticos sin cerrar también en tarjetas, NBA y tenis · worker y API `5444642a` y cron del host (PR #601)
 - **Autorización:** «si hazlo» del titular, a la oferta de ampliar el aviso a tarjetas, NBA y tenis. CI 12 de 12.
 - **Qué cambia:** `health.check_open_settlements` suma las tarjetas (worker, y API por el panel `/control`). Capa sobre `522e463f`; solo cambia `ingest/health.py`.

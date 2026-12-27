@@ -6,7 +6,7 @@
 - **Decisión del titular:** sellar con las cuotas el destacado de Championship, 2. Bundesliga, Suiza y Noruega, sin encender el modelo.
 - **Por qué una tabla propia (`db/124`) y no `predictions`:** una fila ahí contaría como pronóstico del motor en métricas, sello por partido y picks.
 - **El ancla no va en el lote:** es el precio justo de Pinnacle, que no se publica desde el 3-oct.
-- **Orden de despliegue:** `db/124` antes que el worker; sin la tabla fallaría el sello diario. Sin desplegar. Detalle: `docs/destacado_sin_modelo_20261226.md`.
+- **Orden de despliegue:** `db/124` antes que el worker; sin la tabla fallaría el sello diario. Desplegado el 27-dic a las 02:06 UTC. Detalle: `docs/destacado_sin_modelo_20261226.md`.
 
 ## 2026-12-26 — El parley ya no lista los perdidos (`web/parley-solo-ganados`)
 - **Petición del titular:** quitar los parleys perdidos de «Últimos 30» y «Día por día» en `/parley-del-dia/`.
