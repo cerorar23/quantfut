@@ -8,7 +8,8 @@
 - [x] Desplegado el 27-dic (`b2d76303`, ver DEPLOYS.md).
 - [ ] Publicar en Play la app 1.2.6+19 (la sube el titular).
 - [x] «Córners por equipo» con motor propio y cuota real desde 1,20 (`docs/corners_equipo_20261227.md`).
-- [ ] Desplegar worker y API con ese motor y comprobar el primer lote con `corners_home`/`corners_away` en `alta_prob_ext`.
+- [x] Desplegado el 27-dic 19:03 UTC (`2e9390c3`).
+- [ ] El 28-dic después de las 09:00 UTC: comprobar el primer lote con `corners_home`/`corners_away` en `alta_prob_ext`.
 - [ ] Repetir su medición a finales de enero: hoy solo hay 116 pronósticos simulados.
 
 ## 26-dic-2026 · Destacado sellado de las ligas sin modelo (PR #606, `docs/destacado_sin_modelo_20261226.md`)

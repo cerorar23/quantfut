@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 19:03 UTC · Motor de córners por equipo con cuota real desde 1,20 · worker y API `2e9390c3` (PR #612)
+- **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 612 y desplegar worker y API. CI 12 de 12.
+- **Qué cambia:** `docs/corners_equipo_20261227.md`. Cinco archivos de `src/`; sin migraciones y sin cambios de cron. Capa sobre `b2d76303`, que solo difería de `main` en esos cinco.
+- **Worker (19:03:34):** recreado cuando no tenía ninguna tarea en marcha. **API (19:03:58):** `/health` 200.
+- **Verificado:** 0 diferencias con `main` en los dos, 0 reinicios, las tres redes de la API, 1.160 lotes de la cadena correctos y 7 rutas en 200 en el dominio. Simulacro sin escribir con el código instalado y la hora del lote del 27-dic: 10 pronósticos en 13 partidos.
+- **Sin ver todavía:** el primer lote real con estos pronósticos, el 28-dic a las 09:00 UTC.
+- **Vuelta atrás:** en `~/quantfut`, `cp -p releases/compose-antes-20261227-130334.yml docker-compose.yml` y recrear worker y API (vuelven a `b2d76303`). Solo la API: `releases/compose-antes-20261227-130358.yml`. Para solo dejar de elegir, `CORNERS_EQUIPO_ENABLED=0` en el worker. No borrar filas de `alta_prob_ext`.
+
 ### 2026-12-27 17:16–17:25 UTC · Historial de 30 días en fútbol, NBA y tenis · `nba-api`, API, tenis del host y worker `b2d76303` (PR #610)
 - **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 610 y desplegar API y web, NBA, tenis y worker si pasaba el CI. La primera pasada falló en NBA (faltaba un texto en 6 idiomas); se corrigió antes de fusionar. CI final 12 de 12.
 - **Qué cambia:** `docs/historial_30_dias_20261227.md`. Sin migraciones y sin cambios de cron.
