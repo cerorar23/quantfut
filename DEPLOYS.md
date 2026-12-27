@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 19:59 UTC · AdGem sustituye a Tapjoy en las monedas · SOLO API `f7c19b6a` (PR #614)
+- **Autorización:** «sube el PR y despliégalo» del titular. CI 12 de 12 (la primera pasada falló por dos mensajes sin catalogar, corregido antes de fusionar).
+- **Qué cambia:** `api/rewards.py` y `templates/rewards.html`: lanzamiento `sdk: adgem`, postback v3 `POST /rewards/callback/adgem` y la tarjeta de AdGem en `/control/recompensas`. Tapjoy deja de listarse. Capa sobre `2e9390c3`. El worker no se toca: difiere de `main` solo en `api/rewards.py`, que no usa.
+- **Orden:** primero la API y después `db/125`. Con la API antigua, una fila `adgem` rompería `/mobile/v1/rewards` (`PROVIDERS[...]`).
+- **`db/125`:** ensayada con `ROLLBACK` (alta de `adgem`, Tapjoy apagado y borrado; tenía 0 eventos, aunque estaba activo con credenciales). **Pendiente de aplicar** cuando el titular lo autorice; hasta entonces AdGem no aparece y su postback responde 503.
+- **Verificado:** 0 diferencias con `main` en la API, `/health` 200, `/mobile/v1/rewards` sin Tapjoy, y `POST /rewards/callback/adgem` y el callback de Tapjoy en 503.
+- **App:** 1.2.7+20 (`quantfut-1.2.7+20-release.aab`) por subir a Play. Las versiones anteriores ya no ven Tapjoy.
+- **Sin ver todavía:** una oferta real acreditada. Falta el App ID y la Postback Key en el panel, y la URL del postback v3 en AdGem.
+- **Vuelta atrás:** `cp -p releases/compose-antes-20261227-135919.yml docker-compose.yml` en `~/quantfut` y recrear `api` (vuelve a `2e9390c3`). Antes, si ya se aplicó `db/125`: `DELETE FROM reward_providers WHERE provider='adgem' AND NOT EXISTS (SELECT 1 FROM reward_provider_events WHERE provider='adgem')`, para que la API antigua no falle. Tapjoy se puede restaurar desde `~/backups/adgem_20261227/` si existe el respaldo.
+
 ### 2026-12-27 19:03 UTC · Motor de córners por equipo con cuota real desde 1,20 · worker y API `2e9390c3` (PR #612)
 - **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 612 y desplegar worker y API. CI 12 de 12.
 - **Qué cambia:** `docs/corners_equipo_20261227.md`. Cinco archivos de `src/`; sin migraciones y sin cambios de cron. Capa sobre `b2d76303`, que solo difería de `main` en esos cinco.
