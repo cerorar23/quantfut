@@ -37,8 +37,8 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 - **Autorización:** «sube el PR y despliégalo» del titular. CI 12 de 12 (la primera pasada falló por dos mensajes sin catalogar, corregido antes de fusionar).
 - **Qué cambia:** `api/rewards.py` y `templates/rewards.html`: lanzamiento `sdk: adgem`, postback v3 `POST /rewards/callback/adgem` y la tarjeta de AdGem en `/control/recompensas`. Tapjoy deja de listarse. Capa sobre `2e9390c3`. El worker no se toca: difiere de `main` solo en `api/rewards.py`, que no usa.
 - **Orden:** primero la API y después `db/125`. Con la API antigua, una fila `adgem` rompería `/mobile/v1/rewards` (`PROVIDERS[...]`).
-- **`db/125`:** ensayada con `ROLLBACK` (alta de `adgem`, Tapjoy apagado y borrado; tenía 0 eventos, aunque estaba activo con credenciales). **Pendiente de aplicar** cuando el titular lo autorice; hasta entonces AdGem no aparece y su postback responde 503.
-- **Verificado:** 0 diferencias con `main` en la API, `/health` 200, `/mobile/v1/rewards` sin Tapjoy, y `POST /rewards/callback/adgem` y el callback de Tapjoy en 503.
+- **`db/125` (20:31 UTC, después de la API):** ensayada con `ROLLBACK` y aplicada: alta de `adgem` (apagado), Tapjoy borrado. Tenía 0 eventos, aunque estaba activo con credenciales. Respaldo previo de la tabla: `~/backups/adgem_20261227/reward_providers_antes_125.sql`.
+- **Verificado:** 0 diferencias con `main` en la API, `/health` 200, y `/mobile/v1/rewards` lista `adgem` (no disponible) y no lista Tapjoy. `POST /rewards/callback/adgem` da 503 hasta que se configure. `/control/recompensas` responde 200 dentro del contenedor, con la tarjeta de AdGem y su URL de postback.
 - **App:** 1.2.7+20 (`quantfut-1.2.7+20-release.aab`) por subir a Play. Las versiones anteriores ya no ven Tapjoy.
 - **Sin ver todavía:** una oferta real acreditada. Falta el App ID y la Postback Key en el panel, y la URL del postback v3 en AdGem.
 - **Después:** otra sesión desplegó encima `quantfut-api:7f0f808e` (PR #615, registro en el #617), que incluye AdGem.
