@@ -473,7 +473,7 @@ test('parley por probabilidad: cuatro niveles, y la cuenta anterior sigue a la v
   assert.match(view, /Todos los niveles de cada día \(cuota desde 1\.40 · 1\.80 · 2\.40 · 3\.10\)/);
   assert.match(view, /Objetivo 2\.10/, 'el historial conserva los objetivos antiguos');
   assert.doesNotMatch(view, /Objetivo 12\.10|todos a la vista|se quedan en el historial/, 'los perdidos no se listan ni se promete que se vean');
-  assert.match(view, /1 de 2 parleys ganados en total\. Los perdidos no se listan aquí, pero cuentan/);
+  assert.match(view, /1 de 2 parleys ganados en los últimos 30 días\. Los perdidos no se listan aquí, pero cuentan/);
   assert.doesNotMatch(view, /v2\.1|Cuatro objetivos/);
 });
 
