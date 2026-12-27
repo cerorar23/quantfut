@@ -26,7 +26,7 @@ Actualizada el **2026-11-11**. Antes tenía 105 líneas con calendario y estados
 - Fuente del calendario de copas y de otras competiciones (descanso).
 - NBA: decidir si las lesiones de ESPN entran como segunda señal. (Props históricos descargados con el plan de 100K; productor 1.5.0 con umbral estadístico para jugadores: `docs/nba_live15_recalibracion_20261026.md`.)
 - Tenis: apagar la automatización de Codex «continuidad-de-validaci-n-predictiva-de-tenis» (solo desde Codex). Las cuotas de cierre ya están: la evaluación las lee del archivo de PropLine desde el 26-oct.
-- Avisos push: plan completo en `docs/notificaciones_push_20261227.md`; falta tu visto bueno para desplegar, subir la app 1.2.8+21 y encender «Notificaciones».
+- Avisos push: plan completo en `docs/notificaciones_push_20261227.md`; desplegados apagados el 27-dic. Falta subir la app 1.2.8+21 a Play, probar un envío real y encender «Notificaciones».
 
 **Credenciales, cuentas y trámites**
 - Meta: compra de prueba en la web con `META_TEST_EVENT_CODE`, build de Play con `QF_META_ENABLED=true` y app de iOS (`apps/mobile/docs/META_COMPRAS_TITULAR.md`).

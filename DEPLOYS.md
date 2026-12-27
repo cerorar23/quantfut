@@ -33,6 +33,16 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 20:09 UTC · Avisos push: plan completo, APAGADOS · base `db/120`, SOLO API `7f0f808e` y cron del host (PR #615)
+- **Autorización:** «Fusiona y despliega. Base de datos, API y tarea cada 5 min; apagado. Compilo la app 1.2.8» del titular. CI 12 de 12.
+- **Qué cambia:** `docs/notificaciones_push_20261227.md`. Se esperó a que otra sesión acabara su despliegue de AdGem (`f7c19b6a`, PR #614); la imagen es una capa sobre ese y conserva sus cambios. `db/125` (AdGem) no se tocó: la lleva esa sesión.
+- **Base (20:04):** `db/120_push_tipos.sql` (sha256 `b2b5c093…`), antes que la API. Solo añade columnas; las dos tablas de avisos estaban vacías. Copia previa: `releases/antes-db120-20261227T200230Z.dump`.
+- **API (20:09):** recreada; `/health` 200. **Worker sin tocar** (`2e9390c3`): nada de lo que cambia se ejecuta allí.
+- **Host (20:10):** `scripts/firebase_operations.py` y una línea nueva en el crontab, cada 5 minutos. No se sustituyó el resto del crontab.
+- **Verificado:** 0 diferencias con `main` en la API, sus tres redes, 0 reinicios, 9 rutas públicas correctas en el dominio, y `avisos_push` responde «apagado» sin crear nada. El simulacro con datos reales da los textos correctos.
+- **Sin ver todavía:** un aviso real en un teléfono. Falta subir la app 1.2.8+21 a Play y encender «Notificaciones» en `/control/configuracion-app`.
+- **Vuelta atrás:** apagar «Notificaciones» detiene los envíos. API: en `~/quantfut`, `cp -p releases/compose-antes-20261227-140909.yml docker-compose.yml` y recrear `api` (vuelve a `f7c19b6a`). Cron: `crontab releases/crontab-antes-20261227T201012Z.txt`, si nadie lo cambió después; guion: `releases/firebase_operations-antes-20261227T201012Z.py`. Las columnas de `db/120` pueden quedarse.
+
 ### 2026-12-27 19:03 UTC · Motor de córners por equipo con cuota real desde 1,20 · worker y API `2e9390c3` (PR #612)
 - **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 612 y desplegar worker y API. CI 12 de 12.
 - **Qué cambia:** `docs/corners_equipo_20261227.md`. Cinco archivos de `src/`; sin migraciones y sin cambios de cron. Capa sobre `b2d76303`, que solo difería de `main` en esos cinco.
