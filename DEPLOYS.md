@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-27 02:15 UTC · La cuenta del parley dice que es de los últimos 30 días · SOLO API `21a74789` (PR #607)
+- **Autorización:** la misma del PR #605 («Fusiona y despliega»): corrige un texto de ese cambio. CI 12 de 12.
+- **Qué cambia:** «en total» pasa a «en los últimos 30 días», que es lo que envía `informe_publico_v2`. Capa sobre `7ba8546b`, con la otra sesión ya terminada. El worker sigue en `7ba8546b`.
+- **Verificado:** 0 diferencias con `main` en los dos, 0 reinicios, las tres redes, 12 rutas en 200 y el texto nuevo en el dominio real, sin errores de consola.
+- **Se deja a propósito:** la descripción guardada en el panel (`web_page_contents`, `spa:parley`) sigue diciendo que el resultado se publica «también cuando falla» (decisión del titular).
+- **Vuelta atrás:** `cp -p releases/compose-antes-20261226-201513.yml docker-compose.yml` en `~/quantfut` y recrear `api` (vuelve a `7ba8546b` y conserva el worker).
+
 ### 2026-12-27 02:06 UTC · Destacado sellado de las ligas sin modelo · worker y API `7ba8546b`, `db/124` (PR #606)
 - **Autorización:** «Fusiona y despliega» del titular, a la pregunta de si fusionar el PR 606 y desplegarlo. CI 12 de 12.
 - **Qué cambia:** `docs/destacado_sin_modelo_20261226.md`. No enciende ningún modelo. Sin cambios de cron.
