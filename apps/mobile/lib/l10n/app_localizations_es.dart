@@ -2752,27 +2752,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pushAskBody =>
-      'El pronóstico gratis por la mañana, el parley, la Escalera y los resultados. Máximo 7 avisos al día y ninguno de noche.';
-
-  @override
-  String get pushAskDenied =>
-      'El teléfono no permite los avisos de QuantFut. Actívalos en los ajustes del teléfono.';
-
-  @override
-  String get pushAskDone =>
-      'Avisos activados. Puedes elegir cuáles en Perfil › Notificaciones.';
-
-  @override
-  String get pushAskNo => 'Ahora no';
-
-  @override
-  String get pushAskTitle => '¿Te avisamos cada día?';
-
-  @override
-  String get pushAskYes => 'Sí, avísame';
-
-  @override
   String get pushKindCoins => 'Recordarme marcar la asistencia (monedas)';
 
   @override

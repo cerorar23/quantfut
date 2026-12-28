@@ -2735,27 +2735,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pushAskBody =>
-      'The free pick in the morning, the parlay, the Ladder and the results. Up to 7 alerts a day and none at night.';
-
-  @override
-  String get pushAskDenied =>
-      'Your phone is blocking QuantFut alerts. Turn them on in your phone settings.';
-
-  @override
-  String get pushAskDone =>
-      'Alerts are on. Choose which ones in Profile › Notifications.';
-
-  @override
-  String get pushAskNo => 'Not now';
-
-  @override
-  String get pushAskTitle => 'Want a daily alert?';
-
-  @override
-  String get pushAskYes => 'Yes, alert me';
-
-  @override
   String get pushKindCoins => 'Remind me to check in (coins)';
 
   @override

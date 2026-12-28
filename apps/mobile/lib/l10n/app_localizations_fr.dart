@@ -2766,27 +2766,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get pushAskBody =>
-      'Le pronostic gratuit le matin, le combiné, l’Échelle et les résultats. 7 alertes par jour au maximum et aucune la nuit.';
-
-  @override
-  String get pushAskDenied =>
-      'Votre téléphone bloque les alertes QuantFut. Activez-les dans les réglages du téléphone.';
-
-  @override
-  String get pushAskDone =>
-      'Alertes activées. Choisissez lesquelles dans Profil › Notifications.';
-
-  @override
-  String get pushAskNo => 'Pas maintenant';
-
-  @override
-  String get pushAskTitle => 'Une alerte chaque jour ?';
-
-  @override
-  String get pushAskYes => 'Oui, prévenez-moi';
-
-  @override
   String get pushKindCoins => 'Me rappeler de pointer (pièces)';
 
   @override

@@ -12,7 +12,6 @@ import 'home_hero.dart';
 import '../core/meta_events.dart';
 import 'live_api.dart';
 import 'live_widgets.dart';
-import 'qf_controls.dart';
 import 'qf_shapes.dart';
 import 'qf_theme.dart';
 import 'sports.dart';
@@ -35,7 +34,6 @@ class HomeTab extends StatefulWidget {
     required this.onOpenCoins,
     this.banner = '',
     this.maintenance = false,
-    this.onPushAnswer,
   });
 
   final QuantFutApi api;
@@ -50,9 +48,6 @@ class HomeTab extends StatefulWidget {
   final ValueChanged<String> onOpenMatch;
   final ValueChanged<String> onOpenPredictions;
   final VoidCallback onOpenCoins;
-
-  /// Respuesta a «¿Te avisamos cada día?»; null: no se pregunta.
-  final Future<void> Function(bool yes)? onPushAnswer;
 
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -421,7 +416,6 @@ class _HomeTabState extends State<HomeTab> {
             hero,
             const SizedBox(height: 12),
           ],
-          if (widget.onPushAnswer case final answer?) PushAskCard(onAnswer: answer),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -644,84 +638,6 @@ class _Pinned extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_Pinned old) => true;
-}
-
-/// Pide el permiso de avisos justo debajo del pronóstico del día, donde se entiende para qué sirve.
-class PushAskCard extends StatefulWidget {
-  const PushAskCard({super.key, required this.onAnswer});
-  final Future<void> Function(bool yes) onAnswer;
-  @override
-  State<PushAskCard> createState() => _PushAskCardState();
-}
-
-class _PushAskCardState extends State<PushAskCard> {
-  bool busy = false;
-
-  Future<void> _answer(bool yes) async {
-    if (busy) return;
-    setState(() => busy = true);
-    await widget.onAnswer(yes);
-    if (mounted) setState(() => busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Container(
-      key: const ValueKey('push-ask'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: const ShapeDecoration(
-        color: QfColors.surface,
-        shape: CutCornerBorder(
-          cut: 10,
-          side: BorderSide(color: QfColors.borderStrong),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.notifications_active_outlined,
-                color: QfColors.cyan,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n.pushAskTitle,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: QfColors.text,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.pushAskBody,
-            style: const TextStyle(fontSize: 13, color: QfColors.text2),
-          ),
-          const SizedBox(height: 12),
-          QfButton(
-            key: const ValueKey('push-ask-yes'),
-            label: l10n.pushAskYes,
-            busy: busy,
-            onPressed: () => _answer(true),
-          ),
-          TextButton(
-            key: const ValueKey('push-ask-no'),
-            onPressed: busy ? null : () => _answer(false),
-            child: Text(l10n.pushAskNo),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _Notice extends StatelessWidget {

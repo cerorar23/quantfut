@@ -27,7 +27,9 @@ Un día normal son 4 o 5 avisos; el tope solo se alcanza con partidos desbloquea
 (una clave estable evita repetirlos) y llama a `firebase_notificaciones.deliver`. Un tipo que falla no quita los demás.
 `--simular` enseña lo que saldría sin crear avisos; `--resumen`, enviados y abiertos por tipo (28 días).
 
-La app pregunta «¿Te avisamos cada día?» bajo el pronóstico de Inicio, una sola vez y solo si los envíos están encendidos.
+Desde la 1.2.9 los avisos vienen **encendidos** (titular, 27-dic-2026): la primera vez que alguien entra con su cuenta, la app
+los activa sola tras el recorrido inicial. Android 13+ e iOS enseñan antes su permiso; en Android 12 o anterior no hay pregunta.
+Quien los apague, o niegue el permiso, no vuelve a verlos activarse. Cerrar sesión ya no los apaga para la próxima vez.
 En Perfil › Notificaciones se elige por tipo y por deporte.
 
 ## Puesta en marcha (en este orden)
@@ -35,7 +37,7 @@ En Perfil › Notificaciones se elige por tipo y por deporte.
 2. API desplegada desde `main`, y `scripts/firebase_operations.py` en el servidor.
 3. Línea nueva en el crontab del host (añadirla, no sustituir el archivo):
    `*/5 * * * * flock -n /tmp/qf_push.lock /usr/bin/python3 /home/qf/quantfut/scripts/firebase_operations.py deliver >> /home/qf/.local/share/quantfut/firebase_push.log 2>&1`
-4. Versión 1.2.8+21 de la app en Play. Las anteriores no preguntan por los avisos ni abren secciones.
+4. Versión 1.2.9+22 de la app en Play. La 1.2.8 abre las secciones, pero no enciende los avisos sola.
 5. Encender «Notificaciones» en `/control/configuracion-app`. **Hasta ese paso no se envía nada**; apagarla es la vuelta atrás.
 
 ## Sin verificar
