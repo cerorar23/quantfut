@@ -1,6 +1,11 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · Ambos marcan por mercado: el «sí» falla por 0,46 puntos y no se despliega sin visto bueno
+
+- Con Pinnacle sin margen, el «sí» pasa del 62 % en el 30 % de los partidos (6,7 publicables al día, frente a 3 en 30 días con Dixon-Coles). El «no» casi nunca pasa del 62 % (7 en 50 días): el volumen no estaba donde se supuso.
+- Con el criterio fijado, lo publicable da −1,46 puntos frente al límite de −1,0, aunque todos los tramos que deciden pasan. No se relaja el criterio después de ver los datos: decide el titular. Detalle en `docs/btts_mercado_20261227.md`.
+
 ## 2026-12-27 · Avisos push encendidos de fábrica (`app/avisos-encendidos`, app 1.2.9+22)
 
 - **Decisión del titular:** al instalar la app por primera vez, el interruptor de avisos viene encendido. Sustituye a la pregunta de Inicio.
