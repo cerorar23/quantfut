@@ -157,4 +157,6 @@ def test_el_limite_de_alta_probabilidad_no_se_cuela_en_rutas_no_medidas():
     usan = {str(f.relative_to(src)).replace("\\", "/") for f in src.rglob("*.py")
             if "MAX_RESIDUO_AJUSTE_ALTA" in f.read_text(encoding="utf-8")}
     assert usan == {"publish/alta_prob.py", "publish/alta_prob_datos.py", "publish/alta_prob_ext.py",
-                    "publish/ancla_mercado.py"}
+                    "publish/ancla_mercado.py",
+                    # Mide la línea de alta probabilidad (ambos marcan, 27-dic-2026): no elige ni publica nada.
+                    "eval/btts_estructura.py"}

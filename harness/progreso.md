@@ -1,6 +1,11 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · Ambos marcan se muestra desde el 62 % (decisión del titular)
+
+- Mínimo propio en `acceso_reglas.RANGO_WHERE`, como el de córners por equipo. Rige solo desde el lote del 28-dic: los lotes ya repartidos no ganan filas, porque el historial tiene que ser lo que se vio en su momento.
+- El texto «73-95 %» de la app y la web no cambia (el rango general sigue igual); un «Ambos marcan» al 64 % queda por debajo del texto.
+
 ## 2026-12-27 · Ambos marcan: lo frena el filtro del 73 %, no el motor; Weibull-Frank no se despliega
 
 - `alta_prob_ext` sella «sí» desde el 62 % (274 desde el 12-oct, 65,0 % real frente a 65,9 % prometido), pero la app solo enseña 73-95 % (`HIGH_MIN`). Por eso solo se ven 6.
