@@ -30,8 +30,14 @@ RANGO_SQL = '''LEFT JOIN LATERAL (SELECT r.prob_min, r.prob_max FROM acceso_regl
 # Los córners por equipo se publican desde el 65 % (decisión del titular, 27-dic-2026: cuota de 1,20 o más); el resto, desde el
 # mínimo de la regla. Es `publish.corners_equipo.PROB_MIN`.
 CORNERS_EQUIPO_MIN = 0.65
+# Ambos marcan, desde el 62 % (decisión del titular, 27-dic-2026): el «sí» rara vez llega al 73 % y los sellados de
+# 62-95 % cumplen lo prometido (274 desde el 12-oct, 65,0 % real frente a 65,9 %; docs/btts_estructura_20261227.md).
+# Solo desde el lote del 28-dic: los anteriores ya se repartieron sin esas filas y no se añaden al historial.
+BTTS_MIN, BTTS_DESDE = 0.62, '2026-12-28'
 RANGO_WHERE = f"""a.prob BETWEEN CASE WHEN a.market IN ('corners_home', 'corners_away')
-            THEN LEAST({CORNERS_EQUIPO_MIN}, rg.prob_min) ELSE COALESCE(rg.prob_min, %s) END
+            THEN LEAST({CORNERS_EQUIPO_MIN}, rg.prob_min)
+            WHEN a.market = 'btts' AND b.batch_date >= DATE '{BTTS_DESDE}'
+            THEN LEAST({BTTS_MIN}, rg.prob_min) ELSE COALESCE(rg.prob_min, %s) END
         AND COALESCE(rg.prob_max, %s)"""
 
 

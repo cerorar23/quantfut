@@ -172,3 +172,21 @@ def test_el_historial_conserva_los_pronosticos_del_lote_viejo_fuera_del_rango_nu
         finally:
             c.rollback()
     assert [f['id'] for f in filas] == [1, 3, 4]    # el 74 % de ayer se conserva; el de mañana queda fuera
+
+
+@pg
+def test_ambos_marcan_desde_el_62_solo_en_lotes_nuevos(base):
+    """El «sí» de ambos marcan entra desde el 62 % a partir del lote del 28-dic; los lotes ya repartidos no cambian."""
+    from datetime import date
+    viejo, nuevo = date(2026, 12, 27), date.fromisoformat(ar.BTTS_DESDE)
+    with base.conn() as c:
+        c.execute("CREATE TEMP TABLE a (id int, prob numeric, batch_date date, market text)")
+        c.execute("INSERT INTO a VALUES (1, 0.64, %s, 'btts'), (2, 0.64, %s, 'btts'), (3, 0.61, %s, 'btts'), "
+                  "(4, 0.64, %s, 'totals'), (5, 0.75, %s, 'btts')", (viejo, nuevo, nuevo, nuevo, viejo))
+        c.execute("CREATE TEMP TABLE b AS SELECT DISTINCT batch_date FROM a")
+        try:
+            filas = c.execute(f"SELECT a.id FROM a JOIN b ON b.batch_date=a.batch_date {ar.RANGO_SQL} "
+                              f"WHERE {ar.RANGO_WHERE} ORDER BY a.id", (.73, .95)).fetchall()
+        finally:
+            c.rollback()
+    assert [f['id'] for f in filas] == [2, 5]
