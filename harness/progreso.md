@@ -1,6 +1,11 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-27 · Ambos marcan: lo frena el filtro del 73 %, no el motor; Weibull-Frank no se despliega
+
+- `alta_prob_ext` sella «sí» desde el 62 % (274 desde el 12-oct, 65,0 % real frente a 65,9 % prometido), pero la app solo enseña 73-95 % (`HIGH_MIN`). Por eso solo se ven 6.
+- Weibull con cópula de Frank, anclada a Pinnacle: mejor marcador y calibración en 2022-2025, pero en la temporada actual promete de más (−2,78 puntos en «sí»). El sesgo de Dixon-Coles hacia abajo compensa la caída de «Ambos marcan» de este año. Hay que medir fuera de tiempo antes de cambiar la forma de la matriz. `docs/btts_estructura_20261227.md`.
+
 ## 2026-12-27 · Ambos marcan por mercado: el «sí» falla por 0,46 puntos y no se despliega sin visto bueno
 
 - Con Pinnacle sin margen, el «sí» pasa del 62 % en el 30 % de los partidos (6,7 publicables al día, frente a 3 en 30 días con Dixon-Coles). El «no» casi nunca pasa del 62 % (7 en 50 días): el volumen no estaba donde se supuso.

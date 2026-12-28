@@ -22,3 +22,12 @@ def test_usa_pinnacle_y_liquida_ambos_marcan():
 def test_sin_los_dos_lados_no_hay_candidato():
     raw = _raw([("a", 1, 1, "pinnacle", "yes", 1.45)])
     assert bm.candidatos(raw).empty
+
+
+def test_anclaje_reproduce_el_mercado_con_las_dos_formas():
+    import numpy as np
+    from qf.eval import btts_estructura as be
+    obj = np.array([[0.45, 0.27, 0.28, 0.52], [0.70, 0.18, 0.12, 0.60]])
+    for modelo, t in (("dc", (-0.06,)), ("wb", (1.08, 0.4))):
+        lam, mu, err = be.anclar(modelo, t, obj)
+        assert (err < 0.02).all() and (lam > mu).all()
