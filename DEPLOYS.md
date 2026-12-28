@@ -33,6 +33,14 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-28 02:15 UTC · «Ambos marcan» se muestra desde el 62 % · SOLO API `031f92d2` (PR #619)
+- **Autorización:** «sigue y despliégalo cuando pase el CI» del titular, tras elegir «Sí, desde el 62 %». CI 12 de 12.
+- **Qué cambia:** `comercial/acceso_reglas.RANGO_WHERE`: «Ambos marcan» entra desde el 62 % (no desde el mínimo de la regla, 73 %), solo en lotes desde el 28-dic. Los lotes anteriores no ganan filas. El resto del PR son mediciones (`eval/btts_*`), sin efecto. Capa sobre `7f0f808e`, que ya coincidía con `main` en `src`.
+- **Worker sin tocar** (`2e9390c3`): no lee `acceso_reglas`. Sigue sellando «Ambos marcan» desde el 62 % como hasta ahora.
+- **Verificado:** 0 diferencias con `main` en la API, 0 reinicios, sus tres redes (`tenis-db_tenis-interna` incluida), `/health`, `/`, `/mobile/v1/home` y `/mobile/v1/markets/historial` en 200 en `pronosticosdeportivos.pro`. El historial no cambia (2.796 de 3.466; «Ambos marcan» 3 de 3).
+- **Sin ver todavía:** el primer «Ambos marcan» de 62-73 % en la app, con el lote de las 09:00 UTC del 28-dic. El texto «73-95 %» de la app y de la web no cambió.
+- **Vuelta atrás:** en `~/quantfut`, `cp -p releases/compose-antes-20261227-201549.yml docker-compose.yml` y recrear `api` (vuelve a `7f0f808e`). Las filas de «Ambos marcan» que ya se hayan visto seguirían en el historial solo con esta imagen.
+
 ### 2026-12-27 20:09 UTC · Avisos push: plan completo, APAGADOS · base `db/120`, SOLO API `7f0f808e` y cron del host (PR #615)
 - **Autorización:** «Fusiona y despliega. Base de datos, API y tarea cada 5 min; apagado. Compilo la app 1.2.8» del titular. CI 12 de 12.
 - **Qué cambia:** `docs/notificaciones_push_20261227.md`. Se esperó a que otra sesión acabara su despliegue de AdGem (`f7c19b6a`, PR #614); la imagen es una capa sobre ese y conserva sus cambios. `db/125` (AdGem) no se tocó: la lleva esa sesión.
