@@ -816,8 +816,10 @@ def correr(c, accion: str, cli: Cliente | None = None, **opciones) -> dict:
     pago = accion == "posteriores" and bool(getattr(cli, "_scrapedo", None))
     if isinstance(cli, Cliente):
         cli.respaldo_pago = pago
-    # Con respaldo de pago, los bloqueos de las otras capturas no frenan a «posteriores».
-    frio = en_enfriamiento(c, accion) if pago else en_enfriamiento(c)
+    # Con respaldo de pago, los bloqueos de las otras capturas no frenan a «posteriores». «referencias» solo pide el hub
+    # de la liga (`leagues?id=`), no la página del partido que exige Turnstile: del 24 al 31-dic-2026 el reintento cada
+    # ~13 h de «posteriores» sobre un partido que nunca pasaba la dejó en frío permanente y sin referencias nuevas.
+    frio = en_enfriamiento(c, accion) if pago or accion == "referencias" else en_enfriamiento(c)
     if frio and accion != "completar":
         return {"omitido": f"enfriamiento de {ENFRIAMIENTO_H} h tras una denegación de FotMob"}
     funciones = {"referencias": actualizar_referencias, "previos": capturar_previos,

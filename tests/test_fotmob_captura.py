@@ -784,6 +784,25 @@ def test_solo_posteriores_usa_el_respaldo_de_pago_y_no_le_frenan_otras_denegacio
     assert [a.args[1:] for a in frio.call_args_list] == [("posteriores",), ()]
 
 
+def test_referencias_solo_se_enfria_con_sus_propias_denegaciones():
+    from unittest.mock import MagicMock
+    with patch.object(fc, "en_enfriamiento", return_value=False) as frio, patch.object(fc, "_log"), \
+            patch.object(fc, "actualizar_referencias", return_value={"nuevas": 0}):
+        fc.correr(MagicMock(), "referencias", cli=object())
+    assert [a.args[1:] for a in frio.call_args_list] == [("referencias",)]
+
+
+def test_en_enfriamiento_filtra_por_accion_cuando_se_pide():
+    from unittest.mock import MagicMock
+    c = MagicMock()
+    c.execute.return_value.fetchone.return_value = None
+    assert fc.en_enfriamiento(c, "referencias") is False
+    assert c.execute.call_args.args[1] == (fc.ENFRIAMIENTO_H, "referencias", "referencias")
+    c.execute.return_value.fetchone.return_value = {"?column?": 1}
+    assert fc.en_enfriamiento(c) is True
+    assert c.execute.call_args.args[1] == (fc.ENFRIAMIENTO_H, None, None)
+
+
 def test_posteriores_prioriza_ligas_principales_y_con_respaldo_de_pago_espera_al_xg():
     class Cli(_Cli):
         def __init__(self, bloqueado):

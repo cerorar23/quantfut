@@ -1,6 +1,12 @@
 > Recortado el 2026-11-10: aquí solo las decisiones desde el 1-nov-2026. El diario completo está en
 > `harness/archivo/progreso_hasta_20261110.md` (consúltalo con `grep` solo si necesitas historia anterior).
 
+## 2026-12-31 · FotMob: «referencias» deja de heredar el frío de las otras capturas
+
+- Del 24 al 31-dic ninguna pasada de `referencias` llegó a correr: `posteriores` reintentaba cada ~13 h el mismo partido (5795575), que no pasa ni por ZenRows ni por Scrape.do, y cada denegación reiniciaba las 12 h de frío común. A las 05:50 siempre había una reciente.
+- `referencias` solo pide el hub de la liga, no la página del partido protegida por Turnstile; ahora mira solo sus propias denegaciones, como ya hacía `posteriores` con respaldo de pago. `previos`, `resultados` y el vivo siguen con el frío común.
+- Sigue sin resolverse que el pase de Turnstile falle (`reto_turnstile_sin_pase`) y que `posteriores` insista en un partido imposible.
+
 ## 2026-12-27 · Ambos marcan se muestra desde el 62 % (decisión del titular)
 
 - Mínimo propio en `acceso_reglas.RANGO_WHERE`, como el de córners por equipo. Rige solo desde el lote del 28-dic: los lotes ya repartidos no ganan filas, porque el historial tiene que ser lo que se vio en su momento.
