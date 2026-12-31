@@ -61,7 +61,7 @@ services:
       context: .
       args:
         ENABLE_FOTMOB_BROWSER: "1"
-    image: quantfut-worker:2e9390c3
+    image: quantfut-worker:0dfd6bd6
     env_file: .env
     environment:
       # Registro público de la cadena (comprometer-revelar, 18-oct).

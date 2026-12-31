@@ -33,6 +33,13 @@ imagen desde esa carpeta sin sincronizarla** con `main`: revertiría código.
 
 ## Registro (lo más reciente arriba)
 
+### 2026-12-31 18:56 UTC · FotMob: «referencias» solo se enfría con sus denegaciones · SOLO worker `0dfd6bd6` (PR #621)
+- **Autorización:** «Desbloquear referencias… worktree, PR y despliegue» del titular. CI 12 de 12.
+- **Qué cambia:** `ingest/fotmob_captura.correr()`: `referencias` deja de heredar el frío de 12 h de las otras capturas. Del 24 al 31-dic no corrió nunca, porque `posteriores` reintentaba cada ~13 h el partido 5795575 y cada fallo reiniciaba el frío.
+- **Pre-vuelo:** el worker `2e9390c3` difería de `main` en 7 archivos de PR ya fusionados (avisos push, AdGem, «Ambos marcan»). Todos corren en la API; el cron del worker no los usa. Ensayo de `0dfd6bd6`: ningún módulo con error. No había tareas activas al recrear.
+- **Verificado:** worker `running`, 0 reinicios y 0 diferencias con `main`. Una pasada a mano de `referencias` sí corre, pero FotMob la deniega: `leagues?id=47` bloqueado y ZenRows sin respuesta, y el pase Turnstile da `reto_turnstile_sin_pase`. **El hub de la liga también exige Turnstile:** el arreglo quita el bloqueo propio, pero sin pase siguen sin entrar referencias. La API queda con el `fotmob_captura.py` anterior, que no ejecuta.
+- **Vuelta atrás:** en `~/quantfut`, `cp -p releases/compose-antes-20261231-125625.yml docker-compose.yml` y recrear `worker` (vuelve a `2e9390c3`).
+
 ### 2026-12-28 02:15 UTC · «Ambos marcan» se muestra desde el 62 % · SOLO API `031f92d2` (PR #619)
 - **Autorización:** «sigue y despliégalo cuando pase el CI» del titular, tras elegir «Sí, desde el 62 %». CI 12 de 12.
 - **Qué cambia:** `comercial/acceso_reglas.RANGO_WHERE`: «Ambos marcan» entra desde el 62 % (no desde el mínimo de la regla, 73 %), solo en lotes desde el 28-dic. Los lotes anteriores no ganan filas. El resto del PR son mediciones (`eval/btts_*`), sin efecto. Capa sobre `7f0f808e`, que ya coincidía con `main` en `src`.
